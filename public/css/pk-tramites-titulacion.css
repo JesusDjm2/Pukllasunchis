@@ -645,6 +645,58 @@ a.pk-step-box:hover .pk-step-link,
     flex-shrink: 0;
 }
 
+/* Sub-pasos dentro de un paso (a, b, c…) */
+.pk-subpasos {
+    list-style: none;
+    counter-reset: pk-subpaso;
+    padding: 0;
+    margin: 6px 0 14px;
+}
+
+.pk-subpaso {
+    position: relative;
+    counter-increment: pk-subpaso;
+    padding: 0 0 18px 38px;
+}
+
+.pk-subpaso:last-child {
+    padding-bottom: 4px;
+}
+
+.pk-subpaso::before {
+    content: counter(pk-subpaso, lower-alpha);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #cd9244;
+    background: #fff8eb;
+    color: #a8732f;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+}
+
+.pk-subpaso:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 30px;
+    bottom: 4px;
+    border-left: 2px dotted var(--pk-slate-200);
+}
+
+.pk-subpaso__titulo {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1F1F1F;
+    margin: 2px 0 8px;
+    line-height: 1.35;
+}
+
 .pk-btn-form-cta {
     position: relative;
     isolation: isolate;

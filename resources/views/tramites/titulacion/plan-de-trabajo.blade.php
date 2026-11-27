@@ -6,7 +6,7 @@
     <meta name="description"
         content="Guía y requisitos oficiales para la elaboración y aprobación del Plan de Trabajo de Investigación (PTI) en la EESPP Pukllasunchis. Descarga de formatos y formulario de postulación.">
     <meta name="keywords" content="{{ $titulo }}, PTI Pukllasunchis, Investigacion Educacion Cusco, Formato PTI">
-    <link rel="stylesheet" href="{{ asset('css/pk-tramites-titulacion.css') }}?v=20261117d">
+    <link rel="stylesheet" href="{{ asset('css/pk-tramites-titulacion.css') }}?v=20261127a">
 @endsection
 
 @section('contenido')
@@ -44,245 +44,243 @@
                     Propuesta formal de investigación que formulan los estudiantes sobre una problemática educativa identificada en la práctica profesional, priorizando contextos andinos y amazónicos. Es el primer paso indispensable para iniciar la titulación y obtener asesor/a institucional.
                 </p>
 
-                <!-- Hitos Paso a Paso (Primero Requisitos para la Aprobación del PTI) -->
-                <h3 class="mt-4 linea-debajo">Requisitos para la Aprobación del PTI:</h3>
+                <!-- Pasos de la Fase 1: (1) aprobación del PTI y asesor, (2) carta de aplicación para la I.E. -->
+                <h3 class="mt-4 linea-debajo">Pasos de la Fase 1:</h3>
                 <p>
-                    Para solicitar la aprobación oficial y asignación de asesor, completa los siguientes 4 pasos:
+                    Para completar esta fase realiza los siguientes <strong>2 pasos</strong>, en este orden:
                 </p>
 
                 <div class="pk-milestones-timeline">
-                    <!-- Hito 1 -->
+                    <!-- Paso 1 -->
                     <div class="pk-milestone-item">
                         <div class="pk-milestone-item__bullet">1</div>
                         <div class="pk-milestone-header">
-                            <h4>Pago por Derecho de Aprobación de PTI y Asesor</h4>
+                            <h4>Solicitud de Aprobación del PTI y Asignación de Asesor</h4>
                             <div class="pk-milestone-meta">
                                 <span class="pk-badge-fee"><i class="fa fa-receipt"></i> S/ 50.00</span>
                                 <span class="pk-badge-time"><i class="fa fa-tag"></i> Código: 10</span>
                             </div>
                         </div>
                         <div class="pk-milestone-content">
-                            <p>
-                                Realiza el abono como <strong>pago ordinario</strong> en ventanilla de cualquier agencia de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong> a nivel nacional a nombre de la <em>Asociación Pukllasunchis - EESPP</em>.
-                            </p>
+                            <ol class="pk-subpasos">
+                                <li class="pk-subpaso">
+                                    <h5 class="pk-subpaso__titulo">Pago por derecho de aprobación de PTI y asesor</h5>
+                                    <p>
+                                        Realiza el abono como <strong>pago ordinario</strong> en ventanilla de cualquier agencia de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong> a nivel nacional a nombre de la <em>Asociación Pukllasunchis - EESPP</em>.
+                                    </p>
 
-                            <!-- Tarjeta Destacada de Datos de Pago en Caja Cusco -->
-                            <div class="pk-pago-box">
-                                <div class="pk-pago-box__header">
-                                    <i class="fa fa-cash-register"></i>
-                                    <span>Indica obligatoriamente al cajero en ventanilla de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong>:</span>
-                                </div>
-                                <div class="pk-pago-box__grid">
-                                    <div class="pk-pago-field pk-pago-field--concepto">
-                                        <span class="pk-pago-field__label"><i class="fa fa-tag text-primary"></i> 1. Concepto Exacto</span>
-                                        <strong class="pk-pago-field__value">APROBACIÓN DE PTI Y ASESOR</strong>
+                                    <!-- Tarjeta Destacada de Datos de Pago en Caja Cusco -->
+                                    <div class="pk-pago-box">
+                                        <div class="pk-pago-box__header">
+                                            <i class="fa fa-cash-register"></i>
+                                            <span>Indica obligatoriamente al cajero en ventanilla de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong>:</span>
+                                        </div>
+                                        <div class="pk-pago-box__grid">
+                                            <div class="pk-pago-field pk-pago-field--concepto">
+                                                <span class="pk-pago-field__label"><i class="fa fa-tag text-primary"></i> 1. Concepto Exacto</span>
+                                                <strong class="pk-pago-field__value">APROBACIÓN DE PTI Y ASESOR</strong>
+                                            </div>
+                                            <div class="pk-pago-field pk-pago-field--codigo">
+                                                <span class="pk-pago-field__label"><i class="fa fa-barcode"></i> 2. Código</span>
+                                                <strong class="pk-pago-field__value">10</strong>
+                                            </div>
+                                            <div class="pk-pago-field pk-pago-field--monto">
+                                                <span class="pk-pago-field__label"><i class="fa fa-money-bill-wave"></i> 3. Monto a Pagar</span>
+                                                <strong class="pk-pago-field__value">S/ 50.00</strong>
+                                            </div>
+                                        </div>
+                                        <div class="pk-pago-box__instrucciones">
+                                            <p><i class="fa fa-building-columns text-muted me-1"></i> Tipo de pago: <strong>Pago Ordinario</strong> a nombre de <strong>Asociación Pukllasunchis - EESPP</strong>.</p>
+                                            <p><i class="fa fa-id-card text-muted me-1"></i> Identificación: Brinda tu número de <strong>DNI</strong> y tus nombres completos.</p>
+                                        </div>
+                                        <div class="pk-pago-box__alerta-voucher">
+                                            <i class="fa fa-triangle-exclamation"></i>
+                                            <div>
+                                                <strong>¡Atención con el comprobante!</strong> El voucher de ventanilla que te entrega el banco <u>NO</u> se sube al formulario. En un lapso de <strong>2 días hábiles</strong> recibirás la <strong>Boleta Electrónica Oficial</strong> en tu correo institucional, la cual deberás adjuntar obligatoriamente en el formulario.
+                                            </div>
+                                        </div>
                                     </div>
-                                    <div class="pk-pago-field pk-pago-field--codigo">
-                                        <span class="pk-pago-field__label"><i class="fa fa-barcode"></i> 2. Código</span>
-                                        <strong class="pk-pago-field__value">10</strong>
+                                </li>
+
+                                <li class="pk-subpaso">
+                                    <h5 class="pk-subpaso__titulo">Elabora tu PTI con el formato oficial</h5>
+                                    <p>
+                                        Descarga la plantilla oficial editable y redacta tu propuesta (individual o grupal) según la estructura institucional:
+                                    </p>
+                                    <div class="pk-milestone-actions mt-3 d-flex flex-wrap gap-2">
+                                        <a href="{{ asset('pdf/Plan-de-Trabajo-de-Investigacion-PTI.docx') }}" download="Plan-de-Trabajo-de-Investigacion-PTI.docx" class="pk-btn-download-action word">
+                                            <i class="fa fa-file-word"></i> Descargar Formato PTI (.docx)
+                                        </a>
+                                        <a href="{{ asset('pdf/Plan-de-Trabajo-de-Investigacion-PTI.pdf') }}" target="_blank" class="pk-btn-download-action pdf">
+                                            <i class="fa fa-file-pdf"></i> Ver Modelo Referencial (.pdf)
+                                        </a>
                                     </div>
-                                    <div class="pk-pago-field pk-pago-field--monto">
-                                        <span class="pk-pago-field__label"><i class="fa fa-money-bill-wave"></i> 3. Monto a Pagar</span>
-                                        <strong class="pk-pago-field__value">S/ 50.00</strong>
-                                    </div>
-                                </div>
-                                <div class="pk-pago-box__instrucciones">
-                                    <p><i class="fa fa-building-columns text-muted me-1"></i> Tipo de pago: <strong>Pago Ordinario</strong> a nombre de <strong>Asociación Pukllasunchis - EESPP</strong>.</p>
-                                    <p><i class="fa fa-id-card text-muted me-1"></i> Identificación: Brinda tu número de <strong>DNI</strong> y tus nombres completos.</p>
-                                </div>
-                                <div class="pk-pago-box__alerta-voucher">
-                                    <i class="fa fa-triangle-exclamation"></i>
-                                    <div>
-                                        <strong>¡Atención con el comprobante!</strong> El voucher de ventanilla que te entrega el banco <u>NO</u> se sube al formulario. En un lapso de <strong>2 días hábiles</strong> recibirás la <strong>Boleta Electrónica Oficial</strong> en tu correo institucional, la cual deberás adjuntar obligatoriamente en el formulario.
-                                    </div>
+                                </li>
+
+                                <li class="pk-subpaso">
+                                    <h5 class="pk-subpaso__titulo">Envía la solicitud desde tu Intranet</h5>
+                                    <p>
+                                        Con tu boleta electrónica y tu archivo finalizado, envía la <strong>Solicitud de Aprobación de Plan de Trabajo de Investigación y Asignación de Asesor</strong> desde tu <strong>Intranet</strong>:
+                                    </p>
+
+                                    {{-- Formulario del sistema (MiSolicitudPtiController): si ya envió, muestra el estado en vez de invitar a reenviar. --}}
+                                    @auth
+                                        @php
+                                            $uAuth = auth()->user();
+                                            $yaTienePti = $uAuth->seguimientoTitulacion()->whereHas('pti')->exists();
+                                            $solPti = $yaTienePti ? null : \App\Models\Titulacion\Solicitud::ptiDe($uAuth)->first();
+                                        @endphp
+                                        @if ($yaTienePti)
+                                            <div class="pk-milestone-result mb-2">
+                                                <i class="fa fa-check-circle"></i>
+                                                <span><strong>Tu PTI ya está registrado en el sistema.</strong> No necesitas volver a enviar esta solicitud.</span>
+                                            </div>
+                                            <a href="{{ \App\Support\PanelDeUsuario::url($uAuth) }}#titulacion" class="pk-btn-intranet-cta mt-2">
+                                                <i class="fa fa-route"></i>
+                                                <span>Ver mi proceso en la Intranet</span>
+                                            </a>
+                                        @elseif ($solPti && $solPti->estado !== 'observada')
+                                            <div class="pk-milestone-result mb-2" style="background:#eff6ff; border-left-color:#2563eb; color:#1e40af;">
+                                                <i class="fa fa-paper-plane" style="color:#2563eb;"></i>
+                                                <span><strong>Ya enviaste tu solicitud el {{ $solPti->created_at->format('d/m/Y') }}</strong> ({{ $solPti->estado === 'atendida' ? 'Atendida' : 'En revisión por el Área de Investigación' }}). No puedes volver a enviarla.</span>
+                                            </div>
+                                            <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="pk-btn-intranet-cta mt-2">
+                                                <i class="fa fa-eye"></i>
+                                                <span>Ver estado de mi solicitud</span>
+                                            </a>
+                                        @elseif ($solPti && $solPti->estado === 'observada')
+                                            <div class="pk-milestone-notice mb-2">
+                                                <i class="fa fa-exclamation-triangle"></i>
+                                                <span><strong>Tu solicitud fue observada.</strong> Ingresa a tu Intranet para corregir lo indicado y reenviarla.</span>
+                                            </div>
+                                            <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="pk-btn-intranet-cta mt-2">
+                                                <i class="fa fa-pen-to-square"></i>
+                                                <span>Corregir y reenviar mi PTI</span>
+                                            </a>
+                                        @else
+                                            <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="pk-btn-intranet-cta mt-2">
+                                                <i class="fa fa-file-signature"></i>
+                                                <span>Solicitar aprobación del PTI en mi Intranet</span>
+                                            </a>
+                                        @endif
+                                    @else
+                                        <button type="button" class="pk-btn-intranet-cta mt-2" data-bs-toggle="modal" data-bs-target="#modalPtiIntranet">
+                                            <i class="fa fa-sign-in"></i>
+                                            <span>Iniciar sesión en Intranet para solicitar</span>
+                                        </button>
+                                    @endauth
+                                </li>
+                            </ol>
+
+                            <div class="pk-milestone-result">
+                                <i class="fa fa-envelope-circle-check"></i>
+                                <div>
+                                    <strong>Respuesta:</strong> Secretaría Académica y la Coordinación de Investigación evalúan tu solicitud y te envían a tu correo institucional la <strong>Resolución Directoral (R.D.)</strong> de aprobación del PTI, con la designación formal de tu docente asesor/a.
                                 </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Hito 2 -->
+                    <!-- Paso 2 -->
                     <div class="pk-milestone-item">
                         <div class="pk-milestone-item__bullet">2</div>
                         <div class="pk-milestone-header">
-                            <h4>Elaboración y Formulación del Documento</h4>
+                            <h4>Solicitud de Carta de Aplicación</h4>
                             <div class="pk-milestone-meta">
-                                <span class="pk-badge-time"><i class="fa fa-file-word"></i> Formato Word Oficial</span>
+                                <span class="pk-badge-fee"><i class="fa fa-receipt"></i> S/ 10.00</span>
+                                <span class="pk-badge-time"><i class="fa fa-tag"></i> Código: 31</span>
                             </div>
                         </div>
                         <div class="pk-milestone-content">
                             <p>
-                                Descarga la plantilla oficial editable y redacta tu propuesta (individual o grupal) según la estructura institucional:
+                                Necesaria para la <strong>Institución Educativa</strong> donde aplicarás tu trabajo de investigación. Se solicita <strong>con tu PTI ya aprobado (R.D.)</strong>.
                             </p>
-                            {{-- <ul>
-                                <li>Planteamiento claro del problema detectado en la práctica profesional docente.</li>
-                                <li>Objetivos, justificación y sustentación teórica contextualizada.</li>
-                                <li>Metodología propuesta, cronograma y recursos requeridos.</li>
-                            </ul> --}}
-
-                            <!-- Descargables Directos del Hito 2 -->
-                            <div class="pk-milestone-actions mt-3 d-flex flex-wrap gap-2">
-                                <a href="{{ asset('pdf/Plan-de-Trabajo-de-Investigacion-PTI.docx') }}" download="Plan-de-Trabajo-de-Investigacion-PTI.docx" class="pk-btn-download-action word">
-                                    <i class="fa fa-file-word"></i> Descargar Formato PTI (.docx)
-                                </a>
-                                <a href="{{ asset('pdf/Plan-de-Trabajo-de-Investigacion-PTI.pdf') }}" target="_blank" class="pk-btn-download-action pdf">
-                                    <i class="fa fa-file-pdf"></i> Ver Modelo Referencial (.pdf)
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Hito 3 -->
-                    <div class="pk-milestone-item">
-                        <div class="pk-milestone-item__bullet">3</div>
-                        <div class="pk-milestone-header">
-                            <h4>Formulario de Aprobación de PTI</h4>
-                            <div class="pk-milestone-meta">
-                                <span class="pk-badge-time"><i class="fa fa-globe"></i> Mesa Virtual</span>
-                            </div>
-                        </div>
-                        <div class="pk-milestone-content">
-                            <p>
-                                Con tu boleta electrónica y tu archivo finalizado, envía la <strong>Solicitud de Aprobación de Plan de Trabajo de Investigación y Asignación de Asesor</strong> desde tu <strong>Intranet</strong>:
-                            </p>
-
-                            {{-- Formulario del sistema (MiSolicitudPtiController): si ya envió, muestra el estado en vez de invitar a reenviar. --}}
-                            @auth
-                                @php
-                                    $uAuth = auth()->user();
-                                    $yaTienePti = $uAuth->seguimientoTitulacion()->whereHas('pti')->exists();
-                                    $solPti = $yaTienePti ? null : \App\Models\Titulacion\Solicitud::ptiDe($uAuth)->first();
-                                @endphp
-                                @if ($yaTienePti)
-                                    <div class="pk-milestone-result mb-2">
-                                        <i class="fa fa-check-circle"></i>
-                                        <span><strong>Tu PTI ya está registrado en el sistema.</strong> No necesitas volver a enviar esta solicitud.</span>
+                            <ol class="pk-subpasos">
+                                <li class="pk-subpaso">
+                                    <h5 class="pk-subpaso__titulo">Pago por carta de presentación</h5>
+                                    <div class="pk-pago-box">
+                                        <div class="pk-pago-box__header">
+                                            <i class="fa fa-cash-register"></i>
+                                            <span>Indica obligatoriamente al cajero en ventanilla de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong>:</span>
+                                        </div>
+                                        <div class="pk-pago-box__grid">
+                                            <div class="pk-pago-field pk-pago-field--concepto">
+                                                <span class="pk-pago-field__label"><i class="fa fa-tag text-primary"></i> 1. Concepto Exacto</span>
+                                                <strong class="pk-pago-field__value">CARTA DE PRESENTACIÓN PARA INV</strong>
+                                            </div>
+                                            <div class="pk-pago-field pk-pago-field--codigo">
+                                                <span class="pk-pago-field__label"><i class="fa fa-barcode"></i> 2. Código</span>
+                                                <strong class="pk-pago-field__value">31</strong>
+                                            </div>
+                                            <div class="pk-pago-field pk-pago-field--monto">
+                                                <span class="pk-pago-field__label"><i class="fa fa-money-bill-wave"></i> 3. Monto a Pagar</span>
+                                                <strong class="pk-pago-field__value">S/ 10.00</strong>
+                                            </div>
+                                        </div>
+                                        <div class="pk-pago-box__instrucciones">
+                                            <p><i class="fa fa-building-columns text-muted me-1"></i> Tipo de pago: <strong>Pago Ordinario</strong> a nombre de <strong>Asociación Pukllasunchis - EESPP</strong>. Espera <strong>2 días hábiles</strong> para recibir tu boleta electrónica.</p>
+                                        </div>
                                     </div>
-                                    <a href="{{ \App\Support\PanelDeUsuario::url($uAuth) }}#titulacion" class="pk-btn-intranet-cta mt-2">
-                                        <i class="fa fa-route"></i>
-                                        <span>Ver mi proceso en la Intranet</span>
-                                    </a>
-                                @elseif ($solPti && $solPti->estado !== 'observada')
-                                    <div class="pk-milestone-result mb-2" style="background:#eff6ff; border-left-color:#2563eb; color:#1e40af;">
-                                        <i class="fa fa-paper-plane" style="color:#2563eb;"></i>
-                                        <span><strong>Ya enviaste tu solicitud el {{ $solPti->created_at->format('d/m/Y') }}</strong> ({{ $solPti->estado === 'atendida' ? 'Atendida' : 'En revisión por el Área de Investigación' }}). No puedes volver a enviarla.</span>
-                                    </div>
-                                    <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="pk-btn-intranet-cta mt-2">
-                                        <i class="fa fa-eye"></i>
-                                        <span>Ver estado de mi solicitud</span>
-                                    </a>
-                                @elseif ($solPti && $solPti->estado === 'observada')
-                                    <div class="pk-milestone-notice mb-2">
-                                        <i class="fa fa-exclamation-triangle"></i>
-                                        <span><strong>Tu solicitud fue observada.</strong> Ingresa a tu Intranet para corregir lo indicado y reenviarla.</span>
-                                    </div>
-                                    <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="pk-btn-intranet-cta mt-2">
-                                        <i class="fa fa-pen-to-square"></i>
-                                        <span>Corregir y reenviar mi PTI</span>
-                                    </a>
-                                @else
-                                    <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="pk-btn-intranet-cta mt-2">
-                                        <i class="fa fa-file-signature"></i>
-                                        <span>Solicitar aprobación del PTI en mi Intranet</span>
-                                    </a>
-                                @endif
-                            @else
-                                <button type="button" class="pk-btn-intranet-cta mt-2" data-bs-toggle="modal" data-bs-target="#modalPtiIntranet">
-                                    <i class="fa fa-sign-in"></i>
-                                    <span>Iniciar sesión en Intranet para solicitar</span>
-                                </button>
-                            @endauth
-                        </div>
-                    </div>
+                                </li>
 
-                    <!-- Hito 4 -->
-                    <div class="pk-milestone-item">
-                        <div class="pk-milestone-item__bullet">4</div>
-                        <div class="pk-milestone-header">
-                            <h4>Emisión de R.D. y Asignación de Docente Asesor</h4>
-                            <div class="pk-milestone-meta">
-                                <span class="pk-badge-time"><i class="fa fa-envelope-circle-check"></i> Notificación Oficial</span>
-                            </div>
-                        </div>
-                        <div class="pk-milestone-content">
-                            <p>
-                                Secretaría Académica y la Coordinación de Investigación evaluarán la solicitud. Recibirás en tu correo institucional:
-                            </p>
+                                <li class="pk-subpaso">
+                                    <h5 class="pk-subpaso__titulo">Solicita la carta desde tu Intranet</h5>
+                                    <p>
+                                        Ingresa con tu <strong>correo institucional (@pukllavirtual.edu.pe)</strong>, indica la institución educativa y el nombre de su director(a), y adjunta tu boleta electrónica. Secretaría te responde en un plazo de <strong>3 días hábiles</strong>.
+                                    </p>
+                                    @auth
+                                        @php
+                                            $cartaAuth = auth()->user()->seguimientoTitulacion?->cartasAceptacion()->first();
+                                        @endphp
+                                        @if ($cartaAuth && $cartaAuth->estado === 'emitida')
+                                            <div class="pk-milestone-result mb-3">
+                                                <i class="fa fa-check-circle"></i>
+                                                <span><strong>Tu Carta de Aplicación ya fue aprobada.</strong> No necesitas volver a solicitarla.</span>
+                                            </div>
+                                            <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
+                                                <i class="fa fa-file-check"></i>
+                                                <span>Ver y descargar mi Carta</span>
+                                            </a>
+                                        @elseif ($cartaAuth && $cartaAuth->estado === 'enviada')
+                                            <div class="pk-milestone-result mb-3" style="background:#eff6ff; border-left-color:#2563eb; color:#1e40af;">
+                                                <i class="fa fa-paper-plane" style="color:#2563eb;"></i>
+                                                <span><strong>Ya enviaste tu solicitud el {{ $cartaAuth->created_at->format('d/m/Y') }}</strong> (En revisión · Secretaría responde en hasta 3 días hábiles). No puedes volver a enviarla.</span>
+                                            </div>
+                                            <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
+                                                <i class="fa fa-eye"></i>
+                                                <span>Ver estado de mi solicitud</span>
+                                            </a>
+                                        @elseif ($cartaAuth && $cartaAuth->estado === 'observada')
+                                            <div class="pk-milestone-notice mb-3">
+                                                <i class="fa fa-exclamation-triangle"></i>
+                                                <span><strong>Secretaría observó tu solicitud de carta.</strong> Ingresa para corregirla y enviarla de nuevo.</span>
+                                            </div>
+                                            <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
+                                                <i class="fa fa-pen-to-square"></i>
+                                                <span>Corregir y reenviar Carta</span>
+                                            </a>
+                                        @else
+                                            <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
+                                                <i class="fa fa-file-text"></i>
+                                                <span>Solicitar Carta en mi Intranet</span>
+                                            </a>
+                                        @endif
+                                    @else
+                                        <button type="button" class="pk-btn-intranet-cta" data-bs-toggle="modal" data-bs-target="#modalCartaIntranet">
+                                            <i class="fa fa-sign-in"></i>
+                                            <span>Iniciar sesión en Intranet para solicitar</span>
+                                        </button>
+                                    @endauth
+                                </li>
+                            </ol>
+
                             <div class="pk-milestone-result">
-                                <i class="fa fa-check-circle"></i>
+                                <i class="fa fa-envelope-circle-check"></i>
                                 <div>
-                                    <strong>Resolución Directoral (R.D.)</strong> de Aprobación de PTI con la designación formal de tu docente asesor/a para iniciar el acompañamiento.
+                                    <strong>Respuesta:</strong> recibirás en tu correo institucional 2 documentos: la <strong>Carta de Presentación</strong>, que entregas al director(a) de la I.E., y el <strong>modelo de Carta de Aceptación</strong>, que la I.E. llena y firma. Esa carta de aceptación forma parte de tu expediente de titulación.
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Callout Especial: Carta de Aplicación en Intranet -->
-                <div class="card border-0 shadow-sm p-4 mt-4 mb-4" style="background: #fdfaf6; border-radius: 14px; border: 1px solid #f0d5a8 !important;">
-                    <div class="d-flex align-items-center gap-3 mb-2">
-                        <span style="width: 42px; height: 42px; border-radius: 50%; background: #fff8eb; display: inline-flex; align-items: center; justify-content: center; color: #cd9244; font-size: 19px; border: 1px solid #f0d5a8;">
-                            <i class="fa fa-envelope-open-text"></i>
-                        </span>
-                        <div>
-                            <h4 class="mb-0" style="font-size: 17px; font-weight: 600; color: #1F1F1F;">Siguiente Hito: Solicitud de Carta de Aplicación</h4>
-                            <small class="text-muted">Requerida para la I.E. donde realizarás tu trabajo de campo</small>
-                        </div>
-                    </div>
-                    <p class="mb-3 mt-2" style="font-size: 14.5px; line-height: 24px; color: #4D4D4D;">
-                        Con tu PTI aprobado, realiza el pago ordinario de <strong>S/ 10.00</strong> en ventanilla de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong> indicando obligatoriamente los datos de ventanilla:
-                    </p>
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <span class="badge bg-light text-dark border p-2" style="font-size: 13.5px;"><i class="fa fa-tag text-primary me-1"></i> Concepto: <strong>Carta de presentación para INV</strong></span>
-                        <span class="badge bg-danger text-white p-2" style="font-size: 13.5px;"><i class="fa fa-barcode me-1"></i> Código: <strong>31</strong></span>
-                        <span class="badge bg-success text-white p-2" style="font-size: 13.5px;"><i class="fa fa-money-bill-wave me-1"></i> Monto: <strong>S/ 10.00</strong></span>
-                    </div>
-                    <p class="mb-3" style="font-size: 13.5px; color: #6b7280; line-height: 20px;">
-                        Luego solicita tu carta desde la Intranet adjuntando tu boleta electrónica institucional (esperar 2 días hábiles tras el pago). Secretaría te responderá en un plazo de 3 días hábiles.
-                    </p>
-                    <div>
-                        @auth
-                            @php
-                                $cartaAuth = auth()->user()->seguimientoTitulacion?->cartasAceptacion()->first();
-                            @endphp
-                            @if ($cartaAuth && $cartaAuth->estado === 'emitida')
-                                <div class="pk-milestone-result mb-3">
-                                    <i class="fa fa-check-circle"></i>
-                                    <span><strong>Tu Carta de Aplicación ya fue aprobada.</strong> No necesitas volver a solicitarla.</span>
-                                </div>
-                                <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
-                                    <i class="fa fa-file-check"></i>
-                                    <span>Ver y descargar mi Carta</span>
-                                </a>
-                            @elseif ($cartaAuth && $cartaAuth->estado === 'enviada')
-                                <div class="pk-milestone-result mb-3" style="background:#eff6ff; border-left-color:#2563eb; color:#1e40af;">
-                                    <i class="fa fa-paper-plane" style="color:#2563eb;"></i>
-                                    <span><strong>Ya enviaste tu solicitud el {{ $cartaAuth->created_at->format('d/m/Y') }}</strong> (En revisión · Secretaría responde en hasta 3 días hábiles). No puedes volver a enviarla.</span>
-                                </div>
-                                <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
-                                    <i class="fa fa-eye"></i>
-                                    <span>Ver estado de mi solicitud</span>
-                                </a>
-                            @elseif ($cartaAuth && $cartaAuth->estado === 'observada')
-                                <div class="pk-milestone-notice mb-3">
-                                    <i class="fa fa-exclamation-triangle"></i>
-                                    <span><strong>Secretaría observó tu solicitud de carta.</strong> Ingresa para corregirla y enviarla de nuevo.</span>
-                                </div>
-                                <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
-                                    <i class="fa fa-pen-to-square"></i>
-                                    <span>Corregir y reenviar Carta</span>
-                                </a>
-                            @else
-                                <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
-                                    <i class="fa fa-file-text"></i>
-                                    <span>Solicitar Carta en mi Intranet</span>
-                                </a>
-                            @endif
-                        @else
-                            <button type="button" class="pk-btn-intranet-cta" data-bs-toggle="modal" data-bs-target="#modalCartaIntranet">
-                                <i class="fa fa-sign-in"></i>
-                                <span>Iniciar sesión en Intranet para solicitar</span>
-                            </button>
-                        @endauth
                     </div>
                 </div>
 
@@ -360,7 +358,7 @@
                         </div>
                         <div class="pk-caja-point-item">
                             <div class="pk-point-num">2</div>
-                            <p>Indica los 3 datos obligatorios: <strong>Concepto: APROBACIÓN DE PTI Y ASESOR</strong> | <strong>Código: 10</strong> | <strong>Monto: S/ 50.00</strong>.</p>
+                            <p>Indica los 3 datos obligatorios del paso que corresponda. <strong>Paso 1:</strong> APROBACIÓN DE PTI Y ASESOR | Código 10 | S/ 50.00. <strong>Paso 2:</strong> CARTA DE PRESENTACIÓN PARA INV | Código 31 | S/ 10.00.</p>
                         </div>
                         <div class="pk-caja-point-item">
                             <div class="pk-point-num">3</div>
