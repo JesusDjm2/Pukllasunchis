@@ -244,6 +244,7 @@
         </section>
     </div>
 
+    <script src="{{ asset('js/pk-bandeja.js') }}?v={{ filemtime(public_path('js/pk-bandeja.js')) }}"></script>
     <script>
     document.addEventListener('click', function (e) {
         var b = e.target.closest('.js-ca-revisar');
