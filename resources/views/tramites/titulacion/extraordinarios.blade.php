@@ -159,10 +159,11 @@
                                 <td class="text-center"><span class="pk-badge-code">15</span></td>
                                 <td class="text-center font-weight-bold text-dark">S/ 100.00</td>
                                 <td class="text-end">
-                                    <a href="https://docs.google.com/forms/d/e/1FAIpQLSfr-AXQ-NLEpO_2PGr8E8MVvHp8Cw8ook1hfqVB_WFlYpRw1Q/viewform"
-                                       target="_blank" class="btn btn-sm btn-outline-primary" style="font-size: 13px; font-weight: 500;">
-                                        Formulario <i class="fa fa-arrow-up-right-from-square"></i>
-                                    </a>
+                                    @auth
+                                        <a href="{{ route('mi-titulacion.revision-ti') }}" class="btn btn-sm btn-outline-primary" style="font-size: 13px; font-weight: 500;">Formulario <i class="fa fa-arrow-right"></i></a>
+                                    @else
+                                        <button type="button" class="btn btn-sm btn-outline-primary" style="font-size: 13px; font-weight: 500;" data-bs-toggle="modal" data-bs-target="#modalRevisionTiIntranet">Formulario <i class="fa fa-sign-in"></i></button>
+                                    @endauth
                                 </td>
                             </tr>
                             <tr>
@@ -352,7 +353,11 @@
                     @endauth
 
                     <!-- Card 6: Revisión TI / Dictaminantes -->
-                    <a href="https://docs.google.com/forms/d/e/1FAIpQLSfr-AXQ-NLEpO_2PGr8E8MVvHp8Cw8ook1hfqVB_WFlYpRw1Q/viewform" target="_blank" class="pk-card-tramite">
+                    @auth
+                    <a href="{{ route('mi-titulacion.revision-ti') }}" class="pk-card-tramite">
+                    @else
+                    <a href="javascript:void(0)" class="pk-card-tramite" data-bs-toggle="modal" data-bs-target="#modalRevisionTiIntranet">
+                    @endauth
                         <div class="pk-card-tramite__top">
                             <div class="pk-card-tramite__icon">
                                 <i class="fa fa-user-graduate"></i>
@@ -362,7 +367,7 @@
                         <h4>Revisión de TI y Dictaminantes</h4>
                         <p>Trámite para designación del jurado dictaminante del Trabajo de Investigación.</p>
                         <div class="pk-card-tramite__action">
-                            <span>Abrir Formulario</span> <i class="fa fa-external-link"></i>
+                            <span>Solicitar en mi Intranet</span> <i class="fa fa-arrow-right"></i>
                         </div>
                     </a>
 
@@ -533,4 +538,5 @@
         </div>
     </div>
 
+    @include('tramites.titulacion._modal_revision_ti')
 @endsection

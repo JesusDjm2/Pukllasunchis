@@ -189,10 +189,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Como resultado, recibirás en tu correo institucional el <strong>Informe de TI Apto</strong> para pasar a la sustentación pública.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfr-AXQ-NLEpO_2PGr8E8MVvHp8Cw8ook1hfqVB_WFlYpRw1Q/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Abrir Formulario de Revisión de TI
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRevisionTiController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.revision-ti') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-user-check"></i> Solicitar la revisión del TI en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta" data-bs-toggle="modal" data-bs-target="#modalRevisionTiIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -693,4 +699,5 @@
             </div>
         </div>
     </div>
+    @include('tramites.titulacion._modal_revision_ti')
 @endsection

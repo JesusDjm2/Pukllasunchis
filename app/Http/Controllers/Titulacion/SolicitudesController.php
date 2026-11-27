@@ -24,6 +24,7 @@ class SolicitudesController extends Controller
         Solicitud::PTI => 'titulacion.solicitudes-pti.index',
         Solicitud::ORIGINALIDAD => 'titulacion.solicitudes-originalidad.index',
         Solicitud::AMPLIACION_PTI => 'titulacion.solicitudes-ampliacion.index',
+        Solicitud::REVISION_TI => 'titulacion.solicitudes-revision-ti.index',
     ];
 
     /** Integrantes que se pueden registrar en una solicitud. */

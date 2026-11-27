@@ -18,6 +18,13 @@ return [
      */
     'originalidad_alumnos' => (bool) env('TITULACION_ORIGINALIDAD_ALUMNOS', false),
 
+    /*
+     * Revisión del TI por asesor/a (cód. 15) desde la intranet del alumno: PUBLICADA el 27/11/2026 (tarjeta en la
+     * intranet, guía «Qué hacer ahora» y avisos a los tesistas al atender). Para volver al formulario de Google sin
+     * subir código: TITULACION_REVISION_TI_ALUMNOS=false en el .env.
+     */
+    'revision_ti_alumnos' => (bool) env('TITULACION_REVISION_TI_ALUMNOS', true),
+
     'guias' => [
         'pti' => env('TITULACION_GUIA_PTI'),
         'ti' => env('TITULACION_GUIA_TI'),
@@ -114,7 +121,10 @@ return [
                 'Con tu reporte Turnitin aprobado (≤ 20 %), haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de revisión de TI adjuntando tu documento, reporte Turnitin y boleta electrónica.',
             ],
-            'formulario' => ['Formulario de revisión de TI', 'https://docs.google.com/forms/d/e/1FAIpQLSfr-AXQ-NLEpO_2PGr8E8MVvHp8Cw8ook1hfqVB_WFlYpRw1Q/viewform'],
+            // Con revision_ti_alumnos encendido, el del sistema; apagado, el de Google.
+            'formulario' => env('TITULACION_REVISION_TI_ALUMNOS', true)
+                ? ['Formulario de revisión de TI', 'mi-titulacion.revision-ti']
+                : ['Formulario de revisión de TI', 'https://docs.google.com/forms/d/e/1FAIpQLSfr-AXQ-NLEpO_2PGr8E8MVvHp8Cw8ook1hfqVB_WFlYpRw1Q/viewform'],
             'adjuntar' => [
                 'Trabajo de Investigación en Word (.docx)',
                 'Reporte de originalidad Turnitin (máximo 20 %)',

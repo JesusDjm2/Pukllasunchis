@@ -79,7 +79,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+    // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
+    Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
+        ->name('mi-titulacion.revision-ti');
+    Route::post('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.revision-ti.enviar');
     // Revisión de originalidad (Turnitin) del TI o de la Tesis, con el proceso ya iniciado.
     Route::get('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'crear'])
         ->name('mi-titulacion.originalidad');
@@ -698,6 +703,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-originalidad/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudOriginalidadController::class, 'importarVista'])->name('solicitudes-originalidad.importar.vista');
             Route::post('/solicitudes-originalidad/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudOriginalidadController::class, 'importarAplicar'])->name('solicitudes-originalidad.importar.aplicar');
             // Ampliaciones de PTI: bandeja, atender (RD de ampliación + nuevo vencimiento), observar e importar de Excel / Google Forms.
+            // Revisión del TI por asesor/a (cód. 15): bandeja, atender (Apto u observaciones), observar e importar del formulario de Google.
+            Route::get('/solicitudes-revision-ti', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'index'])->name('solicitudes-revision-ti.index');
+            Route::post('/solicitudes-revision-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'atender'])->name('solicitudes-revision-ti.atender');
+            Route::post('/solicitudes-revision-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'observar'])->name('solicitudes-revision-ti.observar');
+            Route::get('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarForm'])->name('solicitudes-revision-ti.importar');
+            Route::post('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarPrevia'])->name('solicitudes-revision-ti.importar.previa');
+            Route::get('/solicitudes-revision-ti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarVista'])->name('solicitudes-revision-ti.importar.vista');
+            Route::post('/solicitudes-revision-ti/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarAplicar'])->name('solicitudes-revision-ti.importar.aplicar');
             Route::get('/solicitudes-ampliacion', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'index'])->name('solicitudes-ampliacion.index');
             Route::post('/solicitudes-ampliacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'atender'])->name('solicitudes-ampliacion.atender');
             Route::post('/solicitudes-ampliacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'observar'])->name('solicitudes-ampliacion.observar');

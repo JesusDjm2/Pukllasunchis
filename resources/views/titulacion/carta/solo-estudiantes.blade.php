@@ -25,6 +25,17 @@
             'ruta' => route('titulacion.solicitudes-originalidad.index'),
             'boton' => 'Ver solicitudes de originalidad',
         ],
+        'revision-ti' => [
+            'titulo' => 'Revisión del TI por asesor/a',
+            'kicker' => 'Proceso de titulación · Trabajo de Investigación',
+            'h1' => 'Solicitud de revisión del Trabajo de Investigación por asesor/a',
+            'sub' => 'Formulario con el que los tesistas, con su reporte de originalidad apto, solicitan que su asesor/a revise el Trabajo de Investigación y emita el Informe de TI apto.',
+            'cuando' => 'cuando culminan su Trabajo de Investigación y ya tienen el reporte de originalidad apto.',
+            'bandeja' => 'Solicitudes de revisión del TI',
+            'area' => 'el Área de Investigación',
+            'ruta' => route('titulacion.solicitudes-revision-ti.index'),
+            'boton' => 'Ver solicitudes de revisión del TI',
+        ],
         'ampliacion' => [
             'titulo' => 'Extensión de plazo de investigación',
             'kicker' => 'Proceso de titulación · Plan de Trabajo de Investigación',

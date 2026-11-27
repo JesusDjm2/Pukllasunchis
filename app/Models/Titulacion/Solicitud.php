@@ -37,6 +37,21 @@ class Solicitud extends Model
     /** Ampliación de plazo de PTI (extensión extraordinaria). */
     public const AMPLIACION_PTI = 'ampliacion_pti';
 
+    /** Revisión del Trabajo de Investigación por el asesor/a (resultado: Informe de TI apto u observaciones). */
+    public const REVISION_TI = 'revision_ti';
+
+    /** Pago en Caja Cusco de la revisión del TI (PDF oficial 2026-II): [código, monto, concepto]. */
+    public const PAGO_REVISION_TI = [15, 100.00, 'REVISION DE TRABAJO DE INVESTI'];
+
+    /** Días hábiles en que se entrega el informe de la revisión del TI. */
+    public const DIAS_REVISION_TI = 30;
+
+    /** «¿Qué revisión solicita?» (datos.revision). */
+    public const REVISIONES = ['primera' => 'Primera revisión', 'segunda' => 'Segunda revisión con observaciones levantadas'];
+
+    /** Resultado de la revisión del TI (datos.resultado). */
+    public const RESULTADOS_TI = ['apto' => 'Informe de TI apto', 'observado' => 'Con observaciones del asesor/a'];
+
     /** Pago en Caja Cusco de ampliación de plazo (Cód. 11 - S/ 50.00). */
     public const PAGO_AMPLIACION = [11, 50.00, 'EXTENSIÓN DE PLAZO'];
 
@@ -53,6 +68,12 @@ class Solicitud extends Model
 
     /** Días hábiles en que se entrega el reporte de originalidad. */
     public const DIAS_ORIGINALIDAD = 20;
+
+    /** Resultado de la revisión del TI: 'apto' | 'observado' (null si aún no se atiende). */
+    public function resultadoTi(): ?string
+    {
+        return $this->datos['resultado'] ?? null;
+    }
 
     public function etapa(): ?string
     {
@@ -73,9 +94,9 @@ class Solicitud extends Model
     /** Fecha límite de la respuesta, en días hábiles desde que se recibió (null si el tipo no tiene plazo). */
     public function fechaLimite(): ?\Carbon\CarbonInterface
     {
-        return $this->tipo === self::ORIGINALIDAD
-            ? \App\Services\Titulacion\DiasHabiles::sumar($this->created_at ?? now(), self::DIAS_ORIGINALIDAD)
-            : null;
+        $dias = [self::ORIGINALIDAD => self::DIAS_ORIGINALIDAD, self::REVISION_TI => self::DIAS_REVISION_TI][$this->tipo] ?? null;
+
+        return $dias ? \App\Services\Titulacion\DiasHabiles::sumar($this->created_at ?? now(), $dias) : null;
     }
 
     /** Claves guardadas (no cambiar) => nombre visible. */
@@ -176,14 +197,17 @@ class Solicitud extends Model
         return array_merge(self::enlaces($valor), $locales);
     }
 
-    /** Campos con archivos: 'archivo' y 'comprobante' (columnas) y 'reporte' (lo que sube quien atiende, en datos). */
-    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte'];
+    /**
+     * Campos con archivos: 'archivo' y 'comprobante' (columnas); en datos, 'reporte' (Turnitin que sube quien
+     * atiende), y en la revisión del TI 'originalidad' y 'fotos' (los sube el grupo) e 'informe' (quien atiende).
+     */
+    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe'];
 
     public function valorArchivo(string $campo): ?string
     {
         return match ($campo) {
             'archivo', 'comprobante' => $this->{$campo},
-            'reporte' => $this->datos['reporte'] ?? null,
+            'reporte', 'originalidad', 'fotos', 'informe' => $this->datos[$campo] ?? null,
             default => null,
         };
     }

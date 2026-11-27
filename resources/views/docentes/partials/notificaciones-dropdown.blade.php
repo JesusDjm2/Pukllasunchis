@@ -156,6 +156,15 @@
                         (bool) ($n->data['apto'] ?? false) => ['Revisión de originalidad', 'fa-check-circle', 'bg-success', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (apto)'],
                         default => ['Revisión de originalidad', 'fa-times-circle', 'bg-danger', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (supera el máximo: corrige y solicita otra revisión)'],
                     },
+                    \App\Notifications\TitulacionRevisionTiSolicitada::class => [
+                        'Revisión del TI', 'fa-user-check', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita la '.mb_strtolower(($n->data['revision'] ?? '') ?: 'revisión').' de su TI por el asesor/a',
+                    ],
+                    \App\Notifications\TitulacionRevisionTiAtendida::class => match (true) {
+                        ($n->data['estado'] ?? '') === 'observada' => ['Revisión del TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: revísala y envíala de nuevo'],
+                        ($n->data['resultado'] ?? '') === 'apto' => ['Revisión del TI', 'fa-check-circle', 'bg-success', 'Tu Informe de TI apto está listo: ya puedes solicitar la fecha de exposición'],
+                        default => ['Revisión del TI', 'fa-clipboard-list', 'bg-warning', 'Tu asesor/a envió observaciones a tu TI: corrígelas y solicita la segunda revisión'],
+                    },
                     \App\Notifications\TitulacionPtiHabilitada::class => [
                         'Titulación', 'fa-user-check', 'bg-success',
                         'Secretaría te habilitó para solicitar la aprobación de tu PTI: ya puedes enviarla desde tu intranet',

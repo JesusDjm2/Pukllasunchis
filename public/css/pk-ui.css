@@ -1072,6 +1072,13 @@
     .cr-declaracion { display: flex; align-items: flex-start; gap: .65rem; margin: 1rem 0 0; padding: .8rem .95rem; border: 1px solid var(--al-borde); border-radius: 12px; font-size: .86rem; color: var(--al-texto); cursor: pointer; }
     .cr-declaracion input { width: 1.1rem; height: 1.1rem; margin-top: .15rem; flex-shrink: 0; accent-color: var(--al-oro); }
     .cr-dato-ancho { grid-column: 1 / -1; }
+    /* Revisión del TI: subtítulo de anexo, una foto por integrante (con vista previa) y el resumen plegable */
+    .cr-subtitulo { display: flex; flex-direction: column; gap: .15rem; margin-bottom: .6rem; font-size: .86rem; color: var(--al-texto); }
+    .cr-plegado { cursor: pointer; list-style: none; }
+    .rt-fotos-form { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem; }
+    .rt-fotos-form .cr-archivo { padding: .7rem .85rem; }
+    .js-rt-foto .cr-archivo-icono { position: relative; width: 3rem; height: 3.6rem; overflow: hidden; }
+    .js-rt-foto .cr-archivo-icono img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .cr-grupo-opc.is-fijo .cr-opcion { cursor: default; }
     .cr-grupo-opc.is-fijo .cr-opcion:hover > span { border-color: var(--al-borde); }
     .cr-grupo-opc.is-fijo .cr-opcion input:checked + span, .cr-grupo-opc.is-fijo .cr-opcion input:checked:hover + span { border-color: var(--al-oro); }

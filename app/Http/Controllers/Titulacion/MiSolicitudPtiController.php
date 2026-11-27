@@ -154,8 +154,8 @@ class MiSolicitudPtiController extends Controller
         $nombre = Solicitud::locales($solicitud->valorArchivo($cual))[$n] ?? null;
         abort_unless($nombre && Storage::disk('local')->exists(Solicitud::CARPETA.'/'.$nombre), 404);
         $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-        $documento = $solicitud->tipo === Solicitud::PTI ? 'PTI' : 'Documento';
-        $titulo = (['archivo' => $documento, 'comprobante' => 'Comprobante', 'reporte' => 'Reporte de originalidad'][$cual] ?? 'Archivo').' - '.Str::ascii(Str::limit(self::nombre($solicitud->solicitante ?? $user), 50, '')).'.'.$ext;
+        $documento = [Solicitud::PTI => 'PTI', Solicitud::REVISION_TI => 'Trabajo de Investigacion'][$solicitud->tipo] ?? 'Documento';
+        $titulo = (['archivo' => $documento, 'comprobante' => 'Comprobante', 'reporte' => 'Reporte de originalidad', 'originalidad' => 'Reporte de originalidad', 'fotos' => 'Foto', 'informe' => 'Informe de revision del TI'][$cual] ?? 'Archivo').' - '.Str::ascii(Str::limit(self::nombre($solicitud->solicitante ?? $user), 50, '')).'.'.$ext;
         $tipos = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
             'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
 

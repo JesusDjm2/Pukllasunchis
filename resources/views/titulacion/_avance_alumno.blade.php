@@ -196,6 +196,33 @@
             </a>
         @endif
 
+        {{-- ── Revisión del TI por asesor/a: con el TI abierto (carta aprobada) y hasta la RD de exposición (vista propia).
+             Solo con config titulacion.revision_ti_alumnos encendido (por ahora siguen con el formulario de Google). ── --}}
+        @php
+            $mostrarRti = ! $ptiVencido && config('titulacion.revision_ti_alumnos') && $avance->hitos['pti_carta']['logrado'] && ! $avance->hitos['ti_aprobado']['logrado'];
+            $rtiUltima = $mostrarRti ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::REVISION_TI, $persona)->first() : null;
+        @endphp
+        @if ($mostrarRti)
+            @php
+                [$rtiClase, $rtiIcono, $rtiTexto, $rtiBoton] = match (true) {
+                    ! $rtiUltima => ['', 'fa-user-check', 'Con tu reporte de originalidad apto, solicita que tu asesor/a revise tu Trabajo de Investigación.', 'Solicitar revisión'],
+                    $rtiUltima->estado === 'recibida' => ['is-info', 'fa-inbox', 'Tu asesor/a está revisando tu TI: la respuesta llega a más tardar el '.$rtiUltima->fechaLimite()->format('d/m/Y').'.', 'Ver mi solicitud'],
+                    $rtiUltima->estado === 'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de revisión fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    $rtiUltima->resultadoTi() === 'apto' => ['is-ok', 'fa-check-circle', 'Tu Trabajo de Investigación está apto: ya puedes solicitar la fecha de exposición.', 'Ver informe'],
+                    $rtiUltima->resultadoTi() === 'observado' => ['is-warn', 'fa-clipboard-list', 'Tu asesor/a envió observaciones: corrígelas y solicita la segunda revisión.', 'Ver y solicitar'],
+                    default => ['', 'fa-user-check', 'Tu última revisión se atendió por correo. Solicita aquí la siguiente, si te hace falta.', 'Ver'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.revision-ti') }}" class="mt-carta {{ $rtiClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $rtiIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">Revisión del TI por asesor/a</span>
+                    <span>{{ $rtiTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $rtiBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Qué hacer ahora: solo los trámites del tramo en curso ── --}}
         @unless ($ptiVencido)
             @include('titulacion._tramites_ayuda', ['bloque' => \App\Services\Titulacion\GuiaTramites::actual($avance), 'clavePersona' => 's'.$seguimiento->id])
