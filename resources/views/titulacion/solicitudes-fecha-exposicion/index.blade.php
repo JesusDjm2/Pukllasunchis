@@ -22,6 +22,9 @@
                 <p class="tl-hero__sub">Solicitudes de asignación de fecha y hora de exposición pública del Trabajo de Investigación (código {{ $codigo }}, S/ {{ number_format($monto, 2) }}). Al atender, la fecha queda registrada en el expediente de cada integrante.</p>
             </div>
             <div class="tl-hero__acciones">
+                @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.solicitudes-fecha-exposicion.importar'))
+                    <a href="{{ route('titulacion.solicitudes-fecha-exposicion.importar') }}" class="tl-hero__btn" title="Registrar las solicitudes hechas con el formulario de Google (Excel de respuestas)"><i class="fas fa-file-import"></i>Importar del formulario de Google</a>
+                @endif
                 <a href="{{ route('titulacion.index') }}" class="tl-hero__btn"><i class="fas fa-arrow-left"></i>Volver a Titulación</a>
             </div>
             <div class="tl-hero__stats">

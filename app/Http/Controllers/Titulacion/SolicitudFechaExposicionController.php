@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Titulacion\Concerns\ImportaFormularioGoogle;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use App\Notifications\TitulacionFechaExposicionAtendida;
 use App\Services\Titulacion\AreasTitulacion;
+use App\Services\Titulacion\ImportarSolicitudesFechaExposicion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
@@ -19,6 +21,25 @@ use Illuminate\Support\Facades\Log;
  */
 class SolicitudFechaExposicionController extends Controller
 {
+    use ImportaFormularioGoogle;
+
+    protected function importador(): string
+    {
+        return ImportarSolicitudesFechaExposicion::class;
+    }
+
+    protected function importacion(): array
+    {
+        return [
+            'kicker' => 'Titulación · Fecha de exposición de TI',
+            'titulo' => 'Fecha de exposición de TI',
+            'sub' => 'Las solicitudes de exposición del Trabajo de Investigación hechas con el formulario de Google (pestaña «Solicitud de Exposición de TI», cód. 55) se registran con su fecha original. Quedan <strong>atendidas fuera del sistema</strong> si el grupo ya tiene fecha de exposición registrada o avanzó a un paso posterior, o si tienen más de '.ImportarSolicitudesFechaExposicion::DIAS_ANTIGUA.' días; las recientes quedan <strong>por atender</strong>.',
+            'bandeja' => 'titulacion.solicitudes-fecha-exposicion.index',
+            'ruta' => 'titulacion.solicitudes-fecha-exposicion.importar',
+            'estados' => ['atendida' => 'Atendidas fuera del sistema', 'recibida' => 'Quedan por atender'],
+        ];
+    }
+
     public function index(Request $request)
     {
         $filtros = $request->validate([
