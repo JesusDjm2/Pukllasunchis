@@ -20,7 +20,7 @@ class BandejasSolicitudes
         'cartas' => ['Carta de aceptación', 'fa-envelope-open-text', 'titulacion.cartas.index', 'titulacion.cartas.*', 'Secretaría'],
         'originalidad' => ['Revisión de originalidad', 'fa-spell-check', 'titulacion.solicitudes-originalidad.index', 'titulacion.solicitudes-originalidad.*', 'Investigación'],
         'revision-ti' => ['Revisión del TI', 'fa-user-check', 'titulacion.solicitudes-revision-ti.index', 'titulacion.solicitudes-revision-ti.*', 'Investigación'],
-        'fecha-exposicion' => ['Fecha de exposición', 'fa-calendar-check', 'titulacion.solicitudes-fecha-exposicion.index', 'titulacion.solicitudes-fecha-exposicion.*', 'Investigación'],
+        'fecha-exposicion' => ['Fecha de exposición de TI', 'fa-calendar-check', 'titulacion.solicitudes-fecha-exposicion.index', 'titulacion.solicitudes-fecha-exposicion.*', 'Investigación'],
         'ampliacion-pti' => ['Ampliación de PTI', 'fa-hourglass-half', 'titulacion.solicitudes-ampliacion.index', 'titulacion.solicitudes-ampliacion.*', 'Secretaría'],
     ];
 
@@ -95,7 +95,7 @@ class BandejasSolicitudes
                 'tipo' => 'fecha-exposicion',
                 'fecha' => $s->created_at,
                 'quien' => $s->solicitante ? trim($s->solicitante->apellidos.', '.$s->solicitante->name) : (implode('; ', $s->nombresIntegrantes()) ?: '—'),
-                'detalle' => 'Fecha de exposición: “'.Str::limit((string) $s->titulo, 90).'”',
+                'detalle' => 'Fecha de exposición de TI: “'.Str::limit((string) $s->titulo, 90).'”',
                 'origen' => $s->origen,
                 'limite' => null,
                 'url' => route('titulacion.solicitudes-fecha-exposicion.index', ['resaltar' => $s->id]),
