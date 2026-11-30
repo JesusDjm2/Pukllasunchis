@@ -36,6 +36,17 @@
             'ruta' => route('titulacion.solicitudes-revision-ti.index'),
             'boton' => 'Ver solicitudes de revisión del TI',
         ],
+        'fecha-exposicion' => [
+            'titulo' => 'Fecha de exposición de TI',
+            'kicker' => 'Proceso de titulación · Trabajo de Investigación',
+            'h1' => 'Solicitud de asignación de fecha de exposición de TI',
+            'sub' => 'Formulario con el que los tesistas, con su Informe de TI apto, solicitan fecha y hora para la exposición pública de su Trabajo de Investigación.',
+            'cuando' => 'cuando cuentan con su Informe de TI apto emitido por los dictaminantes.',
+            'bandeja' => 'Solicitudes de fecha de exposición',
+            'area' => 'Secretaría y el Área de Investigación',
+            'ruta' => route('titulacion.solicitudes-fecha-exposicion.index'),
+            'boton' => 'Ver solicitudes de fecha de exposición',
+        ],
         'ampliacion' => [
             'titulo' => 'Extensión de plazo de investigación',
             'kicker' => 'Proceso de titulación · Plan de Trabajo de Investigación',

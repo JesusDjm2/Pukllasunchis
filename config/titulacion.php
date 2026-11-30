@@ -25,6 +25,12 @@ return [
      */
     'revision_ti_alumnos' => (bool) env('TITULACION_REVISION_TI_ALUMNOS', true),
 
+    /*
+     * Solicitud de fecha de exposición pública del TI (cód. 55) desde la intranet del alumno.
+     * Para volver al formulario de Google sin subir código: TITULACION_FECHA_EXPOSICION_ALUMNOS=false en el .env.
+     */
+    'fecha_exposicion_alumnos' => (bool) env('TITULACION_FECHA_EXPOSICION_ALUMNOS', true),
+
     'guias' => [
         'pti' => env('TITULACION_GUIA_PTI'),
         'ti' => env('TITULACION_GUIA_TI'),
@@ -140,7 +146,9 @@ return [
                 'Con tu Informe de TI Apto, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de solicitud de fecha de exposición adjuntando los documentos requeridos.',
             ],
-            'formulario' => ['Formulario de fecha de exposición', 'https://docs.google.com/forms/d/e/1FAIpQLSfyasqxxCR72v7aSnmtpISOedxYQzqV11igfLnegIr_biXIew/viewform'],
+            'formulario' => env('TITULACION_FECHA_EXPOSICION_ALUMNOS', true)
+                ? ['Formulario de fecha de exposición', 'mi-titulacion.fecha-exposicion']
+                : ['Formulario de fecha de exposición', 'https://docs.google.com/forms/d/e/1FAIpQLSfyasqxxCR72v7aSnmtpISOedxYQzqV11igfLnegIr_biXIew/viewform'],
             'adjuntar' => [
                 'Informe de TI Apto en PDF',
                 'Diapositivas para la exposición en PowerPoint (PPT o PDF)',

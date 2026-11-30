@@ -79,12 +79,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
     // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
     Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
         ->name('mi-titulacion.revision-ti');
     Route::post('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.revision-ti.enviar');
+    // Solicitud de asignación de fecha de exposición pública del TI (cód. 55).
+    Route::get('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'crear'])
+        ->name('mi-titulacion.fecha-exposicion');
+    Route::post('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.fecha-exposicion.enviar');
     // Revisión de originalidad (Turnitin) del TI o de la Tesis, con el proceso ya iniciado.
     Route::get('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'crear'])
         ->name('mi-titulacion.originalidad');
@@ -711,6 +716,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarPrevia'])->name('solicitudes-revision-ti.importar.previa');
             Route::get('/solicitudes-revision-ti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarVista'])->name('solicitudes-revision-ti.importar.vista');
             Route::post('/solicitudes-revision-ti/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarAplicar'])->name('solicitudes-revision-ti.importar.aplicar');
+            // Solicitudes de asignación de fecha de exposición del TI (cód. 55).
+            Route::get('/solicitudes-fecha-exposicion', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'index'])->name('solicitudes-fecha-exposicion.index');
+            Route::post('/solicitudes-fecha-exposicion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'atender'])->name('solicitudes-fecha-exposicion.atender');
+            Route::post('/solicitudes-fecha-exposicion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'observar'])->name('solicitudes-fecha-exposicion.observar');
             Route::get('/solicitudes-ampliacion', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'index'])->name('solicitudes-ampliacion.index');
             Route::post('/solicitudes-ampliacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'atender'])->name('solicitudes-ampliacion.atender');
             Route::post('/solicitudes-ampliacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'observar'])->name('solicitudes-ampliacion.observar');

@@ -15,6 +15,7 @@
             Solicitud::ORIGINALIDAD => 'Revisión de originalidad',
             Solicitud::AMPLIACION_PTI => 'Ampliación de plazo de PTI',
             Solicitud::REVISION_TI => 'Revisión del TI por asesor/a',
+            Solicitud::FECHA_EXPOSICION => 'Fecha de exposición de TI',
             default => 'Solicitud',
         };
         $ediciones = collect($s->datos['ediciones'] ?? [])->reverse();

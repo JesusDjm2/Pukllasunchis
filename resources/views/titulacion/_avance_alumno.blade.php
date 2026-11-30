@@ -223,6 +223,32 @@
             </a>
         @endif
 
+        {{-- ── Solicitud de fecha de exposición de TI: con el TI abierto (carta aprobada) y hasta que tenga la RD de aprobación de TI. ── --}}
+        @php
+            $mostrarFe = ! $ptiVencido && config('titulacion.fecha_exposicion_alumnos') && $avance->hitos['pti_carta']['logrado'] && ! $avance->hitos['ti_aprobado']['logrado'];
+            $feUltima = $mostrarFe ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::FECHA_EXPOSICION, $persona)->first() : null;
+        @endphp
+        @if ($mostrarFe)
+            @php
+                $feAsig = $feUltima?->datos['fecha_exposicion'] ?? null;
+                [$feClase, $feIcono, $feTexto, $feBoton] = match (true) {
+                    ! $feUltima => ['', 'fa-calendar-check', 'Con tu Informe de TI apto, solicita fecha y hora para la exposición pública de tu Trabajo de Investigación.', 'Solicitar fecha'],
+                    $feUltima->estado === 'recibida' => ['is-info', 'fa-inbox', 'Tu solicitud de fecha de exposición está en revisión: te avisaremos cuando sea programada.', 'Ver mi solicitud'],
+                    $feUltima->estado === 'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de fecha de exposición fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    $feUltima->estado === 'atendida' && $feAsig => ['is-ok', 'fa-calendar-check', 'Fecha de exposición asignada: '.\Carbon\Carbon::parse($feAsig)->format('d/m/Y').(! empty($feUltima->datos['hora_exposicion']) ? ' a las '.$feUltima->datos['hora_exposicion'] : '').'.', 'Ver detalle'],
+                    default => ['is-ok', 'fa-check-circle', 'Tu solicitud de fecha de exposición fue atendida.', 'Ver detalle'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.fecha-exposicion') }}" class="mt-carta {{ $feClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $feIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">Fecha de exposición de TI</span>
+                    <span>{{ $feTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $feBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Qué hacer ahora: solo los trámites del tramo en curso ── --}}
         @unless ($ptiVencido)
             @include('titulacion._tramites_ayuda', ['bloque' => \App\Services\Titulacion\GuiaTramites::actual($avance), 'clavePersona' => 's'.$seguimiento->id])

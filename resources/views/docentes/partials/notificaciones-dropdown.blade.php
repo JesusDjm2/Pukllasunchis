@@ -165,6 +165,14 @@
                         ($n->data['resultado'] ?? '') === 'apto' => ['Revisión del TI', 'fa-check-circle', 'bg-success', 'Tu Informe de TI apto está listo: ya puedes solicitar la fecha de exposición'],
                         default => ['Revisión del TI', 'fa-clipboard-list', 'bg-warning', 'Tu asesor/a envió observaciones a tu TI: corrígelas y solicita la segunda revisión'],
                     },
+                    \App\Notifications\TitulacionFechaExposicionSolicitada::class => [
+                        'Fecha de exposición de TI', 'fa-calendar-check', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita asignación de fecha de exposición de su TI',
+                    ],
+                    \App\Notifications\TitulacionFechaExposicionAtendida::class => match ($n->data['estado'] ?? '') {
+                        'observada' => ['Fecha de exposición de TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de fecha de exposición fue observada: revísala y envíala de nuevo'],
+                        default => ['Fecha de exposición de TI', 'fa-calendar-check', 'bg-success', 'Se asignó fecha de exposición de tu TI'.(! empty($n->data['fecha_exposicion']) ? ': '.\Carbon\Carbon::parse($n->data['fecha_exposicion'])->format('d/m/Y') : '')],
+                    },
                     \App\Notifications\TitulacionPtiHabilitada::class => [
                         'Titulación', 'fa-user-check', 'bg-success',
                         'Secretaría te habilitó para solicitar la aprobación de tu PTI: ya puedes enviarla desde tu intranet',

@@ -154,14 +154,15 @@ class MiSolicitudPtiController extends Controller
         $nombre = Solicitud::locales($solicitud->valorArchivo($cual))[$n] ?? null;
         abort_unless($nombre && Storage::disk('local')->exists(Solicitud::CARPETA.'/'.$nombre), 404);
         $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-        $documento = [Solicitud::PTI => 'PTI', Solicitud::REVISION_TI => 'Trabajo de Investigacion'][$solicitud->tipo] ?? 'Documento';
-        $titulo = (['archivo' => $documento, 'comprobante' => 'Comprobante', 'reporte' => 'Reporte de originalidad', 'originalidad' => 'Reporte de originalidad', 'fotos' => 'Foto', 'informe' => 'Informe de revision del TI'][$cual] ?? 'Archivo').' - '.Str::ascii(Str::limit(self::nombre($solicitud->solicitante ?? $user), 50, '')).'.'.$ext;
+        $documento = [Solicitud::PTI => 'PTI', Solicitud::REVISION_TI => 'Trabajo de Investigacion', Solicitud::FECHA_EXPOSICION => 'Informe de TI apto'][$solicitud->tipo] ?? 'Documento';
+        $titulo = (['archivo' => $documento, 'comprobante' => 'Comprobante', 'reporte' => 'Reporte de originalidad', 'originalidad' => 'Reporte de originalidad', 'fotos' => 'Foto', 'informe' => 'Informe de revision del TI', 'diapositivas' => 'Diapositivas de exposicion'][$cual] ?? 'Archivo').' - '.Str::ascii(Str::limit(self::nombre($solicitud->solicitante ?? $user), 50, '')).'.'.$ext;
         $tipos = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
-            'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+            'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'ppt' => 'application/vnd.ms-powerpoint', 'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
 
         return response()->file(Storage::disk('local')->path(Solicitud::CARPETA.'/'.$nombre), [
             'Content-Type' => $tipos[$ext] ?? 'application/octet-stream',
-            'Content-Disposition' => (in_array($ext, ['doc', 'docx'], true) ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $titulo).'"',
+            'Content-Disposition' => (in_array($ext, ['doc', 'docx', 'ppt', 'pptx'], true) ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $titulo).'"',
         ]);
     }
 

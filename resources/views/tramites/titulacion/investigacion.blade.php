@@ -254,10 +254,16 @@
                                 </div>
                             </div>
 
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfyasqxxCR72v7aSnmtpISOedxYQzqV11igfLnegIr_biXIew/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar Fecha de Exposición
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudFechaExposicionController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.fecha-exposicion') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-calendar-check"></i> Solicitar Fecha de Exposición en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta" data-bs-toggle="modal" data-bs-target="#modalFechaExposicionIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -700,4 +706,5 @@
         </div>
     </div>
     @include('tramites.titulacion._modal_revision_ti')
+    @include('tramites.titulacion._modal_fecha_exposicion')
 @endsection
