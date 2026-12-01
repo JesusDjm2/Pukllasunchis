@@ -111,7 +111,8 @@ class MineduReportesService
             $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
             $tieneAsesor = $asesorNombre !== '' ? 'SI' : 'NO';
 
-            $rdPti = trim((string) ($pti?->rd_pti ?: ''));
+            $rdPtiRaw = trim((string) ($pti?->rd_pti ?: ''));
+            $rdPti = $this->extraerNumeroRd($rdPtiRaw);
             $tieneRd = $rdPti !== '';
 
             if ($tieneRd) {
@@ -143,6 +144,12 @@ class MineduReportesService
             }
             if ($titulo === '') {
                 $alertas[] = 'Falta título del proyecto';
+            }
+            if ($tieneRd && ! $fechaRd) {
+                $alertas[] = 'Falta fecha emisión RD';
+            }
+            if ($tieneRd && ! $fechaFin) {
+                $alertas[] = 'Falta fecha culminación';
             }
 
             $filas[] = [
@@ -595,5 +602,26 @@ class MineduReportesService
         $v = mb_strtoupper(trim((string) $valor), 'UTF-8');
 
         return str_contains($v, 'SUNEDU') || str_contains($v, 'REGISTRADO');
+    }
+
+    /**
+     * Extrae el código de resolución (ej. "RD-111" o "088-2021") cuando en BD viene el nombre del PDF.
+     */
+    private function extraerNumeroRd(string $raw): string
+    {
+        if ($raw === '') {
+            return '';
+        }
+
+        // Si ya es un código corto sin ".pdf" (ej. "088-2021" o "RD-111-2026")
+        if (! str_contains(mb_strtolower($raw, 'UTF-8'), '.pdf') && mb_strlen($raw, 'UTF-8') <= 25) {
+            return $raw;
+        }
+
+        if (preg_match('/^(?:RD[-\s]*)?(\d+(?:-\d{4})?)/i', $raw, $m)) {
+            return str_starts_with(strtoupper($raw), 'RD') ? 'RD-'.$m[1] : $m[1];
+        }
+
+        return trim((string) preg_replace('/\.pdf$/i', '', $raw));
     }
 }
