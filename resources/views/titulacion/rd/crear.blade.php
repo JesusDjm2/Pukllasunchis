@@ -119,53 +119,97 @@
         @csrf
 
         <div class="rdg-card">
-            <div class="rdg-h"><span class="n">1</span> Integrantes del grupo</div>
-            @php
-                // Para el buscador: todos los del programa, con lo que hace falta para mostrarlos y validarlos.
-                $candidatosJs = $candidatos->concat($preseleccion)->unique('id')->map(fn ($u) => [
-                    'id' => $u->id,
-                    'nombre' => $u->apellidos.', '.$u->name,
-                    'dni' => $u->dni ?: '—',
-                    'meta' => trim(($u->condicion === 'Egresado' ? 'Egresado(a)' : '').($u->seguimientoTitulacion?->numero_expediente ? ' · Exp. '.$u->seguimientoTitulacion->numero_expediente : '')
-                        .($u->seguimientoTitulacion ? (fn ($d) => match ($d['estado']) {
-                            'completa' => ' · RD PTI '.$d['mostrar'],
-                            'incompleta' => ' · RD PTI '.$d['mostrar'].' (falta año)',
-                            default => ' · sin RD de PTI',
-                        })(\App\Services\Titulacion\RdPti::de($u->seguimientoTitulacion)) : ''), ' ·'),
-                    'previa' => $rdPrevia($u),
-                    'exp' => $u->seguimientoTitulacion?->numero_expediente,
-                    'falta' => \App\Services\Titulacion\ReglasProceso::faltaIntegrante($u->seguimientoTitulacion, $def['tipo']),
-                    'buscar' => \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($u->apellidos.' '.$u->name.' '.$u->dni)),
-                ])->keyBy('id');
-            @endphp
-            <p class="rdg-ayuda mb-2">
-                @if ($plantilla === 'retiro_grupo')
-                    <strong>{{ $egresado->apellidos }}, {{ $egresado->name }}</strong> es quien se retira. Los demás integrantes son quienes continúan con el PTI.
-                    Al emitir, deja de figurar en este grupo y su PTI pasa a su historial; conserva sus RD.
-                @elseif ($plantilla === 'incorporacion_grupo')
-                    Ya están puestos los integrantes del grupo que recibe. <strong>Agregue con el buscador a quien se incorpora.</strong>
-                    Al emitir, entra al grupo con el mismo PTI (título, RD, asesor y vigencia). Si pertenece a otro grupo, primero emita su RD de retiro.
+            <div class="rdg-h">
+                <span class="n">1</span>
+                @if ($plantilla === 'cambio_asesor')
+                    {{ $preseleccion->count() > 1 ? 'Integrantes del trabajo de investigación' : 'Estudiante titular' }}
                 @else
-                    {{ $preseleccion->count() > 1 ? 'Ya están puestos esta persona y su grupo (según las RD o actas que comparten).' : 'Está puesta esta persona.' }}
-                    Si el grupo recién presenta su PTI, agréguelos con el buscador: desde esta RD quedarán agrupados.
+                    Integrantes del grupo
                 @endif
-            </p>
-            <div class="rdg-elegidos" id="rdgElegidos" aria-live="polite"></div>
-            <div id="rdgInputs"></div>
-            <div class="rdg-agregar">
-                <label for="rdgBuscar" class="mb-1">Agregar integrante</label>
-                <input type="search" class="form-control form-control-sm" id="rdgBuscar" placeholder="Escriba nombre o DNI (mismo programa)…" autocomplete="off">
-                <div class="rdg-resultados" id="rdgResultados" hidden></div>
             </div>
-            @error('integrantes')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
-            <script>
-                window.RDG_INTEGRANTES = {
-                    candidatos: @json($candidatosJs),
-                    titular: {{ $egresado->id }},
-                    elegidos: @json($marcados->values()),
-                };
-            </script>
-            <div class="rdg-ayuda mt-1"><strong id="rdgCuenta">{{ $marcados->count() }}</strong> integrante(s) en esta RD.</div>
+
+            @if ($plantilla === 'cambio_asesor')
+                <p class="rdg-ayuda mb-2">
+                    @if ($preseleccion->count() > 1)
+                        Esta resolución de cambio de asesor aplica a los integrantes registrados en este trabajo de investigación.
+                    @else
+                        Esta resolución de cambio de asesor aplica a <strong>{{ $egresado->apellidos }}, {{ $egresado->name }}</strong>.
+                    @endif
+                </p>
+                <div class="rdg-elegidos" aria-live="polite">
+                    @foreach ($preseleccion as $u)
+                        @php $titular = $u->id === $egresado->id; @endphp
+                        <div class="rdg-chip {{ $titular ? 'is-titular' : '' }}">
+                            <span class="rdg-chip-ini">{{ mb_substr($u->name ?: $u->apellidos, 0, 1) }}</span>
+                            <span class="rdg-chip-txt">
+                                <strong>{{ $u->apellidos }}, {{ $u->name }}</strong>
+                                <small>DNI {{ $u->dni ?: '—' }}{{ $u->condicion === 'Egresado' ? ' · Egresado(a)' : '' }}{{ $titular ? ' · titular' : '' }}</small>
+                            </span>
+                            <i class="fas fa-lock rdg-chip-lock" title="{{ $titular ? 'La RD se genera desde su ficha' : 'Integrante registrado del trabajo' }}"></i>
+                            <input type="hidden" name="integrantes[]" value="{{ $u->id }}">
+                        </div>
+                    @endforeach
+                </div>
+                <div class="rdg-ayuda mt-1">
+                    <strong>{{ $preseleccion->count() }}</strong> {{ $preseleccion->count() > 1 ? 'estudiantes' : 'estudiante' }} en esta RD.
+                </div>
+            @else
+                @php
+                    // Para el buscador: todos los del programa, con lo que hace falta para mostrarlos y validarlos.
+                    $candidatosJs = $candidatos->concat($preseleccion)->unique('id')->map(fn ($u) => [
+                        'id' => $u->id,
+                        'nombre' => $u->apellidos.', '.$u->name,
+                        'dni' => $u->dni ?: '—',
+                        'meta' => trim(($u->condicion === 'Egresado' ? 'Egresado(a)' : '').($u->seguimientoTitulacion?->numero_expediente ? ' · Exp. '.$u->seguimientoTitulacion->numero_expediente : '')
+                            .($u->seguimientoTitulacion ? (fn ($d) => match ($d['estado']) {
+                                'completa' => ' · RD PTI '.$d['mostrar'],
+                                'incompleta' => ' · RD PTI '.$d['mostrar'].' (falta año)',
+                                default => ' · sin RD de PTI',
+                            })(\App\Services\Titulacion\RdPti::de($u->seguimientoTitulacion)) : ''), ' ·'),
+                        'previa' => $rdPrevia($u),
+                        'exp' => $u->seguimientoTitulacion?->numero_expediente,
+                        'falta' => \App\Services\Titulacion\ReglasProceso::faltaIntegrante($u->seguimientoTitulacion, $def['tipo']),
+                        'buscar' => \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($u->apellidos.' '.$u->name.' '.$u->dni)),
+                    ])->keyBy('id');
+                @endphp
+                <p class="rdg-ayuda mb-2">
+                    @if ($plantilla === 'retiro_grupo')
+                        <strong>{{ $egresado->apellidos }}, {{ $egresado->name }}</strong> es quien se retira. Los demás integrantes son quienes continúan con el PTI.
+                        Al emitir, deja de figurar en este grupo y su PTI pasa a su historial; conserva sus RD.
+                    @elseif ($plantilla === 'incorporacion_grupo')
+                        Ya están puestos los integrantes del grupo que recibe. <strong>Agregue con el buscador a quien se incorpora.</strong>
+                        Al emitir, entra al grupo con el mismo PTI (título, RD, asesor y vigencia). Si pertenece a otro grupo, primero emita su RD de retiro.
+                    @else
+                        {{ $preseleccion->count() > 1 ? 'Ya están puestos esta persona y su grupo (según las RD o actas que comparten).' : 'Está puesta esta persona.' }}
+                        Si el grupo recién presenta su PTI, agréguelos con el buscador: desde esta RD quedarán agrupados.
+                    @endif
+                </p>
+                <div class="rdg-elegidos" id="rdgElegidos" aria-live="polite"></div>
+                <div id="rdgInputs">
+                    @foreach ($marcados as $id)
+                        <input type="hidden" name="integrantes[]" value="{{ $id }}">
+                    @endforeach
+                </div>
+                @if ($plantilla !== 'retiro_grupo')
+                    <div class="rdg-agregar">
+                        <label for="rdgBuscar" class="mb-1">Agregar integrante</label>
+                        <input type="search" class="form-control form-control-sm" id="rdgBuscar" placeholder="Escriba nombre o DNI (mismo programa)…" autocomplete="off">
+                        <div class="rdg-resultados" id="rdgResultados" hidden></div>
+                    </div>
+                @endif
+                @error('integrantes')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                <script>
+                    window.RDG_INTEGRANTES = {
+                        candidatos: @json($candidatosJs),
+                        titular: {{ $egresado->id }},
+                        elegidos: @json($marcados->values()),
+                        permiteQuitar: true,
+                    };
+                </script>
+                <div class="rdg-ayuda mt-1">
+                    <strong id="rdgCuenta">{{ $marcados->count() }}</strong> integrante(s) en esta RD.
+                </div>
+            @endif
         </div>
 
         <div class="rdg-card">
@@ -178,6 +222,13 @@
                         <span>-<span id="rdgAnio">{{ $anio }}</span></span>
                     </div>
                     <div class="rdg-ayuda">Sugerido: siguiente de las RD de Titulación de este año.</div>
+                    @if (session('rd_salto'))
+                        {{-- Volvió por saltar números: se emite solo confirmando ESTE N° (si se cambia, vuelve a revisarse). --}}
+                        <label class="d-flex align-items-start mt-1 mb-0 small text-danger" style="gap:.35rem; cursor:pointer;">
+                            <input type="checkbox" name="confirmar_numero" value="{{ session('rd_salto') }}" class="mt-1">
+                            <span>Confirmo el N° {{ str_pad((string) session('rd_salto'), 3, '0', STR_PAD_LEFT) }}: los intermedios se emitieron fuera del sistema.</span>
+                        </label>
+                    @endif
                 </div>
                 <div class="form-group col-md-3">
                     <label for="fecha">Fecha de la RD</label>
@@ -326,6 +377,7 @@
 <script>
 (function () {
     var form = document.getElementById('rdgForm');
+    @if ($plantilla !== 'cambio_asesor')
     // Integrantes: tarjetas de los elegidos (el titular, fijo) + buscador que agrega.
     var D = window.RDG_INTEGRANTES, C = D.candidatos;
     var elegidos = D.elegidos.map(Number).filter(function (id) { return C[id] && (!C[id].falta || id === D.titular); });
@@ -344,8 +396,8 @@
                 + '<span class="rdg-chip-txt"><strong>' + esc(c.nombre) + '</strong>'
                 + '<small>DNI ' + esc(c.dni) + (c.meta ? ' · ' + esc(c.meta) : '') + (titular ? ' · titular' : '') + '</small>'
                 + (c.previa ? '<span class="rdg-aviso">Ya tiene RD ' + esc(c.previa) + '</span>' : '') + '</span>'
-                + (titular ? '<i class="fas fa-lock rdg-chip-lock" title="La RD se genera desde su ficha"></i>'
-                           : '<button type="button" data-quitar="' + id + '" aria-label="Quitar a ' + esc(c.nombre) + '">&times;</button>')
+                + (titular || D.permiteQuitar === false ? '<i class="fas fa-lock rdg-chip-lock" title="' + (titular ? 'La RD se genera desde su ficha' : 'Integrante registrado del trabajo') + '"></i>'
+                                                        : '<button type="button" data-quitar="' + id + '" aria-label="Quitar a ' + esc(c.nombre) + '">&times;</button>')
                 + '</div>';
         }).join('');
         cajaInputs.innerHTML = elegidos.map(function (id) { return '<input type="hidden" name="integrantes[]" value="' + id + '">'; }).join('');
@@ -360,42 +412,46 @@
         }
     }
     cajaElegidos.addEventListener('click', function (e) {
+        if (D.permiteQuitar === false) return;
         var b = e.target.closest('[data-quitar]');
         if (!b) return;
         elegidos = elegidos.filter(function (id) { return id !== +b.dataset.quitar; });
         pintar();
     });
 
-    function buscarCoincidencias() {
-        var q = buscar.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-        if (q.length < 2) { resultados.hidden = true; resultados.innerHTML = ''; return; }
-        var lista = Object.keys(C).map(function (k) { return C[k]; })
-            .filter(function (c) { return elegidos.indexOf(c.id) === -1 && c.buscar.indexOf(q) !== -1; })
-            .slice(0, 8);
-        resultados.innerHTML = lista.length ? lista.map(function (c) {
-            return '<button type="button" class="rdg-res' + (c.falta ? ' is-bloqueado' : '') + '" data-agregar="' + c.id + '"' + (c.falta ? ' disabled' : '') + '>'
-                + '<strong>' + esc(c.nombre) + '</strong> <small>DNI ' + esc(c.dni) + (c.meta ? ' · ' + esc(c.meta) : '') + '</small>'
-                + (c.falta ? '<span class="rdg-res-falta"><i class="fas fa-lock fa-xs"></i> Falta: ' + esc(c.falta) + '</span>' : '')
-                + (!c.falta && c.previa ? '<span class="rdg-aviso">Ya tiene RD ' + esc(c.previa) + '</span>' : '')
-                + '</button>';
-        }).join('') : '<div class="rdg-res-vacio">Nadie del programa coincide con «' + esc(buscar.value) + '».</div>';
-        resultados.hidden = false;
+    if (buscar && resultados) {
+        function buscarCoincidencias() {
+            var q = buscar.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+            if (q.length < 2) { resultados.hidden = true; resultados.innerHTML = ''; return; }
+            var lista = Object.keys(C).map(function (k) { return C[k]; })
+                .filter(function (c) { return elegidos.indexOf(c.id) === -1 && c.buscar.indexOf(q) !== -1; })
+                .slice(0, 8);
+            resultados.innerHTML = lista.length ? lista.map(function (c) {
+                return '<button type="button" class="rdg-res' + (c.falta ? ' is-bloqueado' : '') + '" data-agregar="' + c.id + '"' + (c.falta ? ' disabled' : '') + '>'
+                    + '<strong>' + esc(c.nombre) + '</strong> <small>DNI ' + esc(c.dni) + (c.meta ? ' · ' + esc(c.meta) : '') + '</small>'
+                    + (c.falta ? '<span class="rdg-res-falta"><i class="fas fa-lock fa-xs"></i> Falta: ' + esc(c.falta) + '</span>' : '')
+                    + (!c.falta && c.previa ? '<span class="rdg-aviso">Ya tiene RD ' + esc(c.previa) + '</span>' : '')
+                    + '</button>';
+            }).join('') : '<div class="rdg-res-vacio">Nadie del programa coincide con «' + esc(buscar.value) + '».</div>';
+            resultados.hidden = false;
+        }
+        buscar.addEventListener('input', buscarCoincidencias);
+        buscar.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+        resultados.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-agregar]');
+            if (!b || b.disabled) return;
+            elegidos.push(+b.dataset.agregar);
+            buscar.value = '';
+            resultados.hidden = true;
+            pintar();
+            buscar.focus();
+        });
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.rdg-agregar')) resultados.hidden = true;
+        });
     }
-    buscar.addEventListener('input', buscarCoincidencias);
-    buscar.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
-    resultados.addEventListener('click', function (e) {
-        var b = e.target.closest('[data-agregar]');
-        if (!b || b.disabled) return;
-        elegidos.push(+b.dataset.agregar);
-        buscar.value = '';
-        resultados.hidden = true;
-        pintar();
-        buscar.focus();
-    });
-    document.addEventListener('click', function (e) {
-        if (!e.target.closest('.rdg-agregar')) resultados.hidden = true;
-    });
     pintar();
+    @endif
 
     // Fechas: calendario en español (mes y año navegables, botón «Hoy»). Se guarda AAAA-MM-DD y se
     // muestra «22 de octubre de 2026»; también se puede escribir. Sin la librería, queda el campo de texto.

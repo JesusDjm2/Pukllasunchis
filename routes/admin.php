@@ -79,12 +79,36 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+    // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
+    Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
+        ->name('mi-titulacion.revision-ti');
+    Route::post('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.revision-ti.enviar');
+    // Solicitud de asignación de fecha de exposición pública del TI (cód. 55).
+    Route::get('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'crear'])
+        ->name('mi-titulacion.fecha-exposicion');
+    Route::post('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.fecha-exposicion.enviar');
     // Revisión de originalidad (Turnitin) del TI o de la Tesis, con el proceso ya iniciado.
     Route::get('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'crear'])
         ->name('mi-titulacion.originalidad');
     Route::post('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.originalidad.enviar');
+    // Ampliación de plazo de PTI (extensión extraordinaria)
+    Route::get('/mi-titulacion/ampliacion-pti', [App\Http\Controllers\Titulacion\MiSolicitudAmpliacionPtiController::class, 'crear'])
+        ->name('mi-titulacion.ampliacion-pti');
+    // Keep-alive silencioso para evitar expiración de sesión y CSRF en formularios largos (docentes/calificaciones)
+    Route::get('/docente/sesion/keep-alive', function () {
+        return response()->json([
+            'ok' => true,
+            'csrf_token' => csrf_token(),
+        ]);
+    })->name('docente.keepalive');
+    Route::post('/mi-titulacion/ampliacion-pti', [App\Http\Controllers\Titulacion\MiSolicitudAmpliacionPtiController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.ampliacion-pti.enviar');
+    Route::get('/mi-titulacion/ampliacion-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudAmpliacionPtiController::class, 'archivo'])
+        ->whereIn('cual', ['archivo', 'comprobante'])->whereNumber('n')->name('mi-titulacion.ampliacion-pti.archivo');
 });
 
 // GET simple para mantener viva la sesión (y el token CSRF) mientras se llena
@@ -665,7 +689,11 @@ Route::middleware('auth')->group(function () {
             // Sección «Solicitudes»: pestaña «Por atender» (todos los trámites) + una pestaña por trámite (BandejasSolicitudes).
             Route::get('/solicitudes', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'index'])->name('solicitudes.index');
             // Secretaría edita cualquier solicitud de los formularios (PTI, originalidad…): datos, integrantes y estado.
-            Route::get('/solicitudes/{solicitud}/editar', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'editar'])->name('solicitudes.editar');
+            // Excepciones: Secretaría habilita a un alumno a solicitar su PTI antes del Ciclo IX.
+            Route::get('/solicitudes-pti/habilitaciones', [App\Http\Controllers\Titulacion\HabilitacionPtiController::class, 'index'])->name('habilitaciones.index');
+            Route::post('/solicitudes-pti/habilitaciones', [App\Http\Controllers\Titulacion\HabilitacionPtiController::class, 'store'])->name('habilitaciones.store');
+            Route::delete('/solicitudes-pti/habilitaciones/{habilitacion}', [App\Http\Controllers\Titulacion\HabilitacionPtiController::class, 'destroy'])->name('habilitaciones.destroy');
+            Route::get('/solicitudes/{solicitud}/editar',[App\Http\Controllers\Titulacion\SolicitudesController::class, 'editar'])->name('solicitudes.editar');
             Route::put('/solicitudes/{solicitud}', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'actualizar'])->name('solicitudes.actualizar');
             // Solicitudes de aprobación de PTI (formulario de Google por ahora): bandeja e importación de respuestas (super-admin).
             Route::get('/solicitudes-pti', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'index'])->name('solicitudes-pti.index');
@@ -682,6 +710,30 @@ Route::middleware('auth')->group(function () {
             Route::post('/solicitudes-originalidad/importar', [App\Http\Controllers\Titulacion\SolicitudOriginalidadController::class, 'importarPrevia'])->name('solicitudes-originalidad.importar.previa');
             Route::get('/solicitudes-originalidad/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudOriginalidadController::class, 'importarVista'])->name('solicitudes-originalidad.importar.vista');
             Route::post('/solicitudes-originalidad/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudOriginalidadController::class, 'importarAplicar'])->name('solicitudes-originalidad.importar.aplicar');
+            // Ampliaciones de PTI: bandeja, atender (RD de ampliación + nuevo vencimiento), observar e importar de Excel / Google Forms.
+            // Revisión del TI por asesor/a (cód. 15): bandeja, atender (Apto u observaciones), observar e importar del formulario de Google.
+            Route::get('/solicitudes-revision-ti', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'index'])->name('solicitudes-revision-ti.index');
+            Route::post('/solicitudes-revision-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'atender'])->name('solicitudes-revision-ti.atender');
+            Route::post('/solicitudes-revision-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'observar'])->name('solicitudes-revision-ti.observar');
+            Route::get('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarForm'])->name('solicitudes-revision-ti.importar');
+            Route::post('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarPrevia'])->name('solicitudes-revision-ti.importar.previa');
+            Route::get('/solicitudes-revision-ti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarVista'])->name('solicitudes-revision-ti.importar.vista');
+            Route::post('/solicitudes-revision-ti/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarAplicar'])->name('solicitudes-revision-ti.importar.aplicar');
+            // Solicitudes de asignación de fecha de exposición del TI (cód. 55).
+            Route::get('/solicitudes-fecha-exposicion', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'index'])->name('solicitudes-fecha-exposicion.index');
+            Route::post('/solicitudes-fecha-exposicion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'atender'])->name('solicitudes-fecha-exposicion.atender');
+            Route::post('/solicitudes-fecha-exposicion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'observar'])->name('solicitudes-fecha-exposicion.observar');
+            Route::get('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarForm'])->name('solicitudes-fecha-exposicion.importar');
+            Route::post('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarPrevia'])->name('solicitudes-fecha-exposicion.importar.previa');
+            Route::get('/solicitudes-fecha-exposicion/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarVista'])->name('solicitudes-fecha-exposicion.importar.vista');
+            Route::post('/solicitudes-fecha-exposicion/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarAplicar'])->name('solicitudes-fecha-exposicion.importar.aplicar');
+            Route::get('/solicitudes-ampliacion', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'index'])->name('solicitudes-ampliacion.index');
+            Route::post('/solicitudes-ampliacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'atender'])->name('solicitudes-ampliacion.atender');
+            Route::post('/solicitudes-ampliacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'observar'])->name('solicitudes-ampliacion.observar');
+            Route::get('/solicitudes-ampliacion/importar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'importarForm'])->name('solicitudes-ampliacion.importar');
+            Route::post('/solicitudes-ampliacion/importar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'importarPrevia'])->name('solicitudes-ampliacion.importar.previa');
+            Route::get('/solicitudes-ampliacion/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'importarVista'])->name('solicitudes-ampliacion.importar.vista');
+            Route::post('/solicitudes-ampliacion/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'importarAplicar'])->name('solicitudes-ampliacion.importar.aplicar');
             // Secretaría corrige el grupo (retiro / incorporación con RD ya emitida): revisar y aplicar.
             Route::get('/egresados/{egresado}/grupo', [App\Http\Controllers\Titulacion\CambioGrupoController::class, 'editar'])->name('grupo.editar');
             Route::post('/egresados/{egresado}/grupo', [App\Http\Controllers\Titulacion\CambioGrupoController::class, 'aplicar'])->name('grupo.cambiar');

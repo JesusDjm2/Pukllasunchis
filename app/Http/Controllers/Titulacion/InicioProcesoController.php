@@ -156,8 +156,7 @@ class InicioProcesoController extends Controller
             $total = User::whereIn('ciclo_id', $cs->pluck('id'))
                 ->when($sinUsuario, fn ($q) => $q->where('id', '!=', $sinUsuario))
                 ->where(fn ($q) => $q->where('condicion', 'Egresado')->orWhereHas('roles', fn ($r) => $r->whereIn('name', ['alumno', 'alumnoB'])))
-                ->whereDoesntHave('seguimientoTitulacion.pti')
-                ->with(['ciclo.programa', 'programa', 'roles'])
+                ->with(['ciclo.programa', 'programa', 'roles', 'seguimientoTitulacion.pti'])
                 ->get()
                 ->filter(fn (User $u) => self::esPpd($u) === $ppd && self::motivoNoPuede($u) === null)
                 ->count();
@@ -219,6 +218,12 @@ class InicioProcesoController extends Controller
                 }
                 $seguimiento->save();
 
+                // Si tenía un PTI anterior, queda registrado como vencido en el historial:
+                $anterior = $seguimiento->pti;
+                if ($anterior && $anterior->estado !== 'vencido') {
+                    $anterior->update(['estado' => 'vencido']);
+                }
+
                 Pti::create([
                     'seguimiento_id' => $seguimiento->id,
                     'numero' => (int) $seguimiento->ptis()->withTrashed()->max('numero') + 1,
@@ -247,7 +252,8 @@ class InicioProcesoController extends Controller
         // A Secretaría le toca ahora la RD de aprobación del PTI: aviso en su campanita (un solo aviso por grupo).
         try {
             \Illuminate\Support\Facades\Notification::send(
-                \App\Services\Titulacion\AreasTitulacion::destinatarios(),
+                // Quien inició el proceso (Secretaría puede hacerlo) no necesita avisarse a sí mismo.
+                \App\Services\Titulacion\AreasTitulacion::destinatarios()->reject(fn ($u) => $u->id === $request->user()->id),
                 new \App\Notifications\TitulacionPtiParaRd($persona, $data['titulo'], $asignados)
             );
         } catch (\Throwable $e) {
@@ -267,7 +273,8 @@ class InicioProcesoController extends Controller
         if (! $u) {
             return 'no existe';
         }
-        if ($u->seguimientoTitulacion?->pti) {
+        $ptiActual = $u->seguimientoTitulacion?->pti;
+        if ($ptiActual && ! $ptiActual->estaVencido()) {
             return self::MOTIVO_YA_TIENE_PTI;
         }
         if ($u->condicion === 'Egresado') {

@@ -18,7 +18,7 @@ class Solicitud extends Model
 
     protected $fillable = [
         'tipo', 'solicitante_id', 'seguimiento_id', 'correo', 'integrantes', 'celulares', 'programa_estudios', 'ciclo',
-        'titulo', 'datos', 'archivo', 'comprobante', 'declaracion', 'estado', 'observacion', 'origen', 'clave_importacion',
+        'titulo', 'datos', 'archivo', 'comprobante', 'numero_boleta', 'declaracion', 'estado', 'observacion', 'origen', 'clave_importacion',
         'atendido_por', 'atendido_en',
     ];
 
@@ -34,6 +34,58 @@ class Solicitud extends Model
     /** Revisión de originalidad (Turnitin), del TI o de la Tesis (datos.etapa). */
     public const ORIGINALIDAD = 'revision_originalidad';
 
+    /** Ampliación de plazo de PTI (extensión extraordinaria). */
+    public const AMPLIACION_PTI = 'ampliacion_pti';
+
+    /** Revisión del Trabajo de Investigación por el asesor/a (resultado: Informe de TI apto u observaciones). */
+    public const REVISION_TI = 'revision_ti';
+
+    /** Pago en Caja Cusco de la revisión del TI (PDF oficial 2026-II): [código, monto, concepto]. */
+    public const PAGO_REVISION_TI = [15, 100.00, 'REVISION DE TRABAJO DE INVESTI'];
+
+    /** Días hábiles en que se entrega el informe de la revisión del TI. */
+    public const DIAS_REVISION_TI = 30;
+
+    /** «¿Qué revisión solicita?» (datos.revision). */
+    public const REVISIONES = ['primera' => 'Primera revisión', 'segunda' => 'Segunda revisión con observaciones levantadas'];
+
+    /** Resultado de la revisión del TI (datos.resultado). */
+    public const RESULTADOS_TI = ['apto' => 'Informe de TI apto', 'observado' => 'Con observaciones del asesor/a'];
+
+    /** Solicitud de asignación de fecha de exposición pública del TI (cód. 55). */
+    public const FECHA_EXPOSICION = 'fecha_exposicion';
+
+    /** Pago en Caja Cusco de la fecha de exposición del TI: [código, monto, concepto]. */
+    public const PAGO_FECHA_EXPOSICION = [55, 50.00, 'FECHA DE EXPOSICIÓN DE TI'];
+
+    /** Grados académicos a optar en la exposición del TI. */
+    public const GRADOS_BACHILLER = [
+        'Bachiller en Educación Inicial',
+        'Bachiller en Educación Primaria Intercultural Bilingüe',
+        'Bachiller en Educación Primaria',
+    ];
+
+    /** Modalidades de formación para la exposición del TI. */
+    public const MODALIDADES_FORMACION = [
+        'FID' => 'Formación Inicial Docente (FID) - 5 años de estudios',
+        'PPD' => 'Programa de Profesionalización Docente (PPD) - 1 año de estudios',
+    ];
+
+    /** Idiomas de sustentación para la exposición del TI. */
+    public const IDIOMAS_SUSTENTACION = [
+        'solo_quechua' => 'Sólo en quechua',
+        'castellano' => 'Castellano',
+        'castellano_quechua' => 'Castellano y quechua',
+    ];
+
+    /** Enlaces oficiales usados en la solicitud de fecha de exposición del TI. */
+    public const GUIA_DIAPOSITIVAS_TI = 'https://docs.google.com/presentation/d/1ZEJr0MN4n8NXXdO-d3tD7i2_-VYmxanm08OPpcLwu9k/edit?usp=sharing';
+
+    public const DRIVE_ANEXO5_EXPOSICION = 'https://drive.google.com/drive/folders/1dqU3w20oHuKULN07zNgGI5SF7NIngDmH';
+
+    /** Pago en Caja Cusco de ampliación de plazo (Cód. 11 - S/ 50.00). */
+    public const PAGO_AMPLIACION = [11, 50.00, 'EXTENSIÓN DE PLAZO'];
+
     public const ETAPAS = ['ti' => 'Trabajo de Investigación', 'tesis' => 'Tesis'];
 
     /** Pago en Caja Cusco de cada revisión de originalidad: etapa => [código, monto, concepto] (PDF oficial 2026-II). */
@@ -47,6 +99,12 @@ class Solicitud extends Model
 
     /** Días hábiles en que se entrega el reporte de originalidad. */
     public const DIAS_ORIGINALIDAD = 20;
+
+    /** Resultado de la revisión del TI: 'apto' | 'observado' (null si aún no se atiende). */
+    public function resultadoTi(): ?string
+    {
+        return $this->datos['resultado'] ?? null;
+    }
 
     public function etapa(): ?string
     {
@@ -67,9 +125,9 @@ class Solicitud extends Model
     /** Fecha límite de la respuesta, en días hábiles desde que se recibió (null si el tipo no tiene plazo). */
     public function fechaLimite(): ?\Carbon\CarbonInterface
     {
-        return $this->tipo === self::ORIGINALIDAD
-            ? \App\Services\Titulacion\DiasHabiles::sumar($this->created_at ?? now(), self::DIAS_ORIGINALIDAD)
-            : null;
+        $dias = [self::ORIGINALIDAD => self::DIAS_ORIGINALIDAD, self::REVISION_TI => self::DIAS_REVISION_TI][$this->tipo] ?? null;
+
+        return $dias ? \App\Services\Titulacion\DiasHabiles::sumar($this->created_at ?? now(), $dias) : null;
     }
 
     /** Claves guardadas (no cambiar) => nombre visible. */
@@ -154,7 +212,7 @@ class Solicitud extends Model
     /** Archivos que guarda el sistema: «local:{uuid}.{ext}» separados por coma. */
     public static function locales(?string $valor): array
     {
-        return array_values(array_filter(array_map(fn ($e) => preg_match('/^local:([0-9a-f\-]{36}\.(pdf|docx?|jpe?g|png))$/i', trim($e), $m) ? $m[1] : null,
+        return array_values(array_filter(array_map(fn ($e) => preg_match('/^local:([0-9a-f\-]{36}\.(pdf|docx?|pptx?|jpe?g|png))$/i', trim($e), $m) ? $m[1] : null,
             explode(',', (string) $valor))));
     }
 
@@ -170,16 +228,41 @@ class Solicitud extends Model
         return array_merge(self::enlaces($valor), $locales);
     }
 
-    /** Campos con archivos: 'archivo' y 'comprobante' (columnas) y 'reporte' (lo que sube quien atiende, en datos). */
-    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte'];
+    /**
+     * Campos con archivos: 'archivo' y 'comprobante' (columnas); en datos, 'reporte' (Turnitin que sube quien
+     * atiende), en la revisión del TI 'originalidad', 'fotos' e 'informe', y en fecha de exposición 'diapositivas'.
+     */
+    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas'];
 
     public function valorArchivo(string $campo): ?string
     {
         return match ($campo) {
             'archivo', 'comprobante' => $this->{$campo},
-            'reporte' => $this->datos['reporte'] ?? null,
+            'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas' => $this->datos[$campo] ?? null,
             default => null,
         };
+    }
+
+    /** Normaliza el número de boleta electrónica (mayúsculas, sin espacios extra). */
+    public static function normalizarBoleta(?string $boleta): ?string
+    {
+        $limpia = mb_strtoupper(preg_replace('/\s+/', '', trim((string) $boleta)));
+
+        return $limpia !== '' ? $limpia : null;
+    }
+
+    /** Indica si ese número de boleta ya fue usado en otra solicitud activa o atendida. */
+    public static function boletaYaUsada(string $boleta, ?int $ignorarSolicitudId = null): bool
+    {
+        $norm = self::normalizarBoleta($boleta);
+        if (! $norm) {
+            return false;
+        }
+
+        return self::where('numero_boleta', $norm)
+            ->where('estado', '!=', 'observada')
+            ->when($ignorarSolicitudId, fn ($q) => $q->where('id', '!=', $ignorarSolicitudId))
+            ->exists();
     }
 
     /** Solicitudes de un tipo en las que figura la persona (la envió o es integrante), de la más reciente a la más antigua. */

@@ -387,7 +387,7 @@
                                     ])
                                 @elseif ($item->tipo === 'registrado')
                                     {{-- Las demás se piden al abrir la fila (TitulacionController@ficha). --}}
-                                    <div class="js-ficha-lazy" data-url="{{ route('titulacion.ficha', $item->user_id) }}"
+                                    <div class="js-ficha-lazy" data-url="{{ route('titulacion.ficha', $item->user_id) }}?v={{ filemtime(resource_path('views/titulacion/_proceso.blade.php')) }}"
                                          data-completa="{{ route('titulacion.show', $item->user_id) }}">
                                         <div class="text-center text-muted small py-4"><i class="fas fa-spinner fa-spin mr-1"></i>Cargando la ficha…</div>
                                     </div>
@@ -511,6 +511,7 @@
                 <button type="button" class="tl-panel__nav" data-tl-mover="-1" title="Anterior de la lista (↑)"><i class="fas fa-chevron-up"></i></button>
                 <button type="button" class="tl-panel__nav" data-tl-mover="1" title="Siguiente de la lista (↓)"><i class="fas fa-chevron-down"></i></button>
                 <div class="tl-panel__titulo" id="tlPanelTitulo"></div>
+                <button type="button" class="tl-panel__nav" id="tlPanelRecargar" title="Recargar ficha fresca"><i class="fas fa-sync-alt"></i></button>
                 <a href="#" class="tl-panel__nav" id="tlPanelCompleta" title="Abrir en página completa" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i></a>
                 <button type="button" class="tl-panel__cerrar" data-tl-cerrar title="Cerrar (Esc)"><i class="fas fa-times"></i></button>
             </div>
@@ -587,7 +588,9 @@
                 if (!caja || caja.dataset.estado) return;
                 caja.dataset.estado = 'cargando';
                 caja.innerHTML = '<div class="tl-esqueleto"><span></span><span></span><span class="is-corta"></span><div class="tl-esqueleto__grid"><i></i><i></i></div></div>';
-                fetch(caja.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                var sep = caja.dataset.url.indexOf('?') === -1 ? '?' : '&';
+                var urlFresh = caja.dataset.url + sep + '_t=' + Date.now();
+                fetch(urlFresh, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
                     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
                     .then(function (html) { caja.innerHTML = html; caja.dataset.estado = 'lista'; })
                     .catch(function () {
@@ -615,8 +618,11 @@
                 titulo.textContent = nombre ? nombre.textContent.trim() : 'Ficha';
                 var lazy = cuerpo.querySelector('.js-ficha-lazy');
                 completa.hidden = !lazy;
-                if (lazy) completa.href = lazy.dataset.completa;
-                cargarFicha(lazy);
+                if (lazy) {
+                    completa.href = lazy.dataset.completa;
+                    lazy.dataset.estado = '';
+                    cargarFicha(lazy);
+                }
                 cuerpo.scrollTop = 0;
                 panel.classList.add('is-abierto');
                 panel.setAttribute('aria-hidden', 'false');
@@ -639,6 +645,14 @@
 
             panel.addEventListener('click', function (e) {
                 if (e.target.closest('[data-tl-cerrar]')) { cerrar(); return; }
+                if (e.target.closest('#tlPanelRecargar')) {
+                    var lazy = cuerpo.querySelector('.js-ficha-lazy');
+                    if (lazy) {
+                        lazy.dataset.estado = '';
+                        cargarFicha(lazy);
+                    }
+                    return;
+                }
                 var mover = e.target.closest('[data-tl-mover]');
                 if (mover && prestado) moverA(parseInt(mover.dataset.tlMover, 10));
             });

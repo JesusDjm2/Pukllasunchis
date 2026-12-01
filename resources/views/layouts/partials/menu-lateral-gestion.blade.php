@@ -29,8 +29,7 @@
     {{-- Menú de gestión (admin, super-admin, adminB): mismas opciones en ambos layouts --}}
     @include('layouts.partials.menu-gestion')
 
-    {{-- ── Titulación (gestor-titulacion): un solo enlace; asesores, PTI por vencer y datos
-         demográficos ya están en los botones e indicadores de la cabecera del módulo ── --}}
+    {{-- ── Titulación (gestor-titulacion, secretaria): Proceso general ── --}}
     @if ($esTitulacionSb)
         <div class="pk-sb-titulo">Titulación</div>
         <li class="nav-item">

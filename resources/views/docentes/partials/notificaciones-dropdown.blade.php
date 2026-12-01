@@ -1,4 +1,3 @@
-
 @php
     $notiUser = auth()->user();
     // Cuentas de área (p. ej. Secretaría, que además tiene rol admin): solo los avisos de su área.
@@ -12,7 +11,6 @@
         : collect();
     $notiRecientes = $notiNoLeidas->concat($notiLeidasRecientes);
 @endphp
-
 <style>
     .noti-item {
         border-left: 3px solid transparent;
@@ -63,7 +61,6 @@
         border-radius: 10px;
     }
 </style>
-
 <li class="nav-item dropdown no-arrow mx-1">
     <a class="nav-link dropdown-toggle" href="#" id="notificacionesDropdown" role="button"
         data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Notificaciones">
@@ -159,6 +156,27 @@
                         (bool) ($n->data['apto'] ?? false) => ['Revisión de originalidad', 'fa-check-circle', 'bg-success', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (apto)'],
                         default => ['Revisión de originalidad', 'fa-times-circle', 'bg-danger', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (supera el máximo: corrige y solicita otra revisión)'],
                     },
+                    \App\Notifications\TitulacionRevisionTiSolicitada::class => [
+                        'Revisión del TI', 'fa-user-check', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita la '.mb_strtolower(($n->data['revision'] ?? '') ?: 'revisión').' de su TI por el asesor/a',
+                    ],
+                    \App\Notifications\TitulacionRevisionTiAtendida::class => match (true) {
+                        ($n->data['estado'] ?? '') === 'observada' => ['Revisión del TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: revísala y envíala de nuevo'],
+                        ($n->data['resultado'] ?? '') === 'apto' => ['Revisión del TI', 'fa-check-circle', 'bg-success', 'Tu Informe de TI apto está listo: ya puedes solicitar la fecha de exposición'],
+                        default => ['Revisión del TI', 'fa-clipboard-list', 'bg-warning', 'Tu asesor/a envió observaciones a tu TI: corrígelas y solicita la segunda revisión'],
+                    },
+                    \App\Notifications\TitulacionFechaExposicionSolicitada::class => [
+                        'Fecha de exposición de TI', 'fa-calendar-check', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita asignación de fecha de exposición de su TI',
+                    ],
+                    \App\Notifications\TitulacionFechaExposicionAtendida::class => match ($n->data['estado'] ?? '') {
+                        'observada' => ['Fecha de exposición de TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de fecha de exposición fue observada: revísala y envíala de nuevo'],
+                        default => ['Fecha de exposición de TI', 'fa-calendar-check', 'bg-success', 'Se asignó fecha de exposición de tu TI'.(! empty($n->data['fecha_exposicion']) ? ': '.\Carbon\Carbon::parse($n->data['fecha_exposicion'])->format('d/m/Y') : '')],
+                    },
+                    \App\Notifications\TitulacionPtiHabilitada::class => [
+                        'Titulación', 'fa-user-check', 'bg-success',
+                        'Secretaría te habilitó para solicitar la aprobación de tu PTI: ya puedes enviarla desde tu intranet',
+                    ],
                     \App\Notifications\TitulacionPtiParaRd::class => [
                         'RD de PTI por emitir', 'fa-gavel', 'bg-warning',
                         'Se inició el proceso de '.($n->data['alumno_nombre'] ?? 'un estudiante').': emitir la RD de aprobación del PTI «'.($n->data['titulo'] ?? '').'»',
@@ -171,6 +189,15 @@
                         'emitida' => ['Carta de aceptación', 'fa-check-circle', 'bg-success', 'Tu carta para «'.($n->data['institucion'] ?? '').'» fue aprobada'],
                         'enviada' => ['Carta de aceptación', 'fa-inbox', 'bg-info', 'Secretaría recibió tu solicitud: te responderá en 3 días hábiles'],
                         default => ['Carta de aceptación', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: revísala y envíala de nuevo'],
+                    },
+                    \App\Notifications\TitulacionAmpliacionSolicitada::class => [
+                        'Ampliación de PTI', 'fa-hourglass-half', 'bg-warning',
+                        ($n->data['alumno_nombre'] ?? 'Un estudiante').' solicita prórroga de '.($n->data['meses'] ?? 6).' meses para «'.($n->data['titulo'] ?? '').'»',
+                    ],
+                    \App\Notifications\TitulacionAmpliacionAtendida::class => match ($n->data['estado'] ?? '') {
+                        'atendida' => ['Ampliación de PTI', 'fa-check-circle', 'bg-success', 'Tu ampliación de PTI fue aprobada'.(! empty($n->data['numero_rd']) ? ' (R.D. '.$n->data['numero_rd'].')' : '')],
+                        'observada' => ['Ampliación de PTI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: '.($n->data['observacion'] ?? 'revísala y envíala de nuevo')],
+                        default => ['Ampliación de PTI', 'fa-info-circle', 'bg-info', 'Tu solicitud de ampliación de PTI fue actualizada'],
                     },
                     default => ['Notificación', 'fa-bell', 'bg-secondary', $n->data['alumno_nombre'] ?? ''],
                 };

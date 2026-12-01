@@ -156,9 +156,10 @@ class PasosProceso
             ];
         }
 
-        // La RD de la etapa exige el enlace aprobado (ReglasProceso): si la RD es lo que toca pero el
-        // enlace falta (grupos que ya expusieron/sustentaron antes del 29/10), lo que toca es el enlace.
-        foreach (['ti_rd' => 'ti_enlace', 'tesis_rd' => 'tesis_enlace'] as $rdPaso => $enlacePaso) {
+        // La RD de la Tesis exige el enlace aprobado (ReglasProceso): si la RD es lo que toca pero el
+        // enlace falta (grupos que ya sustentaron antes del 29/10), lo que toca es el enlace.
+        // La RD de exposición del TI no (25/11): Secretaría la genera aunque falte el enlace del TI.
+        foreach (['tesis_rd' => 'tesis_enlace'] as $rdPaso => $enlacePaso) {
             if ($actual === $rdPaso && $pasos[$enlacePaso]['estado'] === 'sin_registro') {
                 $pasos[$enlacePaso]['estado'] = 'actual';
                 $pasos[$rdPaso]['estado'] = 'pendiente';
@@ -206,6 +207,27 @@ class PasosProceso
                 'observada' => ['espera', 'Observada: a la espera de que el estudiante la corrija y la envíe de nuevo', Str::limit($solicitud->institucion, 40)],
                 default => ['espera', 'A la espera de que el estudiante envíe su solicitud', null],
             };
+        }
+
+        // Si el PTI está vencido y aún no se aprueba el TI, se frenan las etapas posteriores (TI / Tesis):
+        // el foco del proceso regresa a los datos del PTI (ampliación o reinicio) y el TI queda bloqueado.
+        $tiYaAprobado = $h('ti_aprobado') || $h('bachiller') || $h('licenciado');
+        $ptiVencido = ! $tiYaAprobado && (bool) $pti?->estaVencido();
+        if ($ptiVencido) {
+            foreach ($pasos as $k => &$pRef) {
+                if (in_array($pRef['etapa'], ['ti', 'tesis'], true) && $pRef['estado'] !== 'hecho') {
+                    $pRef['estado'] = 'bloqueado';
+                    $pRef['espera'] = null;
+                }
+            }
+            unset($pRef);
+            $actual = 'pti_datos';
+            $pasos['pti_datos']['estado'] = 'actual';
+            $vigPti = new VigenciaPti($pti);
+            $vencTexto = $pti->fecha_vencimiento ? ' el '.$pti->fecha_vencimiento->format('d/m/Y') : '';
+            $pasos['pti_datos']['resumen'] = $vigPti->puedeSolicitarAmpliacion()
+                ? 'PTI vencido'.$vencTexto.': en plazo de ampliación o nuevo PTI'
+                : 'PTI vencido'.$vencTexto.': ampliación caducada, reiniciar proceso';
         }
 
         $this->pasos = $pasos;
@@ -260,11 +282,20 @@ class PasosProceso
         return str_starts_with(mb_strtolower(trim((string) $cargo)), 'dictaminante');
     }
 
-    /** Estado de una etapa para la cabecera de su grupo en la línea: completa | en_curso | bloqueada. */
+    /** Estado de una etapa para la cabecera de su grupo en la línea: completa | en_curso | bloqueada | vencida. */
     public function estadoEtapa(string $etapa): string
     {
         [, $abre, $cierra] = self::ETAPAS[$etapa];
         $h = fn ($hito) => (bool) ($this->avance->hitos[$hito]['logrado'] ?? false);
+        $tiYaAprobado = $h('ti_aprobado') || $h('bachiller') || $h('licenciado');
+        $ptiVencido = ! $tiYaAprobado && (bool) $this->seguimiento->pti?->estaVencido();
+
+        if ($etapa === 'pti' && $ptiVencido) {
+            return 'vencida';
+        }
+        if ($etapa === 'ti' && $ptiVencido) {
+            return 'bloqueada';
+        }
 
         return match (true) {
             $h($cierra) => 'completa',

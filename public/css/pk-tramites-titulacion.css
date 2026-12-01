@@ -645,50 +645,353 @@ a.pk-step-box:hover .pk-step-link,
     flex-shrink: 0;
 }
 
+/* Sub-pasos dentro de un paso (a, b, c…) */
+.pk-subpasos {
+    list-style: none;
+    counter-reset: pk-subpaso;
+    padding: 0;
+    margin: 6px 0 14px;
+}
+
+.pk-subpaso {
+    position: relative;
+    counter-increment: pk-subpaso;
+    padding: 0 0 18px 38px;
+}
+
+.pk-subpaso:last-child {
+    padding-bottom: 4px;
+}
+
+.pk-subpaso::before {
+    content: counter(pk-subpaso, lower-alpha);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 2px solid #cd9244;
+    background: #fff8eb;
+    color: #a8732f;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+}
+
+.pk-subpaso:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 30px;
+    bottom: 4px;
+    border-left: 2px dotted var(--pk-slate-200);
+}
+
+.pk-subpaso__titulo {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1F1F1F;
+    margin: 2px 0 8px;
+    line-height: 1.35;
+}
+
 .pk-btn-form-cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    background: #263552;
+    justify-content: center;
+    gap: 9px;
+    background: linear-gradient(135deg, #2b3d5f 0%, #1d2a42 100%);
     color: #ffffff !important;
     text-decoration: none !important;
+    font-family: "Poppins", sans-serif;
     font-size: 14px;
-    font-weight: 500;
-    padding: 8px 18px;
-    border-radius: 6px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
     margin-top: 12px;
-    transition: var(--pk-transition);
+    cursor: pointer;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.18),
+        0 4px 12px -2px rgba(29, 42, 66, 0.30);
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.pk-btn-form-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #d9a359 0%, #c68836 100%);
+    opacity: 0;
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -2;
+}
+
+.pk-btn-form-cta::before {
+    content: "";
+    position: absolute;
+    top: -10%;
+    left: -120%;
+    width: 55%;
+    height: 120%;
+    background: linear-gradient(
+        108deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.36) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -1;
+}
+
+.pk-btn-form-cta i {
+    font-size: 14px;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pk-btn-form-cta:hover {
-    transform: translateY(-2px);
-    background: #cd9244;
     color: #ffffff !important;
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 12px 24px -6px rgba(198, 136, 54, 0.44),
+        0 0 0 3px rgba(205, 146, 68, 0.24);
+}
+
+.pk-btn-form-cta:hover::after {
+    opacity: 1;
+}
+
+.pk-btn-form-cta:hover::before {
+    left: 165%;
+}
+
+.pk-btn-form-cta:hover i {
+    transform: translateX(3px);
+}
+
+.pk-btn-form-cta:active {
+    transform: translateY(-1px) scale(0.988);
+    transition-duration: 0.1s;
+}
+
+.pk-btn-form-cta:focus-visible {
+    outline: none;
+    box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.9),
+        0 0 0 6px rgba(38, 53, 82, 0.45);
+}
+
+/* Botón institucional dorado unificado para trámites propios de la Intranet */
+.pk-btn-intranet-cta {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 11px 22px;
+    border: none;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #d9a359 0%, #c68836 100%);
+    color: #ffffff !important;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+    text-decoration: none !important;
+    cursor: pointer;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.32),
+        0 4px 14px -2px rgba(198, 136, 54, 0.36);
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+/* Capa de transición suave hacia azul institucional en hover */
+.pk-btn-intranet-cta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #2b3d5f 0%, #1c2840 100%);
+    opacity: 0;
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -2;
+}
+
+/* Destello metálico diagonal sutil */
+.pk-btn-intranet-cta::before {
+    content: "";
+    position: absolute;
+    top: -10%;
+    left: -120%;
+    width: 55%;
+    height: 120%;
+    background: linear-gradient(
+        108deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.38) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -1;
+}
+
+.pk-btn-intranet-cta i {
+    font-size: 14.5px;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.pk-btn-intranet-cta:hover {
+    color: #ffffff !important;
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 12px 24px -6px rgba(28, 40, 64, 0.42),
+        0 0 0 3px rgba(205, 146, 68, 0.28);
+}
+
+.pk-btn-intranet-cta:hover::after {
+    opacity: 1;
+}
+
+.pk-btn-intranet-cta:hover::before {
+    left: 165%;
+}
+
+.pk-btn-intranet-cta:hover i {
+    color: #f3c27e;
+    transform: translateX(3px);
+}
+
+.pk-btn-intranet-cta:active {
+    transform: translateY(-1px) scale(0.988);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.15),
+        0 4px 10px -2px rgba(28, 40, 64, 0.34);
+    transition-duration: 0.1s;
+}
+
+.pk-btn-intranet-cta:focus-visible {
+    outline: none;
+    box-shadow:
+        0 0 0 3px rgba(255, 255, 255, 0.9),
+        0 0 0 6px rgba(205, 146, 68, 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pk-btn-intranet-cta,
+    .pk-btn-intranet-cta::before,
+    .pk-btn-intranet-cta::after,
+    .pk-btn-intranet-cta i,
+    .pk-btn-form-cta,
+    .pk-btn-form-cta::before,
+    .pk-btn-form-cta::after,
+    .pk-btn-form-cta i,
+    .pk-btn-download-action,
+    .pk-btn-download-action::before,
+    .pk-btn-download-action i,
+    .pk-btn-caja-pdf,
+    .pk-btn-caja-pdf::before,
+    .pk-btn-caja-pdf::after,
+    .pk-btn-caja-pdf i,
+    .pk-table-tramites .btn-outline-primary,
+    .pk-table-tramites .btn-outline-primary i {
+        transition: none !important;
+        transform: none !important;
+    }
 }
 
 .pk-btn-download-action {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 8px 16px;
-    border-radius: 8px;
+    padding: 9px 17px;
+    border-radius: 9px;
+    font-family: "Poppins", sans-serif;
     font-size: 13.5px;
-    font-weight: 500;
+    font-weight: 600;
     text-decoration: none !important;
-    transition: all 0.2s ease;
     border: 1px solid transparent;
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.3s ease,
+        border-color 0.3s ease,
+        color 0.3s ease;
+    will-change: transform;
 }
+
+.pk-btn-download-action::before {
+    content: "";
+    position: absolute;
+    top: -10%;
+    left: -120%;
+    width: 55%;
+    height: 120%;
+    background: linear-gradient(
+        108deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.4) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 0;
+}
+
+.pk-btn-download-action i {
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pk-btn-download-action:hover::before {
+    left: 165%;
+}
+
+.pk-btn-download-action:hover i {
+    transform: translateY(1.5px) scale(1.08);
+}
+
+.pk-btn-download-action:active {
+    transform: translateY(-1px) scale(0.988);
+    transition-duration: 0.1s;
+}
+
 .pk-btn-download-action.word {
     background: #eff6ff;
     color: #1d4ed8 !important;
     border-color: #bfdbfe;
 }
 .pk-btn-download-action.word:hover {
-    background: #2563eb;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
     color: #ffffff !important;
     border-color: #2563eb;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+        0 10px 22px -6px rgba(37, 99, 235, 0.4),
+        0 0 0 3px rgba(37, 99, 235, 0.18);
 }
 .pk-btn-download-action.pdf {
     background: #fef2f2;
@@ -696,11 +999,13 @@ a.pk-step-box:hover .pk-step-link,
     border-color: #fecaca;
 }
 .pk-btn-download-action.pdf:hover {
-    background: #dc2626;
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
     color: #ffffff !important;
     border-color: #dc2626;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(220, 38, 38, 0.2);
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+        0 10px 22px -6px rgba(220, 38, 38, 0.4),
+        0 0 0 3px rgba(220, 38, 38, 0.18);
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -980,22 +1285,130 @@ a.pk-step-box:hover .pk-step-link,
 }
 
 .pk-btn-caja-pdf {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    background: #2563eb;
+    background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
     color: #ffffff !important;
     text-decoration: none !important;
+    font-family: "Poppins", sans-serif;
     font-size: 14px;
-    font-weight: 500;
-    padding: 8px 18px;
-    border-radius: 20px;
-    transition: var(--pk-transition);
+    font-weight: 600;
+    padding: 9px 20px;
+    border-radius: 999px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.28),
+        0 4px 12px -2px rgba(37, 99, 235, 0.34);
+    transition:
+        transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+}
+
+.pk-btn-caja-pdf::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #1e3a8a 0%, #172554 100%);
+    opacity: 0;
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -2;
+}
+
+.pk-btn-caja-pdf::before {
+    content: "";
+    position: absolute;
+    top: -10%;
+    left: -120%;
+    width: 55%;
+    height: 120%;
+    background: linear-gradient(
+        108deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.38) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: -1;
+}
+
+.pk-btn-caja-pdf i {
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .pk-btn-caja-pdf:hover {
-    background: #1d4ed8;
     color: #ffffff !important;
+    transform: translateY(-3px) scale(1.015);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        0 12px 24px -6px rgba(23, 37, 84, 0.42),
+        0 0 0 3px rgba(37, 99, 235, 0.24);
+}
+
+.pk-btn-caja-pdf:hover::after {
+    opacity: 1;
+}
+
+.pk-btn-caja-pdf:hover::before {
+    left: 165%;
+}
+
+.pk-btn-caja-pdf:hover i {
+    transform: translateX(2px) scale(1.08);
+}
+
+.pk-btn-caja-pdf:active {
+    transform: translateY(-1px) scale(0.988);
+    transition-duration: 0.1s;
+}
+
+/* Botones de acción dentro de la tabla de Trámites Extraordinarios */
+.pk-table-tramites .btn-outline-primary {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border-radius: 8px;
+    padding: 6px 13px;
+    border-color: #cbd5e1;
+    color: #263552 !important;
+    background: #ffffff;
+    font-weight: 600 !important;
+    transition:
+        transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.28s ease,
+        border-color 0.28s ease,
+        color 0.28s ease;
+}
+
+.pk-table-tramites .btn-outline-primary i {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pk-table-tramites .btn-outline-primary:hover {
+    background: linear-gradient(135deg, #2b3d5f 0%, #1d2a42 100%);
+    border-color: #263552;
+    color: #ffffff !important;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px -5px rgba(29, 42, 66, 0.36);
+}
+
+.pk-table-tramites .btn-outline-primary:hover i {
+    color: #f3c27e;
+    transform: translateX(2.5px);
+}
+
+.pk-table-tramites .btn-outline-primary:active {
+    transform: translateY(0) scale(0.985);
+    transition-duration: 0.1s;
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -1148,6 +1561,65 @@ a.pk-step-box:hover .pk-step-link,
     list-style: disc;
     margin-bottom: 6px;
     line-height: 24px;
+}
+
+/* Listas de documentos (expediente de graduación): el check es el marcador, en un círculo del color
+   de la columna (verde = externos, azul = de la Escuela); las sublistas van con sangría, línea lateral
+   y un marcador pequeño, para que se distingan del nivel principal. */
+.pk-accordion .accordion-body ul.pk-doc-lista {
+    list-style: none;
+    padding-left: 0;
+    margin: 12px 0 0;
+    font-size: 14.5px;
+    line-height: 23px;
+}
+.pk-accordion .accordion-body ul.pk-doc-lista > li {
+    list-style: none;
+    position: relative;
+    padding: 0 0 0 30px;
+    margin: 0 0 11px;
+}
+.pk-accordion .accordion-body ul.pk-doc-lista > li > i.fa-check:first-child {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 19px;
+    height: 19px;
+    margin: 0 !important;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    background: color-mix(in srgb, currentColor 13%, transparent);
+}
+.pk-accordion .accordion-body ul.pk-doc-sublista {
+    list-style: none;
+    margin: 8px 0 2px;
+    padding: 2px 0 2px 14px;
+    border-left: 2px solid var(--pk-slate-200);
+}
+.pk-accordion .accordion-body ul.pk-doc-sublista > li {
+    list-style: none;
+    position: relative;
+    padding-left: 16px;
+    margin: 0 0 5px;
+    font-size: 13.5px;
+    line-height: 20px;
+    color: var(--pk-slate-500, #64748b);
+}
+.pk-accordion .accordion-body ul.pk-doc-sublista > li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 7px;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: 1.5px solid var(--pk-gold-dark, #b9823b);
+}
+.pk-accordion .accordion-body ul.pk-doc-sublista > li:last-child {
+    margin-bottom: 0;
 }
 
 /* ═════════════════════════════════════════════════════════
@@ -1958,74 +2430,133 @@ body:has(.pegajoso) {
    ═════════════════════════════════════════════════════════ */
 .pk-etapas-nav {
     border-top: 1px solid #e5e7eb;
-    padding-top: 24px;
+    padding-top: 26px;
+}
+
+.pk-etapas-nav .row > [class*="col-"] {
+    display: flex;
 }
 
 a.pk-etapas-nav-card,
-.pk-etapas-nav-card {
-    background: #fbf8f3;
-    border: 1px solid #eedecb;
-    border-radius: 14px;
-    padding: 18px 22px;
+.pk-etapas-nav-card,
+.pk-etapas-nav-card.pk-etapas-nav-prev,
+.pk-etapas-nav-card.pk-etapas-nav-next {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(135deg, #ffffff 0%, #fbf6ee 100%);
+    border: 1.5px solid #ead8be;
+    border-radius: 16px;
+    padding: 20px 22px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    transition: all 0.22s ease;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+    box-shadow: 0 3px 10px rgba(180, 128, 52, 0.06);
     text-decoration: none !important;
     color: inherit;
     cursor: pointer;
+    transition:
+        transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.3s ease,
+        background 0.35s ease;
+    will-change: transform;
+}
+
+/* Destello diagonal sutil en hover */
+a.pk-etapas-nav-card::before,
+.pk-etapas-nav-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -120%;
+    width: 65%;
+    height: 100%;
+    background: linear-gradient(
+        105deg,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.65) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: skewX(-22deg);
+    pointer-events: none;
+    transition: left 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 1;
+}
+
+/* Barra dorada inferior animada en hover */
+a.pk-etapas-nav-card::after,
+.pk-etapas-nav-card::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3.5px;
+    background: linear-gradient(90deg, #cd9244 0%, #e5b268 50%, #b57726 100%);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 2;
+}
+
+.pk-etapas-nav-card.pk-etapas-nav-prev::after {
+    transform-origin: right center;
 }
 
 a.pk-etapas-nav-card:hover,
-.pk-etapas-nav-card:hover {
+.pk-etapas-nav-card:hover,
+.pk-etapas-nav-card.pk-etapas-nav-prev:hover,
+.pk-etapas-nav-card.pk-etapas-nav-next:hover {
+    background: linear-gradient(135deg, #ffffff 0%, #f8efe0 100%);
     border-color: #cd9244;
-    box-shadow: 0 4px 14px rgba(205, 146, 68, 0.12);
-    transform: translateY(-2px);
+    box-shadow:
+        0 16px 30px -10px rgba(205, 146, 68, 0.32),
+        0 6px 14px -4px rgba(38, 53, 82, 0.08);
+    transform: translateY(-6px) scale(1.012);
     text-decoration: none !important;
 }
 
-a.pk-etapas-nav-card:hover .pk-etapas-nav-btn {
-    background: linear-gradient(135deg, #be8334 0%, #b37626 100%);
-    transform: translateX(4px);
-    box-shadow: 0 4px 14px rgba(205, 146, 68, 0.35);
+a.pk-etapas-nav-card:hover::before,
+.pk-etapas-nav-card:hover::before {
+    left: 165%;
 }
 
-a.pk-etapas-nav-card:hover .pk-etapas-nav-btn-outline {
-    background: #f3f4f6;
-    border-color: #9ca3af;
-    color: #1f2937 !important;
-    transform: translateX(-4px);
+a.pk-etapas-nav-card:hover::after,
+.pk-etapas-nav-card:hover::after {
+    transform: scaleX(1);
 }
 
-.pk-etapas-nav-card.pk-etapas-nav-prev {
-    background: #ffffff;
-    border-color: #e5e7eb;
-}
-
-.pk-etapas-nav-card.pk-etapas-nav-prev:hover {
-    border-color: #9ca3af;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
+a.pk-etapas-nav-card:active,
+.pk-etapas-nav-card:active {
+    transform: translateY(-2px) scale(0.995);
+    transition-duration: 0.12s;
 }
 
 .pk-etapas-nav-info {
+    position: relative;
+    z-index: 2;
     min-width: 0;
+    flex: 1;
 }
 
-.pk-etapas-nav-badge {
+.pk-etapas-nav-badge,
+.pk-etapas-nav-prev .pk-etapas-nav-badge {
     display: inline-block;
     font-family: "Poppins", sans-serif;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: #cd9244;
-    margin-bottom: 4px;
+    letter-spacing: 0.06em;
+    color: #b87c2d;
+    margin-bottom: 5px;
+    transition: color 0.25s ease;
 }
 
-.pk-etapas-nav-prev .pk-etapas-nav-badge {
-    color: #6b7280;
+a.pk-etapas-nav-card:hover .pk-etapas-nav-badge {
+    color: #9e651c;
 }
 
 .pk-etapas-nav-title {
@@ -2033,76 +2564,307 @@ a.pk-etapas-nav-card:hover .pk-etapas-nav-btn-outline {
     font-size: 16.5px;
     font-weight: 600;
     color: #1f2937;
-    margin: 0 0 4px 0;
+    margin: 0 0 5px 0;
     line-height: 1.3;
+    transition: color 0.25s ease;
+}
+
+a.pk-etapas-nav-card:hover .pk-etapas-nav-title {
+    color: #263552;
 }
 
 .pk-etapas-nav-desc {
     font-family: "Poppins", sans-serif;
     font-size: 13.5px;
-    color: #6b7280;
+    color: #5b6472;
     margin: 0;
-    line-height: 1.4;
+    line-height: 1.45;
 }
 
-.pk-etapas-nav-btn {
+.pk-etapas-nav-btn,
+.pk-etapas-nav-btn-outline {
+    position: relative;
+    z-index: 2;
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 8px;
     padding: 10px 18px;
-    background: linear-gradient(135deg, #d59d52 0%, #cd9244 100%);
+    background: linear-gradient(135deg, #d59d52 0%, #c68836 100%);
+    border: 1px solid transparent;
     color: #ffffff !important;
-    border-radius: 9px;
+    border-radius: 10px;
     font-family: "Poppins", sans-serif;
     font-size: 13.5px;
     font-weight: 600;
     text-decoration: none !important;
     white-space: nowrap;
     flex-shrink: 0;
-    box-shadow: 0 3px 10px rgba(205, 146, 68, 0.25);
-    transition: all 0.2s ease;
+    box-shadow: 0 4px 12px rgba(205, 146, 68, 0.28);
+    transition:
+        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        background 0.3s ease,
+        box-shadow 0.3s ease;
 }
 
-.pk-etapas-nav-btn:hover {
-    background: linear-gradient(135deg, #be8334 0%, #b37626 100%);
+.pk-etapas-nav-btn i,
+.pk-etapas-nav-btn-outline i {
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+a.pk-etapas-nav-card:hover .pk-etapas-nav-btn,
+a.pk-etapas-nav-card:hover .pk-etapas-nav-btn-outline {
+    background: linear-gradient(135deg, #263552 0%, #1b273d 100%);
+    color: #ffffff !important;
+    border-color: transparent;
+    box-shadow: 0 8px 18px rgba(38, 53, 82, 0.28);
+}
+
+a.pk-etapas-nav-card.pk-etapas-nav-next:hover .pk-etapas-nav-btn,
+a.pk-etapas-nav-card:not(.pk-etapas-nav-prev):hover .pk-etapas-nav-btn {
     transform: translateX(3px);
-    box-shadow: 0 4px 14px rgba(205, 146, 68, 0.35);
 }
 
-.pk-etapas-nav-btn-outline {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    background: #ffffff;
-    border: 1px solid #d1d5db;
-    color: #4b5563 !important;
-    border-radius: 9px;
-    font-family: "Poppins", sans-serif;
-    font-size: 13.5px;
-    font-weight: 500;
-    text-decoration: none !important;
-    white-space: nowrap;
-    flex-shrink: 0;
-    transition: all 0.2s ease;
+a.pk-etapas-nav-card.pk-etapas-nav-next:hover .pk-etapas-nav-btn i,
+a.pk-etapas-nav-card:not(.pk-etapas-nav-prev):hover .pk-etapas-nav-btn i {
+    transform: translateX(4px);
 }
 
-.pk-etapas-nav-btn-outline:hover {
-    background: #f3f4f6;
-    border-color: #9ca3af;
-    color: #1f2937 !important;
+a.pk-etapas-nav-card.pk-etapas-nav-prev:hover .pk-etapas-nav-btn,
+a.pk-etapas-nav-card.pk-etapas-nav-prev:hover .pk-etapas-nav-btn-outline {
     transform: translateX(-3px);
 }
 
+a.pk-etapas-nav-card.pk-etapas-nav-prev:hover .pk-etapas-nav-btn i,
+a.pk-etapas-nav-card.pk-etapas-nav-prev:hover .pk-etapas-nav-btn-outline i {
+    transform: translateX(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    a.pk-etapas-nav-card,
+    a.pk-etapas-nav-card::before,
+    a.pk-etapas-nav-card::after,
+    .pk-etapas-nav-btn,
+    .pk-etapas-nav-btn-outline,
+    .pk-etapas-nav-btn i,
+    .pk-etapas-nav-btn-outline i {
+        transition: none !important;
+        transform: none !important;
+    }
+}
+
 @media (max-width: 767.98px) {
+    a.pk-etapas-nav-card,
     .pk-etapas-nav-card {
         flex-direction: column;
         align-items: flex-start;
-        padding: 16px;
+        padding: 18px;
     }
     .pk-etapas-nav-btn,
     .pk-etapas-nav-btn-outline {
         width: 100%;
         justify-content: center;
+    }
+}
+
+/* ═════════════════════════════════════════════════════════
+   DISEÑO COMPACTO SIN CASCADAS (PAGO + CONDICIONES EN GRILLA)
+   ═════════════════════════════════════════════════════════ */
+.pk-pago-compact {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-left: 4px solid #d3141b;
+    border-radius: 10px;
+    margin: 14px 0 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.pk-pago-compact__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 16px;
+    background: #fef2f2;
+    border-bottom: 1px solid #fee2e2;
+    font-size: 13.5px;
+    color: #374151;
+}
+
+.pk-pago-compact__title {
+    font-weight: 600;
+    color: #1f2937;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.pk-pago-compact__title i {
+    color: #d3141b;
+}
+
+.pk-pago-compact__sub {
+    font-size: 12.5px;
+    color: #6b7280;
+}
+
+.pk-pago-compact__row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    padding: 12px 16px;
+    gap: 12px;
+    align-items: center;
+}
+
+.pk-pago-compact__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.pk-pago-compact__item + .pk-pago-compact__item {
+    border-left: 1px solid #f1f5f9;
+    padding-left: 14px;
+}
+
+.pk-pago-compact__label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
+}
+
+.pk-pago-compact__val {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.3;
+}
+
+.pk-pago-compact__val--code {
+    color: #d3141b;
+    font-size: 18px;
+}
+
+.pk-pago-compact__val--price {
+    color: #15803d;
+    font-size: 18px;
+}
+
+.pk-pago-compact__foot {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 9px 16px;
+    background: #fafafa;
+    border-top: 1px solid #f1f5f9;
+    font-size: 12.8px;
+    color: #4b5563;
+    line-height: 1.45;
+}
+
+.pk-pago-compact__foot i {
+    color: #d97706;
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+
+.pk-condiciones-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 14px 0 18px;
+}
+
+.pk-cond-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+}
+
+.pk-cond-card--rule {
+    background: #fffdf5;
+    border-color: #fde68a;
+}
+
+.pk-cond-card--time {
+    background: #f3fdf7;
+    border-color: #bbf7d0;
+}
+
+.pk-cond-card__icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13.5px;
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.pk-cond-card--rule .pk-cond-card__icon {
+    background: #fef3c7;
+    color: #b45309;
+}
+
+.pk-cond-card--time .pk-cond-card__icon {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.pk-cond-card__body {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #334155;
+}
+
+.pk-cond-card__body strong {
+    display: block;
+    font-size: 13.5px;
+    color: #0f172a;
+    margin-bottom: 2px;
+}
+
+.pk-cond-card__meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 6px;
+    font-size: 11.8px;
+    font-weight: 600;
+    color: #166534;
+    background: rgba(22, 163, 74, 0.1);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+@media (max-width: 768px) {
+    .pk-pago-compact__row {
+        grid-template-columns: 1fr 1fr;
+    }
+    .pk-pago-compact__item:first-child {
+        grid-column: 1 / -1;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    .pk-pago-compact__item + .pk-pago-compact__item {
+        border-left: none;
+        padding-left: 0;
+    }
+    .pk-pago-compact__item:last-child {
+        border-left: 1px solid #f1f5f9;
+        padding-left: 14px;
+    }
+    .pk-condiciones-grid {
+        grid-template-columns: 1fr;
     }
 }

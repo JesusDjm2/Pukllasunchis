@@ -31,6 +31,60 @@
     $cargosActo = array_values(array_filter(\App\Models\Titulacion\Participante::CARGOS['jurado'], fn ($c) => ! \App\Services\Titulacion\PasosProceso::esDictaminante($c)));
     $historialPti = $seguimiento->ptis ?? collect();
     $tiAprobado = $avance->hitos['ti_aprobado']['logrado'];
+    $tiYaAprobado = $avance->hitos['ti_aprobado']['logrado'] || $avance->hitos['bachiller']['logrado'] || $avance->hitos['licenciado']['logrado'];
+    $ptiVencido = ! $tiYaAprobado && (bool) $pti?->estaVencido();
+
+    // Resoluciones para acceso directo con 1 clic junto a los pasos del proceso
+    $todasResoluciones = $seguimiento->resoluciones ?? collect();
+    $rdsPti = $todasResoluciones->filter(fn ($r) => in_array($r->tipo, ['PTI', 'AmpliacionPti', 'CambioAsesor', 'CambioTema', 'RetiroGrupo', 'IncorporacionGrupo', 'AnulacionPti'], true))->values();
+    $rdsTiAsesores = $todasResoluciones->filter(fn ($r) => in_array($r->tipo, ['CambioAsesor'], true))->values();
+    $rdsTiRd = $todasResoluciones->filter(fn ($r) => in_array($r->tipo, ['Exposicion'], true))->values();
+    $rdsTesisFecha = $todasResoluciones->filter(fn ($r) => in_array($r->tipo, ['FechaSustentacion', 'Extension'], true))->values();
+    $rdsTesisRd = $todasResoluciones->filter(fn ($r) => in_array($r->tipo, ['Tesis'], true))->values();
+
+    $rdCampoPaso = function (string $clave) use ($pti, $tesis, $rdsPti, $rdsTiRd, $rdsTesisRd) {
+        return match ($clave) {
+            'pti_datos' => ($pti?->rd_pti && ! $rdsPti->contains(fn ($r) => \App\Services\Titulacion\GrupoTitulacion::claveRd($r->numero_rd) === \App\Services\Titulacion\GrupoTitulacion::claveRd($pti->rd_pti)))
+                ? (object)['numero_rd' => $pti->rd_pti, 'tipo' => 'PTI', 'archivo' => null] : null,
+            'ti_rd' => ($tesis?->rd_ti && ! $rdsTiRd->contains(fn ($r) => \App\Services\Titulacion\GrupoTitulacion::claveRd($r->numero_rd) === \App\Services\Titulacion\GrupoTitulacion::claveRd($tesis->rd_ti)))
+                ? (object)['numero_rd' => $tesis->rd_ti, 'tipo' => 'Exposicion', 'archivo' => null] : null,
+            'tesis_rd' => ($tesis?->rd_tesis && ! $rdsTesisRd->contains(fn ($r) => \App\Services\Titulacion\GrupoTitulacion::claveRd($r->numero_rd) === \App\Services\Titulacion\GrupoTitulacion::claveRd($tesis->rd_tesis)))
+                ? (object)['numero_rd' => $tesis->rd_tesis, 'tipo' => 'Tesis', 'archivo' => null] : null,
+            default => null,
+        };
+    };
+
+    $obtenerRdsDelPaso = function (string $clave) use ($rdsPti, $rdsTiAsesores, $rdsTiRd, $rdsTesisFecha, $rdsTesisRd, $rdCampoPaso) {
+        $lista = match ($clave) {
+            'pti_datos' => $rdsPti,
+            'ti_asesores' => $rdsTiAsesores,
+            'ti_rd' => $rdsTiRd,
+            'tesis_fecha' => $rdsTesisFecha,
+            'tesis_rd' => $rdsTesisRd,
+            default => collect(),
+        };
+        if ($extra = $rdCampoPaso($clave)) {
+            $lista = $lista->concat([$extra]);
+        }
+        return $lista;
+    };
+
+    $tagRd = function ($tipo) {
+        return match ($tipo) {
+            'PTI' => 'RD PTI',
+            'AmpliacionPti' => 'Ampliación',
+            'CambioAsesor' => 'Cambio asesor',
+            'CambioTema' => 'Cambio tema',
+            'RetiroGrupo' => 'Retiro',
+            'IncorporacionGrupo' => 'Incorporación',
+            'AnulacionPti' => 'Anulación',
+            'Exposicion' => 'RD Exposición',
+            'FechaSustentacion' => 'RD Sustentación',
+            'Extension' => 'Extensión',
+            'Tesis' => 'RD Tesis',
+            default => $tipo,
+        };
+    };
 @endphp
 
 @if ($alertas)
@@ -47,7 +101,7 @@
 <div class="tp" data-tp>
     {{-- ── Línea de tiempo ── --}}
     <nav class="tp-linea" aria-label="Pasos del proceso">
-        <div class="tp-progreso" title="Avance del proceso completo">
+        <div class="tp-progreso {{ $ptiVencido ? 'tp-progreso--vencido' : '' }}" title="Avance del proceso completo">
             <div class="tp-progreso__barra"><span style="width: {{ $pasos->porcentaje() }}%"></span></div>
             <span class="tp-progreso__texto">{{ $pasos->porcentaje() }}%</span>
         </div>
@@ -57,28 +111,59 @@
                 <div class="tp-etapa__cab">
                     <span class="tp-etapa__nombre">{{ $nombreEtapa }}</span>
                     @if ($estEtapa === 'completa') <span class="tp-etapa__estado"><i class="fas fa-check"></i> Completa</span>
+                    @elseif ($estEtapa === 'vencida') <span class="tp-etapa__estado tp-etapa__estado--vencida"><i class="fas fa-hourglass-end"></i> PTI Vencido</span>
                     @elseif ($estEtapa === 'bloqueada') <span class="tp-etapa__estado"><i class="fas fa-lock"></i></span>
                     @endif
                 </div>
                 <ol class="tp-pasos">
                     @foreach ($pasos->deEtapa($etapa) as $p)
+                        @php
+                            $rdsDelPaso = $obtenerRdsDelPaso($p['clave']);
+                            $primeraRdConArchivo = $rdsDelPaso->first(fn ($r) => filled($r->archivo));
+                        @endphp
                         <li>
-                            <button type="button" class="tp-paso tp-paso--{{ $p['estado'] }} {{ $p['clave'] === $visible ? 'is-visible' : '' }}"
-                                    data-tp-ir="{{ $p['clave'] }}" aria-controls="tp-{{ $p['clave'] }}-{{ $egresado->id }}">
-                                <span class="tp-paso__punto">@if ($iconoEstado[$p['estado']])<i class="fas {{ $iconoEstado[$p['estado']] }}"></i>@endif</span>
-                                <span class="tp-paso__texto">
-                                    <span class="tp-paso__titulo">{{ $p['titulo'] }}</span>
-                                    @if ($p['espera'])
-                                        <span class="tp-paso__resumen tp-paso__resumen--espera">{{ $p['espera'] }}</span>
-                                    @elseif ($p['estado'] === 'actual')
-                                        <span class="tp-paso__resumen tp-paso__resumen--actual">Ahora toca</span>
-                                    @elseif ($p['resumen'] && $p['estado'] === 'hecho')
-                                        <span class="tp-paso__resumen">{{ $p['resumen'] }}</span>
-                                    @elseif ($p['estado'] === 'sin_registro')
-                                        <span class="tp-paso__resumen">No se registró</span>
-                                    @endif
-                                </span>
-                            </button>
+                            <div class="tp-paso-item {{ $p['clave'] === $visible ? 'is-visible' : '' }} {{ $rdsDelPaso->isNotEmpty() ? 'has-rds' : '' }}">
+                                <button type="button" class="tp-paso tp-paso--{{ $p['estado'] }} {{ $p['clave'] === $visible ? 'is-visible' : '' }}"
+                                        data-tp-ir="{{ $p['clave'] }}" aria-controls="tp-{{ $p['clave'] }}-{{ $egresado->id }}">
+                                    <span class="tp-paso__punto">@if ($iconoEstado[$p['estado']])<i class="fas {{ $iconoEstado[$p['estado']] }}"></i>@endif</span>
+                                    <span class="tp-paso__texto">
+                                        <span class="tp-paso__titulo">{{ $p['titulo'] }}</span>
+                                        @if ($p['espera'])
+                                            <span class="tp-paso__resumen tp-paso__resumen--espera">{{ $p['espera'] }}</span>
+                                        @elseif ($p['estado'] === 'actual')
+                                            <span class="tp-paso__resumen tp-paso__resumen--actual">Ahora toca</span>
+                                        @elseif ($p['resumen'] && $p['estado'] === 'hecho')
+                                            <span class="tp-paso__resumen" title="{{ $p['resumen'] }}">
+                                                @if ($primeraRdConArchivo)
+                                                    <i class="fas fa-file-pdf text-danger mr-1" title="Resolución con archivo adjunto"></i>
+                                                @endif
+                                                {{ $p['resumen'] }}
+                                            </span>
+                                        @elseif ($p['estado'] === 'sin_registro')
+                                            <span class="tp-paso__resumen">No se registró</span>
+                                        @endif
+                                    </span>
+                                </button>
+                                @if ($rdsDelPaso->isNotEmpty())
+                                    <div class="tp-paso-dock" onclick="event.stopPropagation();">
+                                        @foreach ($rdsDelPaso as $r)
+                                            @php
+                                                $tag = $tagRd($r->tipo);
+                                            @endphp
+                                            @if ($r->archivo)
+                                                <a href="{{ $r->archivo }}" target="_blank" rel="noopener" class="tp-rd-pill" title="Abrir {{ $tag }}: {{ $r->numero_rd }}" onclick="event.stopPropagation();">
+                                                    <span class="tp-rd-pill__tag">{{ $tag }}</span>
+                                                    <i class="fas fa-external-link-alt tp-rd-pill__salida"></i>
+                                                </a>
+                                            @else
+                                                <span class="tp-rd-pill tp-rd-pill--sin-pdf" title="RD registrada sin archivo: {{ $r->numero_rd }}">
+                                                    <span class="tp-rd-pill__tag">{{ $tag }}</span>
+                                                </span>
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                @endif
+                            </div>
                         </li>
                     @endforeach
                 </ol>
@@ -91,6 +176,11 @@
                     @if ($marca) <span class="tp-extra__marca tp-extra__marca--{{ $marca }}">{{ $marca === 'urgente' ? 'Urgente' : 'Sugerido' }}</span> @endif
                 </button>
             @endforeach
+            @if ($todasResoluciones->isNotEmpty())
+                <label for="{{ $tabId }}-resoluciones" class="tp-extra" style="cursor: pointer; margin-bottom: 0;" title="Ver todas las resoluciones en el Historial">
+                    <i class="fas fa-gavel fa-fw" style="color: #4e73df;"></i><span>Todas las Resoluciones ({{ $todasResoluciones->count() }})</span>
+                </label>
+            @endif
         </div>
     </nav>
 
@@ -103,9 +193,27 @@
                         <div class="tp-det__eyebrow">{{ \App\Services\Titulacion\PasosProceso::ETAPAS[$p['etapa']][0] }} · Paso {{ $pasos->posicion($clave) }}</div>
                         <h3 class="tp-det__titulo">{{ $p['titulo'] }}</h3>
                     </div>
-                    <span class="tp-chip tp-chip--{{ $p['estado'] }}">
-                        @if ($iconoEstado[$p['estado']])<i class="fas {{ $iconoEstado[$p['estado']] }}"></i>@endif {{ $textoEstado[$p['estado']] }}
-                    </span>
+                    <div class="d-flex align-items-center" style="gap: .45rem; flex-wrap: wrap;">
+                        @php $rdsPanel = $obtenerRdsDelPaso($clave); @endphp
+                        @if ($rdsPanel->isNotEmpty())
+                            @foreach ($rdsPanel as $r)
+                                @if ($r->archivo)
+                                    @php
+                                        $esEnlace = $r->archivo && ! \App\Services\Titulacion\ArchivosRd::nombreDesdeUrl($r->archivo);
+                                        $tag = $tagRd($r->tipo);
+                                    @endphp
+                                    <a href="{{ $r->archivo }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-danger tp-det__rd-btn" title="Abrir {{ $tag }}: {{ $r->numero_rd }}">
+                                        <i class="fas fa-file-pdf mr-1"></i>
+                                        <span>{{ $tag }}</span>
+                                        <i class="fas fa-external-link-alt ml-1 fa-xs"></i>
+                                    </a>
+                                @endif
+                            @endforeach
+                        @endif
+                        <span class="tp-chip tp-chip--{{ $p['estado'] }}">
+                            @if ($iconoEstado[$p['estado']])<i class="fas {{ $iconoEstado[$p['estado']] }}"></i>@endif {{ $textoEstado[$p['estado']] }}
+                        </span>
+                    </div>
                 </div>
 
                 @if ($avanzo && $clave === $visible)
@@ -113,12 +221,44 @@
                 @endif
 
                 @if ($p['estado'] === 'bloqueado')
-                    @php $requisito = $avance->hitos[\App\Services\Titulacion\PasosProceso::ETAPAS[$p['etapa']][1]]['label'] ?? ''; @endphp
-                    <div class="tp-vacio">
-                        <i class="fas fa-lock"></i>
-                        <p>Este paso se habilita cuando esté registrado <strong>«{{ $requisito }}»</strong>.</p>
-                        <p class="tp-vacio__sub">{{ $p['ayuda'] }}</p>
-                    </div>
+                    @php
+                        $bloqPorPtiVencido = $ptiVencido && in_array($p['etapa'], ['ti', 'tesis'], true);
+                        $requisito = $avance->hitos[\App\Services\Titulacion\PasosProceso::ETAPAS[$p['etapa']][1]]['label'] ?? '';
+                    @endphp
+                    @if ($bloqPorPtiVencido)
+                        @php
+                            $puedeAmpliar = $vigencia->puedeSolicitarAmpliacion();
+                            $limiteAmp = $vigencia->limiteSolicitarAmpliacion();
+                        @endphp
+                        <div class="tp-vacio tp-vacio--accion" style="border: 2px dashed #e74a3b; background: #fff8f8; border-radius: .5rem; padding: 1.5rem; text-align: center;">
+                            <i class="fas fa-hourglass-end text-danger mb-2" style="font-size: 2rem;"></i>
+                            <h4 class="text-danger font-weight-bold mb-1" style="font-size: 1.1rem;">Trámite detenido: El PTI venció{{ $vigencia->conocida() ? ' el '.$vigencia->vencimiento->format('d/m/Y') : '' }}</h4>
+                            <p class="text-dark mb-2">
+                                @if (! $puedeAmpliar)
+                                    El plazo reglamentario para solicitar ampliación (hasta 2 días tras vencer) expiró el <strong>{{ $limiteAmp?->format('d/m/Y') }}</strong>.<br>
+                                    El trámite no puede continuarse y debe <strong>reiniciarse desde cero</strong> mediante un nuevo PTI (PTI N° {{ ($pti->numero ?? 1) + 1 }}).
+                                @else
+                                    Para continuar con el <strong>Trabajo de Investigación (TI)</strong> y habilitar este paso, se requiere registrar una Resolución de Ampliación de plazo (plazo hasta el {{ $limiteAmp?->format('d/m/Y') }}) o Iniciar un nuevo proceso (PTI N° {{ ($pti->numero ?? 1) + 1 }}).
+                                @endif
+                            </p>
+                            <div class="d-flex align-items-center justify-content-center mt-3" style="gap: .75rem; flex-wrap: wrap;">
+                                <a href="{{ route('titulacion.inicio.crear', $egresado->id) }}" class="btn btn-primary">
+                                    <i class="fas fa-play mr-1"></i>Iniciar Nuevo PTI (PTI N° {{ ($pti->numero ?? 1) + 1 }})
+                                </a>
+                                @if ($puedeAmpliar)
+                                    <button type="button" class="btn btn-outline-danger" data-tp-ir="pti_datos">
+                                        <i class="fas fa-hourglass-half mr-1"></i>Registrar Ampliación de PTI
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                    @else
+                        <div class="tp-vacio">
+                            <i class="fas fa-lock"></i>
+                            <p>Este paso se habilita cuando esté registrado <strong>«{{ $requisito }}»</strong>.</p>
+                            <p class="tp-vacio__sub">{{ $p['ayuda'] }}</p>
+                        </div>
+                    @endif
             </div>{{-- cierra el .tp-det: @continue salta el cierre del final del bucle --}}
                     @continue
                 @endif
@@ -149,6 +289,43 @@
                                 $ampliacionSoloCampo = filled($pti->rd_ampliacion)
                                     && ! $ampliaciones->contains(fn ($r) => \App\Services\Titulacion\GrupoTitulacion::claveRd($r->numero_rd) === \App\Services\Titulacion\GrupoTitulacion::claveRd($pti->rd_ampliacion));
                             @endphp
+
+                            @if ($ptiVencido)
+                                @php
+                                    $puedeAmpliar = $vigencia->puedeSolicitarAmpliacion();
+                                    $limiteAmp = $vigencia->limiteSolicitarAmpliacion();
+                                @endphp
+                                <div class="alert alert-danger d-flex align-items-start shadow-sm mb-3" style="border-left: 4px solid #e74a3b;">
+                                    <i class="fas fa-exclamation-triangle fa-lg mr-2 mt-1 text-danger"></i>
+                                    <div class="flex-grow-1">
+                                        <div class="font-weight-bold">
+                                            El Plan de Trabajo de Investigación (PTI) venció el {{ $vigencia->conocida() ? $vigencia->vencimiento->format('d/m/Y') : '' }}.
+                                            @if (! $puedeAmpliar)
+                                                <span class="badge badge-danger ml-1">Plazo de ampliación caducado</span>
+                                            @endif
+                                        </div>
+                                        <div class="small mt-1 text-dark">
+                                            @if (! $puedeAmpliar)
+                                                El plazo reglamentario para solicitar ampliación (hasta 2 días tras vencer) finalizó el <strong>{{ $limiteAmp?->format('d/m/Y') }}</strong>.
+                                                Corresponde <strong>iniciar nuevamente el proceso desde cero (PTI N° {{ ($pti->numero ?? 1) + 1 }})</strong> a través de una nueva solicitud de PTI. Las RDs previas quedan archivadas en su historial como antecedentes.
+                                            @else
+                                                La etapa de Trabajo de Investigación (TI) se encuentra en pausa reglamentaria. El egresado tiene plazo hasta el <strong>{{ $limiteAmp?->format('d/m/Y') }}</strong> (hasta 2 días tras vencer) para regularizar mediante una <strong>Resolución de Ampliación</strong> o dar inicio a un <strong>Nuevo Proceso (PTI N° {{ ($pti->numero ?? 1) + 1 }})</strong>.
+                                            @endif
+                                        </div>
+                                        <div class="mt-2 d-flex align-items-center" style="gap: .5rem; flex-wrap: wrap;">
+                                            <a href="{{ route('titulacion.inicio.crear', $egresado->id) }}" class="btn btn-sm btn-primary py-1">
+                                                <i class="fas fa-play mr-1"></i>Iniciar Nuevo PTI (PTI N° {{ ($pti->numero ?? 1) + 1 }})
+                                            </a>
+                                            @if ($puedeAmpliar)
+                                                <a href="#{{ $idPaso('ampliacionpti') }}" class="btn btn-sm btn-outline-danger py-1" onclick="document.getElementById('{{ $idPaso('ampliacionpti') }}').open = true;">
+                                                    <i class="fas fa-hourglass-half mr-1"></i>Registrar Ampliación (R.D.)
+                                                </a>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+
                             <dl class="tp-datos">
                                 <div class="tp-datos__ancho"><dt>Título</dt><dd>{{ $pti->titulo ?: '—' }}</dd></div>
                                 <div><dt>Inscripción</dt><dd>{{ $pti->fecha_pti?->format('d/m/Y') ?? '—' }}</dd></div>
@@ -194,7 +371,7 @@
                             </details>
 
                             <details class="tp-mas">
-                                <summary>{{ $ptiAprobado ? 'Estado del PTI (marcar vencido)' : 'Editar datos del PTI' }}</summary>
+                                <summary>{{ $ptiAprobado ? 'Fechas y estado del PTI' : 'Editar datos del PTI' }}</summary>
                                 <div class="tp-form mt-2" id="ptidatos-{{ $egresado->id }}">
                                     @include('titulacion._form_pti', ['p' => $pti, 'aprobadoPorRd' => $ptiAprobado])
                                 </div>
@@ -250,6 +427,8 @@
                     @case('ti_asesores')
                         @include('titulacion._participantes', ['lista' => $asesoresTi, 'funcion' => 'asesor', 'etapaP' => 'ti', 'idP' => $idPaso('asesores'), 'plano' => true,
                             'asesorPrevio' => $asesoresTi->isEmpty() ? ($pti?->asesorNombre() ?: $tesis?->asesorNombre()) : null])
+                        <div class="tp-subtitulo mt-3">Resolución de cambio de asesor</div>
+                        @include('titulacion._rd_slot', ['etiqueta' => 'RD de cambio de asesor', 'res' => $rdDe('CambioAsesor'), 'plantilla' => 'cambio_asesor', 'tabVolver' => 'proceso'])
                         @break
 
                     @case('ti_enlace')
