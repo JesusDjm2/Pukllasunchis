@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Services\Api\PerfilEstudiante;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -33,7 +34,11 @@ class UserResource extends JsonResource
             'condicion' => $this->condicion,
             'es_egresado' => $this->condicion === 'Egresado',
             'alumno_id' => $this->alumno?->id,
+            'ppd_id' => $this->alumnoB?->id,
             'docente_id' => $this->docente?->id,
+            // Tipo de estudiante (FID, FID con titulación, PPD, egresado FID/PPD) con el que la app
+            // arma su dashboard y su menú; null para el personal.
+            'perfil_estudiante' => PerfilEstudiante::de($this->resource),
         ];
     }
 }

@@ -8,6 +8,7 @@ use App\Http\Resources\AlumnoResource;
 use App\Mail\NotificacionRegistro;
 use App\Models\Matricula;
 use App\Models\PeriodoActual;
+use App\Services\Api\PerfilEstudiante;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -18,26 +19,27 @@ class AlumnoController extends Controller
 {
     public function perfil(Request $request)
     {
-        $alumno = $request->user()->alumno;
+        // FID (alumnos) o PPD (ppds): misma forma de respuesta, con `modalidad` para distinguirlas.
+        $alumno = $this->ficha($request);
 
         if (! $alumno) {
             return response()->json(['message' => 'No se encontró un perfil de alumno para este usuario.'], 404);
         }
 
-        $alumno->load('programa', 'ciclo.tutores.docente');
+        $alumno->load('ciclo.tutores.docente', 'user');
 
         return response()->json(['data' => new AlumnoResource($alumno)]);
     }
 
     public function carnet(Request $request)
     {
-        $alumno = $request->user()->alumno;
+        $alumno = $this->ficha($request);
 
         if (! $alumno) {
             return response()->json(['message' => 'No se encontró un perfil de alumno para este usuario.'], 404);
         }
 
-        $alumno->loadMissing(['programa', 'ciclo', 'user']);
+        $alumno->loadMissing(['ciclo', 'user']);
 
         $fotoNombre = $alumno->user?->foto;
         $fotoUrl = null;
@@ -66,7 +68,8 @@ class AlumnoController extends Controller
                 'anio_ingreso' => (string) $anioIngreso,
                 'foto' => $fotoUrl,
                 'institucion' => 'EESP PUKLLASUNCHIS',
-                'codigo_qr' => "PUKLLA-ALU-{$alumno->id}-{$alumno->dni}",
+                'modalidad' => PerfilEstudiante::esFichaPpd($alumno) ? 'PPD' : 'FID',
+                'codigo_qr' => (PerfilEstudiante::esFichaPpd($alumno) ? 'PUKLLA-PPD-' : 'PUKLLA-ALU-')."{$alumno->id}-{$alumno->dni}",
             ],
         ]);
     }
@@ -127,12 +130,28 @@ class AlumnoController extends Controller
         $alumno = $request->user()->alumno;
 
         if (! $alumno) {
-            return response()->json(['message' => 'No se encontró un perfil de alumno para este usuario.'], 404);
+            // La web no tiene ficha PDF para PPD: solo la FID (vistasAlumnos.pdf).
+            return response()->json(['message' => $request->user()->alumnoB
+                ? 'La ficha en PDF solo está disponible para Formación Inicial Docente.'
+                : 'No se encontró un perfil de alumno para este usuario.'], 404);
         }
 
         $alumno->load(['ciclo.cursos', 'cursos', 'programa']);
         $pdf = Pdf::loadView('alumnos.vistasAlumnos.pdf', compact('alumno'));
 
         return $pdf->download('ficha_'.Str::slug($alumno->apellidos.'_'.$alumno->nombres).'.pdf');
+    }
+
+    /** Ficha FID o PPD del usuario; a la PPD se le fija su programa PPD real (ver PerfilEstudiante::programaPpd). */
+    private function ficha(Request $request)
+    {
+        $ficha = PerfilEstudiante::ficha($request->user());
+        if ($ficha && PerfilEstudiante::esFichaPpd($ficha)) {
+            $ficha->setRelation('programa', PerfilEstudiante::programaPpd($ficha));
+        } else {
+            $ficha?->loadMissing('programa');
+        }
+
+        return $ficha;
     }
 }

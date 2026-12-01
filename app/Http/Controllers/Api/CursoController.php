@@ -8,6 +8,8 @@ use App\Http\Resources\CursoResource;
 use App\Models\Alumno;
 use App\Models\Curso;
 use App\Models\PeriodoActual;
+use App\Models\ppd;
+use App\Services\Api\PerfilEstudiante;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -16,6 +18,10 @@ class CursoController extends Controller
     public function index(Request $request)
     {
         $alumno = $request->user()->alumno;
+
+        if (! $alumno && ($ppd = $request->user()->alumnoB)) {
+            return response()->json(['data' => CursoResource::collection($this->cursosPpd($ppd))]);
+        }
 
         if (! $alumno) {
             return response()->json(['message' => 'No se encontró un perfil de alumno para este usuario.'], 404);
@@ -147,5 +153,23 @@ class CursoController extends Controller
         return $cursosAsignados->isNotEmpty()
             ? $cursosAsignados
             : ($alumno->ciclo ? $alumno->ciclo->cursos : collect());
+    }
+
+    /**
+     * Mismos cursos que PpdController@index (web): todos los del programa PPD (es anual, se ven todos sus ciclos),
+     * ordenados por ciclo y nombre. La app los agrupa por `ciclo_nombre`.
+     */
+    private function cursosPpd(ppd $ficha): Collection
+    {
+        $programa = PerfilEstudiante::programaPpd($ficha);
+        if (! $programa) {
+            return collect();
+        }
+
+        return Curso::whereHas('ciclo', fn ($q) => $q->where('programa_id', $programa->id))
+            ->with(['ciclo.programa', 'docentes' => fn ($q) => $q->orderBy('nombre'), 'competencias', 'silabos', 'silabosPdf'])
+            ->orderBy('ciclo_id')
+            ->orderBy('nombre')
+            ->get();
     }
 }

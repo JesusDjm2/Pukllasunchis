@@ -81,7 +81,7 @@ Configuración: `config/titulacion.php` (guías, contactos, trámites, PDF de co
 ### Controladores
 - **Gestión** (`/titulacion`, roles `super-admin|gestor-titulacion|secretaria` + `titulacion.area`): `app/Http/Controllers/Titulacion/` — `TitulacionController` (ficha y listado), `EtapaTiController`, `EtapaTesisController`, `RdPtiController`, `ResolucionDirectoralController`, `CorreoRdController`, `SolicitudesController`, `SolicitudPtiController`, `SolicitudOriginalidadController`, `CambioGrupoController`, `ImportarCartasController`, `InicioProcesoController`, `SincronizacionController`.
 - **Estudiante / egresado en la web** (`/mi-titulacion/*`, solo `auth`): `MiSolicitudPtiController`, `CartaAceptacionController`, `MiSolicitudOriginalidadController`; intranet del egresado en `EgresadoIntranetController`; «¿Algún dato no coincide?» (aviso a los gestores) en `MiTitulacionController`.
-- **App móvil**: `Api\TitulacionController` (`GET /alumno/titulacion`) y `Api\MiTitulacionSolicitudController` (formularios de PTI, carta y originalidad). Este último **replica** las reglas de los tres controladores web (`shortcut:` marcado en el archivo).
+- **App móvil**: `Api\TitulacionController` (`GET /alumno/titulacion`) y `Api\MiTitulacionSolicitudController` (formularios de PTI, carta, originalidad, revisión del TI, fecha de exposición y ampliación del PTI). Este último **replica** las reglas de los seis controladores web (`shortcut:` marcado en el archivo).
 
 > Hay dos `TitulacionController`: `Titulacion\TitulacionController` (web, gestor) y `Api\TitulacionController` (app). Mirar el namespace.
 
@@ -109,9 +109,10 @@ Servicios externos compartidos: `GoogleDriveService` (TAQE, cursos especiales, c
 
 - `lib/core/`: `env` (`API_BASE_URL` por `--dart-define`), `network` (dio + token), `storage`, `theme`, `widgets` (incluye la barra inferior).
 - `lib/features/<módulo>/{data, application, presentation}`: `data` = modelos y repositorio (llama a la API), `application` = providers de Riverpod, `presentation` = pantallas.
-  - Módulos: `auth`, `home`, `perfil`, `calificaciones`, `tutoria`, `taqe`, `titulacion`, `docente`, `cursos_especiales`, `bolsa_trabajo`, `comunicados`, `notificaciones`, `recursos`.
+  - Módulos: `auth`, `home`, `perfil`, `calificaciones`, `ppd`, `tutoria`, `taqe`, `titulacion`, `docente`, `cursos_especiales`, `bolsa_trabajo`, `comunicados`, `notificaciones`, `recursos`.
 - `lib/routing/`: `app_router.dart` (rutas y a dónde entra cada usuario: docente/tutor → `/docente`, el resto → `/home`) y `app_drawer.dart`.
-- **Egresado** (`AuthUser.esEgresado`, viene de `/me`): portal propio en `home`, sin matrícula ni cursos; la barra inferior muestra Titulación y Guías.
+- **Tipo de estudiante** (`AuthUser.perfilEstudiante`, de `/me`; lo calcula `App\Services\Api\PerfilEstudiante` con las reglas de la web): el inicio, el menú y la barra inferior cambian según sea FID (I–VIII, sin titulación), FID con titulación (desde el Ciclo IX o habilitado), PPD (calificaciones por ciclo en `features/ppd`, titulación desde el Ciclo I, ficha y matrícula solo en la web) o egresado FID/PPD (portal propio, sin matrícula ni cursos; la barra inferior muestra Titulación y Guías).
+- **Docente/Tutor**: un solo panel (`/docente`) con la tutoría integrada; `/docente/tutoria` (ciclos, tutorías, sugerencias con acciones) y `/docente/tutoria/ciclo/:id` (alumnos, contacto, correo). Un tutor sin perfil docente entra al mismo panel, sin cursos.
 
 Correr en local: web en `127.0.0.1:8001`; app con `flutter run -d web-server --web-port=5050 --web-hostname=127.0.0.1 --dart-define=API_BASE_URL=http://127.0.0.1:8001/api/v1`.
 

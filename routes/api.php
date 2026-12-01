@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\MatriculaController;
 use App\Http\Controllers\Api\MiTitulacionSolicitudController;
 use App\Http\Controllers\Api\NotificacionController;
 use App\Http\Controllers\Api\PeriodoActualController;
+use App\Http\Controllers\Api\PpdController;
 use App\Http\Controllers\Api\TaqeController;
 use App\Http\Controllers\Api\TitulacionController;
 use App\Http\Controllers\Api\TutoriaController;
@@ -92,6 +93,18 @@ Route::prefix('v1')->group(function () {
             Route::post('/carta', 'cartaEnviar')->middleware('throttle:30,10');
             Route::get('/originalidad', 'originalidadFormulario');
             Route::post('/originalidad', 'originalidadEnviar')->middleware('throttle:30,10');
+            Route::get('/revision-ti', 'revisionTiFormulario');
+            Route::post('/revision-ti', 'revisionTiEnviar')->middleware('throttle:30,10');
+            Route::get('/fecha-exposicion', 'fechaExposicionFormulario');
+            Route::post('/fecha-exposicion', 'fechaExposicionEnviar')->middleware('throttle:30,10');
+            Route::get('/ampliacion-pti', 'ampliacionFormulario');
+            Route::post('/ampliacion-pti', 'ampliacionEnviar')->middleware('throttle:30,10');
+        });
+
+        // Profesionalización Docente (PPD): calificaciones por ciclo y periodo PPD vigente.
+        Route::prefix('ppd')->controller(PpdController::class)->group(function () {
+            Route::get('/calificaciones', 'calificaciones');
+            Route::get('/periodo-actual', 'periodoActual');
         });
 
         Route::get('/periodo-actual', [PeriodoActualController::class, 'show']);
@@ -144,6 +157,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/cursos/{curso}/calificaciones', [DocenteController::class, 'guardarCalificaciones']);
             Route::get('/alumnos', [DocenteController::class, 'alumnos']);
             Route::get('/tutor', [DocenteController::class, 'tutorDashboard']);
+            Route::get('/tutor/ciclos/{ciclo}', [DocenteController::class, 'tutorCiclo']);
+            Route::post('/tutor/ciclos/{ciclo}/mensaje', [DocenteController::class, 'tutorMensaje'])->middleware('throttle:10,1');
+            Route::post('/tutor/tutorias/{tutoria}/estado', [DocenteController::class, 'tutorMarcarTutoria']);
+            Route::post('/tutor/sugerencias/{sugerencia}/estado', [DocenteController::class, 'tutorMarcarSugerencia']);
         });
 
         Route::get('/notificaciones', [NotificacionController::class, 'index']);

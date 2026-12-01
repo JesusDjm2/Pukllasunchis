@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api;
 
 use App\Models\PeriodoActual;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAlumnoPerfilRequest extends FormRequest
@@ -10,6 +11,15 @@ class UpdateAlumnoPerfilRequest extends FormRequest
     public function authorize(): bool
     {
         return $this->user()?->alumno !== null;
+    }
+
+    protected function failedAuthorization()
+    {
+        // shortcut: la ficha PPD y su matrícula por semestre (MatriculaPpd, voucher) solo se editan en la web
+        // (PpdController@update); replicarlo aquí cuando se pida editar la ficha PPD desde la app.
+        throw new AuthorizationException($this->user()?->alumnoB
+            ? 'Tu ficha de Profesionalización Docente y tu matrícula se actualizan desde la web institucional.'
+            : 'Solo un estudiante con ficha puede actualizar su perfil.');
     }
 
     public function rules(): array

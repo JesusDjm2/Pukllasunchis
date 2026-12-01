@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DocenteCursoResource;
 use App\Models\Alumno;
+use App\Models\Ciclo;
 use App\Models\Calificacionesppd;
 use App\Models\Competencia;
 use App\Models\Curso;
 use App\Models\Docente;
+use App\Models\Incidencia;
 use App\Models\PeriodoActual;
 use App\Models\PeriodoDos;
 use App\Models\PeriodoTres;
@@ -18,9 +20,15 @@ use App\Models\Sugerencia;
 use App\Models\TaqeSolicitudAyuda;
 use App\Models\Tutoria;
 use App\Models\User;
+use App\Notifications\SugerenciaRevisada;
+use App\Notifications\TutoriaAtendida;
 use App\Services\AccesoCalificaciones;
+use App\Services\MensajeAlumnos;
+use App\Services\SeguimientoCiclo;
+use App\Support\ContactoAlumno;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Lo que ve un docente desde la app: el mismo resumen y listado de cursos del
@@ -32,13 +40,19 @@ class DocenteController extends Controller
     public function resumen(Request $request)
     {
         $user = $request->user();
-        $docente = $this->docente($request);
-        $cursos = $this->cursosDelDocente($docente);
+        // Panel conjunto Docente/Tutor: un tutor sin perfil docente también tiene resumen (solo su tutoría).
+        $docente = $user->docente;
+        if (! $docente && ! $user->hasRole('tutor')) {
+            abort(404, 'No se encontró un perfil de docente para este usuario.');
+        }
+        $cursos = $docente ? $this->cursosDelDocente($docente) : collect();
 
-        $incidencias = \DB::table('incidencias')
-            ->where('docente_id', $docente->id)
-            ->selectRaw('count(*) as total, coalesce(sum(estado = ?), 0) as pendientes', ['pendiente'])
-            ->first();
+        $incidencias = $docente
+            ? \DB::table('incidencias')
+                ->where('docente_id', $docente->id)
+                ->selectRaw('count(*) as total, coalesce(sum(estado = ?), 0) as pendientes', ['pendiente'])
+                ->first()
+            : (object) ['total' => 0, 'pendientes' => 0];
 
         // Roles del usuario
         $roles = $user->getRoleNames()->all();
@@ -53,7 +67,7 @@ class DocenteController extends Controller
         if ($esTutor) {
             $ciclosTutor = $user->tutorCiclos()->with('programa')->get();
             $ciclosIds = $ciclosTutor->pluck('id');
-            $tutoriasPendientes = Tutoria::whereIn('ciclo_id', $ciclosIds)->where('estado', 'pendiente')->count();
+            $tutoriasPendientes = $this->tutoriasDelTutor($user, $ciclosIds)->where('estado', 'pendiente')->count();
             $sugerenciasPendientes = Sugerencia::whereIn('ciclo_id', $ciclosIds)->where('estado', 'pendiente')->count();
 
             $tutorData = [
@@ -78,7 +92,7 @@ class DocenteController extends Controller
 
         // Proyectos integradores a cargo
         $proyectosACargo = [];
-        if (method_exists($docente, 'proyectosIntegradores')) {
+        if ($docente && method_exists($docente, 'proyectosIntegradores')) {
             $proyectosACargo = $docente->proyectosIntegradores()->get()->map(fn ($p) => [
                 'id' => $p->id,
                 'nombre' => $p->nombre,
@@ -126,7 +140,8 @@ class DocenteController extends Controller
                 'cursos' => $cursos->count(),
                 'cursos_fid' => $cursos->reject(fn (Curso $c) => $this->esPpd($c))->count(),
                 'cursos_ppd' => $cursos->filter(fn (Curso $c) => $this->esPpd($c))->count(),
-                'cursos_asincronicos' => $docente->cursosEspeciales()->count(),
+                'tiene_perfil_docente' => (bool) $docente,
+                'cursos_asincronicos' => $docente ? $docente->cursosEspeciales()->count() : 0,
                 'incidencias_total' => (int) $incidencias->total,
                 'incidencias_pendientes' => (int) $incidencias->pendientes,
                 'notificaciones_sin_leer' => $request->user()->unreadNotifications()->count(),
@@ -212,6 +227,10 @@ class DocenteController extends Controller
         return response()->json(['data' => $cursosConAlumnos]);
     }
 
+    /**
+     * Panel del tutor (espejo de TutorController@index en la web): sus ciclos con el resumen académico, las
+     * tutorías de sus ciclos más las que alumnos de otros ciclos le pidieron a él/ella, y las sugerencias.
+     */
     public function tutorDashboard(Request $request)
     {
         $user = $request->user();
@@ -220,48 +239,208 @@ class DocenteController extends Controller
         $ciclosTutor = $user->tutorCiclos()->with('programa')->get();
         $ciclosIds = $ciclosTutor->pluck('id');
 
-        $tutorias = Tutoria::whereIn('ciclo_id', $ciclosIds)
+        $tutorias = $this->tutoriasDelTutor($user, $ciclosIds)
             ->with(['alumno', 'ciclo.programa'])
             ->latest()
-            ->take(30)
+            ->take(60)
             ->get()
-            ->map(fn (Tutoria $t) => [
-                'id' => $t->id,
-                'alumno_nombre' => $t->nombre_alumno ?: ($t->alumno ? $t->alumno->nombreCompleto() : 'Alumno'),
-                'ciclo' => $t->ciclo?->nombre,
-                'programa' => $t->ciclo?->programa?->nombre,
-                'urgencia' => $t->urgencia_texto,
-                'motivo' => $t->motivo,
-                'estado' => $t->estado,
-                'fecha' => $t->created_at?->format('d/m/Y H:i'),
-            ])->values()->all();
+            ->map(fn (Tutoria $t) => $this->tutoriaJson($t))->values()->all();
 
         $sugerencias = Sugerencia::whereIn('ciclo_id', $ciclosIds)
             ->with(['alumno', 'ciclo.programa'])
             ->latest()
-            ->take(30)
+            ->take(60)
             ->get()
-            ->map(fn (Sugerencia $s) => [
-                'id' => $s->id,
-                'alumno_nombre' => $s->alumno ? $s->alumno->nombreCompleto() : 'Alumno',
-                'ciclo' => $s->ciclo?->nombre,
-                'programa' => $s->ciclo?->programa?->nombre,
-                'mensaje' => $s->mensaje,
-                'estado' => $s->estado,
-                'fecha' => $s->created_at?->format('d/m/Y H:i'),
-            ])->values()->all();
+            ->map(fn (Sugerencia $s) => $this->sugerenciaJson($s))->values()->all();
 
         return response()->json([
             'data' => [
-                'ciclos' => $ciclosTutor->map(fn ($c) => [
-                    'id' => $c->id,
-                    'nombre' => $c->nombre,
-                    'programa' => $c->programa?->nombre,
-                ])->values()->all(),
+                'ciclos' => $ciclosTutor->map(function ($c) {
+                    $resumen = SeguimientoCiclo::de($c, $c->alumnos()->with('user')->get())['resumen'];
+
+                    return [
+                        'id' => $c->id,
+                        'nombre' => $c->nombre,
+                        'programa' => $c->programa?->nombre,
+                        'resumen' => [
+                            'alumnos' => $resumen['alumnos'],
+                            'con_notas' => $resumen['con_notas'],
+                            'en_riesgo' => $resumen['en_riesgo'],
+                            'desaprobados' => $resumen['desaprobados'],
+                            'promedio' => $resumen['promedio'],
+                        ],
+                        // Enlaces públicos que la web imprime como QR para el aula.
+                        'qr_tutoria' => route('tutorias.public.create', ['ciclo' => $c->id]),
+                        'qr_sugerencia' => route('sugerencias.public.create', ['ciclo' => $c->id]),
+                    ];
+                })->values()->all(),
                 'tutorias' => $tutorias,
                 'sugerencias' => $sugerencias,
+                'incidencias_ciclos' => Incidencia::whereIn('ciclo_id', $ciclosIds)->count(),
             ],
         ]);
+    }
+
+    /** Un ciclo que tutorea: sus alumnos con contacto y seguimiento académico (espejo de TutorController@ciclo). */
+    public function tutorCiclo(Request $request, Ciclo $ciclo)
+    {
+        $user = $request->user();
+        abort_unless($user->tutorCiclos()->whereKey($ciclo->id)->exists(), 403, 'No eres tutor(a) de este ciclo.');
+
+        $ciclo->loadMissing('programa');
+        $alumnos = $ciclo->alumnos()->with('user')->orderBy('apellidos')->get();
+        $seguimiento = SeguimientoCiclo::de($ciclo, $alumnos);
+        $filas = $seguimiento['alumnos']->keyBy(fn ($f) => $f->alumno->id);
+
+        return response()->json(['data' => [
+            'id' => $ciclo->id,
+            'nombre' => $ciclo->nombre,
+            'programa' => $ciclo->programa?->nombre,
+            'periodo' => $seguimiento['periodo']?->nombre,
+            'puede_escribir' => true,
+            'resumen' => collect($seguimiento['resumen'])->except('publicado')->all(),
+            'alumnos' => $alumnos->map(function ($a) use ($filas) {
+                $c = ContactoAlumno::desdeAlumno($a);
+                $f = $filas->get($a->id);
+
+                return [
+                    'id' => $a->id,
+                    'clave' => $c->clave,
+                    'nombre' => $c->nombre,
+                    'foto' => $c->foto,
+                    'correo' => $c->correo,
+                    'telefono' => $c->numero,
+                    'telefono_referencia' => $c->numeroReferencia,
+                    'egresado' => $a->user?->condicion === 'Egresado',
+                    'promedio' => $f?->promedio,
+                    'desaprobados' => $f ? $f->desaprobados->map(fn ($d) => [
+                        'curso' => $d->curso->nombre, 'nota' => $d->nota, 'de' => $d->de,
+                    ])->values()->all() : [],
+                    'pendientes' => $f ? collect($f->pendientes)->values()->all() : [],
+                ];
+            })->values()->all(),
+            'cursos' => $seguimiento['cursos']->map(fn ($c) => [
+                'curso' => $c->curso->nombre,
+                'del_ciclo' => $c->del_ciclo,
+                'con_nota' => $c->con_nota,
+                'promedio' => $c->promedio,
+                'desaprobados' => $c->desaprobados,
+                'porcentaje' => $c->porcentaje,
+            ])->values()->all(),
+        ]]);
+    }
+
+    /** Escribir por correo a uno, varios o todos los alumnos del ciclo (TutorController@enviarMensaje). */
+    public function tutorMensaje(Request $request, Ciclo $ciclo)
+    {
+        $user = $request->user();
+        abort_unless($user->tutorCiclos()->whereKey($ciclo->id)->exists(), 403, 'No eres tutor(a) de este ciclo.');
+
+        $ciclo->loadMissing('programa');
+        $permitidos = $ciclo->alumnos()->with('user')->get()->map(fn ($a) => ContactoAlumno::desdeAlumno($a));
+        $docente = $user->docente;
+
+        [$tipo, $texto] = MensajeAlumnos::desdeFormulario(
+            $request,
+            $permitidos,
+            $docente?->nombre ?: trim($user->name.' '.$user->apellidos),
+            $docente?->email ?: $user->email,
+            'Tutor(a) del Ciclo '.$ciclo->nombre.' · '.(optional($ciclo->programa)->nombre ?? ''),
+        );
+
+        return response()->json(['message' => $texto], $tipo === 'success' ? 200 : 422);
+    }
+
+    /**
+     * Marcar una tutoría como atendida (o reabrirla), con notas: TutoriaController@marcarEstado. Solo las de sus
+     * ciclos o las que le pidieron a él/ella. Al pasar a atendida se avisa al alumno.
+     */
+    public function tutorMarcarTutoria(Request $request, Tutoria $tutoria)
+    {
+        $user = $request->user();
+        $ciclosIds = $user->tutorCiclos()->pluck('ciclos.id');
+        abort_unless($ciclosIds->contains($tutoria->ciclo_id) || (int) $tutoria->docente_id === (int) $user->id, 403, 'Esta tutoría no es de tus ciclos.');
+
+        $data = $request->validate(['notas_atencion' => 'nullable|string|max:5000']);
+        $pasaAAtendida = $tutoria->estado !== 'atendida';
+
+        $tutoria->estado = $pasaAAtendida ? 'atendida' : 'pendiente';
+        $tutoria->atendido_por = $pasaAAtendida ? $user->id : null;
+        $tutoria->atendido_at = $pasaAAtendida ? now() : null;
+        $tutoria->notas_atencion = $data['notas_atencion'] ?? $tutoria->notas_atencion;
+        $tutoria->save();
+
+        if ($pasaAAtendida && $tutoria->alumno?->user) {
+            try {
+                $tutoria->alumno->user->notify(new TutoriaAtendida($tutoria));
+            } catch (\Throwable $e) {
+                Log::warning("API: notificación de tutoría atendida a alumno {$tutoria->alumno_id}: ".$e->getMessage());
+            }
+        }
+
+        return response()->json(['message' => 'Solicitud de tutoría actualizada.', 'data' => $this->tutoriaJson($tutoria->load(['alumno', 'ciclo.programa']))]);
+    }
+
+    /** Marcar una sugerencia como revisada (o reabrirla): SugerenciaController@marcarEstado, solo de sus ciclos. */
+    public function tutorMarcarSugerencia(Request $request, Sugerencia $sugerencia)
+    {
+        $user = $request->user();
+        abort_unless($user->tutorCiclos()->pluck('ciclos.id')->contains($sugerencia->ciclo_id), 403, 'Esta sugerencia no es de tus ciclos.');
+
+        $data = $request->validate(['notas_atencion' => 'nullable|string|max:5000']);
+        $pasaARevisada = $sugerencia->estado !== 'revisada';
+
+        $sugerencia->estado = $pasaARevisada ? 'revisada' : 'pendiente';
+        $sugerencia->atendido_por = $pasaARevisada ? $user->id : null;
+        $sugerencia->atendido_at = $pasaARevisada ? now() : null;
+        $sugerencia->notas_atencion = $data['notas_atencion'] ?? $sugerencia->notas_atencion;
+        $sugerencia->save();
+
+        // Nunca se avisa si es anónima.
+        if ($pasaARevisada && ! $sugerencia->es_anonima && $sugerencia->alumno?->user) {
+            try {
+                $sugerencia->alumno->user->notify(new SugerenciaRevisada($sugerencia));
+            } catch (\Throwable $e) {
+                Log::warning("API: notificación de sugerencia revisada a alumno {$sugerencia->alumno_id}: ".$e->getMessage());
+            }
+        }
+
+        return response()->json(['message' => 'Sugerencia actualizada.', 'data' => $this->sugerenciaJson($sugerencia->load(['alumno', 'ciclo.programa']))]);
+    }
+
+    /** Tutorías de sus ciclos + las de alumnos de otros ciclos que pidieron hablar con él/ella (como en la web). */
+    private function tutoriasDelTutor(User $user, $ciclosIds)
+    {
+        return Tutoria::query()->where(fn ($q) => $q->whereIn('ciclo_id', $ciclosIds)->orWhere('docente_id', $user->id));
+    }
+
+    private function tutoriaJson(Tutoria $t): array
+    {
+        return [
+            'id' => $t->id,
+            'alumno_nombre' => $t->nombre_alumno ?: ($t->alumno ? $t->alumno->nombreCompleto() : 'Alumno'),
+            'ciclo' => $t->ciclo?->nombre,
+            'programa' => $t->ciclo?->programa?->nombre,
+            'urgencia' => $t->urgencia_texto,
+            'motivo' => $t->motivo,
+            'estado' => $t->estado,
+            'notas_atencion' => $t->notas_atencion,
+            'fecha' => $t->created_at?->format('d/m/Y H:i'),
+        ];
+    }
+
+    private function sugerenciaJson(Sugerencia $s): array
+    {
+        return [
+            'id' => $s->id,
+            'alumno_nombre' => $s->es_anonima ? 'Anónima' : ($s->alumno ? $s->alumno->nombreCompleto() : 'Alumno'),
+            'ciclo' => $s->ciclo?->nombre,
+            'programa' => $s->ciclo?->programa?->nombre,
+            'mensaje' => $s->mensaje,
+            'estado' => $s->estado,
+            'notas_atencion' => $s->notas_atencion,
+            'fecha' => $s->created_at?->format('d/m/Y H:i'),
+        ];
     }
 
     /**

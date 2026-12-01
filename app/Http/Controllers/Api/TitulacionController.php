@@ -8,10 +8,12 @@ use App\Http\Controllers\Titulacion\TitulacionController as WebTitulacionControl
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\User;
+use App\Services\Api\PerfilEstudiante;
 use App\Services\Titulacion\AvanceTitulacion;
 use App\Services\Titulacion\GuiaTramites;
 use App\Services\Titulacion\VigenciaPti;
 use App\Support\PanelDeUsuario;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -22,8 +24,9 @@ use Illuminate\Support\Str;
  * titulacion/_avance_alumno (con proceso) o titulacion/_guia_inicio (sin
  * proceso, pero ya puede iniciarlo), calculado con los mismos servicios.
  *
- * Solo lectura. Las solicitudes (PTI, carta, originalidad) llevan archivos y
- * se envían desde la web: aquí van sus enlaces y el estado de la última.
+ * Solo lectura: cada trámite trae el estado de su última solicitud y `formulario_app`, el formulario nativo
+ * de la app que lo envía (MiTitulacionSolicitudController). Qué tarjeta se muestra y cuándo es lo mismo que
+ * titulacion/_avance_alumno en la web (revisión del TI, fecha de exposición, ampliación y reinicio del PTI).
  */
 class TitulacionController extends Controller
 {
@@ -32,6 +35,9 @@ class TitulacionController extends Controller
         'mi-titulacion.solicitud-pti' => 'solicitud-pti',
         'mi-titulacion.carta' => 'carta',
         'mi-titulacion.originalidad' => 'originalidad',
+        'mi-titulacion.revision-ti' => 'revision-ti',
+        'mi-titulacion.fecha-exposicion' => 'fecha-exposicion',
+        'mi-titulacion.ampliacion-pti' => 'ampliacion-pti',
     ];
 
     public function show(Request $request)
@@ -47,8 +53,11 @@ class TitulacionController extends Controller
         // Un egresado siempre puede iniciar; un alumno activo, según su ciclo (FID desde el IX).
         $puedeIniciar = ! $seguimiento && ($esEgresado || WebTitulacionController::puedeIniciar($user));
 
+        $perfil = PerfilEstudiante::de($user);
         $base = [
             'es_egresado' => $esEgresado,
+            'modalidad' => $perfil['modalidad'] ?? null,
+            'tipo_panel' => $perfil['tipo_panel'] ?? null,
             'promocion' => $esEgresado ? EgresadoIntranetController::promocion($user) : null,
             'disponible' => (bool) $seguimiento || $puedeIniciar,
             'tiene_proceso' => (bool) $seguimiento,
@@ -65,6 +74,9 @@ class TitulacionController extends Controller
                 'solicitud_pti' => $puedeIniciar ? $this->solicitudPti($user) : null,
                 'carta' => null,
                 'originalidad' => null,
+                'revision_ti' => null,
+                'fecha_exposicion' => null,
+                'ampliacion_pti' => null,
                 'tramites' => $puedeIniciar ? $this->tramites(GuiaTramites::bloque('pti')) : null,
             ]]);
         }
@@ -72,6 +84,8 @@ class TitulacionController extends Controller
         $avance = $seguimiento->avance();
         $estadoClave = $avance->estadoClave();
         $siguiente = $avance->siguientePaso();
+        $vigencia = $this->vigencia($seguimiento, $estadoClave);
+        $ptiVencido = (bool) ($vigencia['vencido'] ?? false);
 
         return response()->json(['data' => $base + [
             'estado' => [
@@ -87,11 +101,16 @@ class TitulacionController extends Controller
                 'falta' => $siguiente['falta'],
             ] : null,
             'etapas' => $this->etapas($avance),
-            'vigencia_pti' => $this->vigencia($seguimiento, $estadoClave),
-            'solicitud_pti' => null,
+            'vigencia_pti' => $vigencia,
+            // Con el PTI vencido se puede (o se debe) iniciar de nuevo con un nuevo PTI, como en la web.
+            'solicitud_pti' => $ptiVencido ? $this->solicitudPti($user, true) : null,
             'carta' => $this->carta($seguimiento, $avance),
             'originalidad' => $this->originalidad($avance, $seguimiento),
-            'tramites' => $this->tramites(GuiaTramites::actual($avance)),
+            'revision_ti' => $ptiVencido ? null : $this->revisionTi($avance, $user),
+            'fecha_exposicion' => $ptiVencido ? null : $this->fechaExposicion($avance, $user),
+            'ampliacion_pti' => $this->ampliacion($vigencia, $user),
+            // Con el trámite detenido por vencimiento, la web oculta "qué hacer ahora".
+            'tramites' => $ptiVencido ? null : $this->tramites(GuiaTramites::actual($avance)),
         ]]);
     }
 
@@ -138,20 +157,31 @@ class TitulacionController extends Controller
         $conExtension = $extension && $extension->gt($vigencia->vencimiento);
         $venceEl = $conExtension ? $extension : $vigencia->vencimiento;
         $vencido = $venceEl->copy()->endOfDay()->isPast() || $seguimiento->pti?->estado === 'vencido';
+        $puedeAmpliar = $vigencia->puedeSolicitarAmpliacion();
 
         return [
             'vence_el' => $this->fecha($venceEl),
             'vencido' => $vencido,
+            // Vencido, hay 2 días de gracia para pedir ampliación; pasados, se reinicia con un nuevo PTI.
+            'puede_ampliar' => $puedeAmpliar,
+            'debe_reiniciar' => $vencido && ! $puedeAmpliar,
+            'limite_ampliacion' => $this->fecha($vigencia->limiteSolicitarAmpliacion()),
             'con_extension' => (bool) $conExtension,
             'meses_restantes' => $vencido ? 0 : max(0, (int) now()->startOfDay()->diffInMonths($venceEl, false)),
             'urgente' => ! $vencido && now()->startOfDay()->diffInMonths($venceEl, false) <= VigenciaPti::MESES_AVISO_URGENTE,
         ];
     }
 
-    /** Última solicitud de aprobación del PTI (primer paso del que aún no tiene proceso). */
-    private function solicitudPti(User $user): array
+    /**
+     * Última solicitud de aprobación del PTI (primer paso del que aún no tiene proceso). Con `$reinicio` (PTI vencido)
+     * la atendida era la del PTI anterior: no cuenta, se parte de una nueva (MiSolicitudPtiController@crear).
+     */
+    private function solicitudPti(User $user, bool $reinicio = false): array
     {
         $s = Solicitud::ptiDe($user)->first();
+        if ($reinicio && $s?->estado === 'atendida') {
+            $s = null;
+        }
 
         return [
             'estado' => $s?->estado,
@@ -160,12 +190,14 @@ class TitulacionController extends Controller
                 'recibida' => 'El Área de Investigación recibió tu solicitud del '.$s->created_at->format('d/m/Y').' y la está revisando.',
                 'observada' => 'El Área de Investigación observó tu solicitud: corrígela y envíala de nuevo.',
                 'atendida' => 'Tu solicitud fue atendida: pronto verás aquí tu proceso de titulación.',
-                default => 'Inscribe tu Plan de Trabajo de Investigación (PTI): envía tu solicitud de aprobación con tu PTI y el comprobante de pago.',
+                default => $reinicio
+                    ? 'Tu PTI venció: para continuar, inicia nuevamente el proceso enviando la solicitud de aprobación de un nuevo PTI.'
+                    : 'Inscribe tu Plan de Trabajo de Investigación (PTI): envía tu solicitud de aprobación con tu PTI y el comprobante de pago.',
             },
             'boton' => match ($s?->estado) {
                 'recibida', 'atendida' => 'Ver mi solicitud',
                 'observada' => 'Corregir y enviar',
-                default => 'Solicitar aprobación del PTI',
+                default => $reinicio ? 'Iniciar nuevamente el proceso' : 'Solicitar aprobación del PTI',
             },
             'url' => $this->ruta('mi-titulacion.solicitud-pti'),
             'formulario_app' => 'solicitud-pti',
@@ -212,6 +244,81 @@ class TitulacionController extends Controller
         };
 
         return ['estado' => $ultima?->estado, 'similitud' => $sim, 'mensaje' => $mensaje, 'boton' => $boton, 'url' => $this->ruta('mi-titulacion.originalidad'), 'formulario_app' => 'originalidad'];
+    }
+
+    /** Revisión del TI por asesor/a (cód. 15): con la carta aprobada y hasta tener el TI aprobado. */
+    private function revisionTi(AvanceTitulacion $avance, User $user): ?array
+    {
+        if (! config('titulacion.revision_ti_alumnos') || ! $avance->hitos['pti_carta']['logrado'] || $avance->hitos['ti_aprobado']['logrado']) {
+            return null;
+        }
+        $ultima = Solicitud::dePersona(Solicitud::REVISION_TI, $user)->first();
+
+        [$tono, $mensaje, $boton] = match (true) {
+            ! $ultima => ['', 'Con tu reporte de originalidad apto, solicita que tu asesor/a revise tu Trabajo de Investigación.', 'Solicitar revisión'],
+            $ultima->estado === 'recibida' => ['info', 'Tu asesor/a está revisando tu TI: la respuesta llega a más tardar el '.$ultima->fechaLimite()?->format('d/m/Y').'.', 'Ver mi solicitud'],
+            $ultima->estado === 'observada' => ['warn', 'Tu solicitud de revisión fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+            $ultima->resultadoTi() === 'apto' => ['ok', 'Tu Trabajo de Investigación está apto: ya puedes solicitar la fecha de exposición.', 'Ver informe'],
+            $ultima->resultadoTi() === 'observado' => ['warn', 'Tu asesor/a envió observaciones: corrígelas y solicita la segunda revisión.', 'Ver y solicitar'],
+            default => ['', 'Tu última revisión se atendió por correo. Solicita aquí la siguiente, si te hace falta.', 'Ver'],
+        };
+
+        return ['estado' => $ultima?->estado, 'resultado' => $ultima?->resultadoTi(), 'tono' => $tono, 'mensaje' => $mensaje, 'boton' => $boton,
+            'url' => $this->ruta('mi-titulacion.revision-ti'), 'formulario_app' => 'revision-ti'];
+    }
+
+    /** Fecha de exposición del TI (cód. 55): con la carta aprobada y hasta tener la RD de aprobación del TI. */
+    private function fechaExposicion(AvanceTitulacion $avance, User $user): ?array
+    {
+        if (! config('titulacion.fecha_exposicion_alumnos') || ! $avance->hitos['pti_carta']['logrado'] || $avance->hitos['ti_aprobado']['logrado']) {
+            return null;
+        }
+        $ultima = Solicitud::dePersona(Solicitud::FECHA_EXPOSICION, $user)->first();
+        $asignada = $ultima?->datos['fecha_exposicion'] ?? null;
+        $hora = $ultima?->datos['hora_exposicion'] ?? null;
+
+        [$tono, $mensaje, $boton] = match (true) {
+            ! $ultima => ['', 'Con tu Informe de TI apto, solicita fecha y hora para la exposición pública de tu Trabajo de Investigación.', 'Solicitar fecha'],
+            $ultima->estado === 'recibida' => ['info', 'Tu solicitud de fecha de exposición está en revisión: te avisaremos cuando sea programada.', 'Ver mi solicitud'],
+            $ultima->estado === 'observada' => ['warn', 'Tu solicitud de fecha de exposición fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+            $ultima->estado === 'atendida' && $asignada => ['ok', 'Fecha de exposición asignada: '.Carbon::parse($asignada)->format('d/m/Y').($hora ? ' a las '.$hora : '').'.', 'Ver detalle'],
+            default => ['ok', 'Tu solicitud de fecha de exposición fue atendida.', 'Ver detalle'],
+        };
+
+        return ['estado' => $ultima?->estado, 'fecha_asignada' => $asignada ? Carbon::parse($asignada)->toDateString() : null, 'hora' => $hora,
+            'tono' => $tono, 'mensaje' => $mensaje, 'boton' => $boton,
+            'url' => $this->ruta('mi-titulacion.fecha-exposicion'), 'formulario_app' => 'fecha-exposicion'];
+    }
+
+    /**
+     * Ampliación del plazo del PTI: se ofrece cuando faltan 4 meses o menos, o ya venció (con 2 días de gracia).
+     * Pasada la gracia solo queda verla si ya hay una solicitud en curso u observada (como en la web).
+     */
+    private function ampliacion(?array $vigencia, User $user): ?array
+    {
+        if (! $vigencia || (! $vigencia['urgente'] && ! $vigencia['vencido'])) {
+            return null;
+        }
+        $ultima = Solicitud::dePersona(Solicitud::AMPLIACION_PTI, $user)->first();
+        $limite = $vigencia['limite_ampliacion'] ? Carbon::parse($vigencia['limite_ampliacion'])->format('d/m/Y') : null;
+
+        [$tono, $mensaje] = match (true) {
+            $ultima?->estado === 'recibida' => ['info', 'Solicitud de prórroga enviada: en revisión por Secretaría General.'],
+            $ultima?->estado === 'observada' => ['warn', 'Tu solicitud fue observada: corrígela para continuar.'],
+            $vigencia['debe_reiniciar'] => ['mal', 'Plazo de ampliación caducado (venció el '.$limite.'): debes iniciar el proceso desde cero con un nuevo PTI.'],
+            $vigencia['vencido'] => ['mal', 'Plazo vencido: puedes tramitar tu ampliación hasta el '.$limite.' (2 días de tolerancia) o iniciar un nuevo PTI.'],
+            default => ['warn', 'Próximo a vencer: puedes solicitar tu ampliación de plazo (Cód. 11 · S/ 50.00).'],
+        };
+        $boton = match ($ultima?->estado) {
+            'recibida' => 'Ver mi solicitud (en revisión)',
+            'observada' => 'Corregir y enviar',
+            'atendida' => 'Ver ampliación otorgada',
+            default => 'Solicitar ampliación de plazo',
+        };
+        $puedeAbrir = ! $vigencia['debe_reiniciar'] || in_array($ultima?->estado, ['observada', 'recibida'], true);
+
+        return ['estado' => $ultima?->estado, 'tono' => $tono, 'mensaje' => $mensaje, 'boton' => $puedeAbrir ? $boton : null,
+            'url' => $this->ruta('mi-titulacion.ampliacion-pti'), 'formulario_app' => $puedeAbrir ? 'ampliacion-pti' : null];
     }
 
     /** "Qué hacer ahora": trámites del tramo en curso, con pago, pasos, formulario y descargas. */

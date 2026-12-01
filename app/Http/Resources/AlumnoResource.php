@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\ppd;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -47,6 +48,9 @@ class AlumnoResource extends JsonResource
 
         return [
             'id' => $this->id,
+            // La misma forma sirve para la ficha FID (alumnos) y la PPD (ppds); la PPD se edita solo en la web.
+            'modalidad' => $this->resource instanceof ppd ? 'PPD' : 'FID',
+            'editable' => ! $this->resource instanceof ppd,
             'email' => $this->email,
             'dni' => $this->dni,
             'nombres' => $this->nombres,
