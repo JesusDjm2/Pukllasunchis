@@ -193,6 +193,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{grupo}/integrantes', [App\Http\Controllers\TaqeController::class, 'agregarIntegrantes'])->name('integrantes.agregar');
         Route::delete('/{grupo}/integrantes/{integrante}', [App\Http\Controllers\TaqeController::class, 'retirarIntegrante'])->name('integrantes.retirar');
         Route::post('/{grupo}/organizador', [App\Http\Controllers\TaqeController::class, 'cambiarOrganizador'])->name('organizador.cambiar');
+        Route::patch('/{grupo}/investigacion', [App\Http\Controllers\TaqeController::class, 'actualizarInvestigacion'])->name('investigacion.update');
         Route::post('/{grupo}/solicitar-ayuda', [App\Http\Controllers\TaqeController::class, 'solicitarAyuda'])->name('solicitarAyuda');
         Route::post('/{grupo}/trabajos', [App\Http\Controllers\TaqeController::class, 'storeTrabajo'])->name('trabajos.store');
         // Trabajo final: varios archivos/enlaces (subidos directo o pasados desde evidencias); el organizador lo entrega.

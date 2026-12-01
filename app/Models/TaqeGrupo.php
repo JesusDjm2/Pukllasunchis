@@ -13,6 +13,7 @@ class TaqeGrupo extends Model
 
     protected $fillable = [
         'nombre',
+        'titulo_investigacion',
         'curso_id',
         'ciclo_id',
         'programa_id',

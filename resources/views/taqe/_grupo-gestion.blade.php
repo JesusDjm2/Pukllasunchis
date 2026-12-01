@@ -26,6 +26,7 @@
     $textoBusqueda = $compacto
         ? mb_strtolower(implode(' ', array_filter([
             $grupo->nombre,
+            $grupo->titulo_investigacion,
             optional($grupo->curso)->nombre,
             optional($grupo->proyecto)->nombre,
             optional($grupo->proyecto)->producto,
@@ -43,8 +44,11 @@
     <summary class="tq-grupo-resumen">
         <span class="tq-resumen-icono"><i class="fas fa-flask"></i></span>
         <div class="tq-resumen-main">
-            <div class="tq-resumen-titulo" title="{{ $grupo->nombre }}">{{ $grupo->nombre }}</div>
+            <div class="tq-resumen-titulo" title="{{ $grupo->titulo_investigacion ?: $grupo->nombre }}">
+                {{ $grupo->titulo_investigacion ?: $grupo->nombre }}
+            </div>
             <div class="tq-resumen-meta">
+                @if ($grupo->titulo_investigacion)<span class="tq-meta-grupo"><i class="fas fa-users"></i> {{ $grupo->nombre }}</span>@endif
                 @if ($grupo->curso)<span class="tq-meta-curso">{{ $grupo->curso->nombre }}</span>@endif
                 @if ($mostrarContexto)
                     @if ($grupo->periodoActual)<span><i class="far fa-calendar-alt"></i> {{ $grupo->periodoActual->nombre }}</span>@endif
@@ -75,17 +79,22 @@
         <span class="tq-resumen-flecha" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
     </summary>
     <div class="tq-grupo-detalle">
-        @if ($grupo->proyecto || $soloLectura)
-            <div class="tq-detalle-subcab">
-                <div class="tq-detalle-titulo">{{ $grupo->nombre }}</div>
-                @if ($grupo->proyecto)
-                    <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
-                @endif
-                @if ($soloLectura)
-                    <span class="al-badge is-muted"><i class="fas fa-lock"></i> Solo lectura</span>
+        <div class="tq-detalle-subcab">
+            <div class="tq-detalle-titulo">
+                @if ($grupo->titulo_investigacion)
+                    <span><i class="fas fa-book-open mr-1" style="color: var(--tq-tono);"></i> {{ $grupo->titulo_investigacion }}</span>
+                    <small class="d-block font-weight-normal text-muted mt-1">Grupo: {{ $grupo->nombre }}</small>
+                @else
+                    {{ $grupo->nombre }}
                 @endif
             </div>
-        @endif
+            @if ($grupo->proyecto)
+                <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
+            @endif
+            @if ($soloLectura)
+                <span class="al-badge is-muted"><i class="fas fa-lock"></i> Solo lectura</span>
+            @endif
+        </div>
 @else
 <article class="al-card tq-grupo" data-tono="{{ $grupo->proyecto_id ? $grupo->proyecto_id % 6 : '' }}">
     <div class="al-card-cab">
@@ -93,6 +102,9 @@
         <div style="flex:1; min-width:0;">
             <h2>{{ $grupo->nombre }}</h2>
             <p>{{ optional($grupo->curso)->nombre }}</p>
+            @if ($grupo->titulo_investigacion)
+                <div class="tq-investigacion"><i class="fas fa-book-open"></i> <span><strong>Investigación:</strong> {{ $grupo->titulo_investigacion }}</span></div>
+            @endif
             @if ($grupo->proyecto)
                 <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
             @endif

@@ -327,3 +327,17 @@
         .tq-grupo-resumen { flex-wrap: wrap; gap: .45rem .6rem; }
         .tq-resumen-kpis { order: 4; flex-basis: 100%; padding-left: 2.35rem; }
     }
+
+    /* Nombre/título de investigación del grupo */
+    .tq-investigacion {
+        display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+        margin-top: .32rem; font-size: .8rem; color: var(--al-texto); line-height: 1.35;
+    }
+    .tq-investigacion > i { color: var(--al-oro); font-size: .76rem; flex: none; }
+    .tq-investigacion-editar {
+        border: 1px solid var(--al-borde); background: var(--al-fondo); color: var(--al-suave);
+        width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+        font-size: .68rem; cursor: pointer; transition: border-color .15s ease, color .15s ease;
+    }
+    .tq-investigacion-editar:hover { border-color: var(--al-oro); color: var(--al-texto); }
+    .tq-resumen-meta .tq-meta-grupo { font-weight: 600; color: var(--al-suave); }
