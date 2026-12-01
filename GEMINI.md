@@ -6,6 +6,28 @@
 - **Regla fija del usuario**: Cada vez que se implementen cambios, correcciones o nuevas funcionalidades solicitadas, confirmarlas en Git (`main`), subirlas a GitHub (`push origin main`) y desplegarlas directamente a producción (por FTP a `eesppukllasunchis.edu.pe`) **sin preguntar ni pedir confirmación previa**.
 - Verificar siempre que los archivos y rutas en producción respondan correctamente (`HTTP 200` / `302`) y reportar el resultado de la subida al usuario.
 
+## Arquitectura estándar de Formularios de Proceso de Titulación
+Convención fija para todo formulario nuevo del módulo de Proceso de Titulación (evita repetir requisitos en cada nuevo trámite):
+
+1. **Modelo y BD (`app/Models/Titulacion/Solicitud.php` / `titulacion_solicitudes`)**:
+   - Agregar constante `TIPO` y constante de pago `[codigo, monto, concepto]`.
+   - Archivos subidos al sistema se guardan en disco `local` (`Solicitud::CARPETA`) como `local:{uuid}.{ext}` y se sirven por `MiSolicitudPtiController::archivo()` (verificar `CAMPOS_ARCHIVO`, `valorArchivo()`, `locales()` y whitelist en `routes/admin.php`).
+   - **Boleta electrónica única**: pedir `numero_boleta` + archivo de comprobante (`comprobantes[]`) + modal de ejemplo con `public/img/novedades/Foto-voucher-2024-II-2.webp`, validando unicidad global con `Solicitud::normalizarBoleta()` y `Solicitud::boletaYaUsada()` (permitiendo reenvío solo si la propia solicitud está `observada`).
+
+2. **Control de acceso, Login y Perfiles (`MiSolicitud*Controller::noCorresponde`)**:
+   - Rutas `/mi-titulacion/*` bajo middleware `auth` en `routes/admin.php` (`LoginController::authenticated()` redirige automáticamente con `redirect()->intended()` si la URL contiene `/mi-titulacion/`).
+   - Bloquear personal (`super-admin`, `admin`, `docente`, `tutor`, `adminB`, `gestor-titulacion`, `secretaria`, `investigador`) con `PanelDeUsuario::esPersonal($user)` → vista `titulacion.carta.solo-estudiantes` (agregando la clave del trámite allí).
+   - Bloquear estudiantes/egresados sin proceso iniciado (`! $user->seguimientoTitulacion()->exists()`) o sin hito requisito cumplido (`$seguimiento->avance()->hitos[...]`), y evitar doble envío si `estado === 'recibida'`.
+
+3. **Vistas Públicas e Intranet del Alumno**:
+   - Vista pública (`resources/views/tramites/titulacion/*.blade.php`): botón `@auth` directo a `mi-titulacion.<tramite>` y `@else` abriendo modal previo al login (`_modal_<tramite>.blade.php`).
+   - Intranet alumno: tarjeta de estado en `resources/views/titulacion/_avance_alumno.blade.php`, entrada en `config/titulacion.php` (`tramites` + flag `TITULACION_<TRAMITE>_ALUMNOS` por defecto `true`) y `app/Services/Titulacion/GuiaTramites.php`.
+
+4. **Bandeja Admin (Secretaría / Investigación) y Notificaciones**:
+   - **Notificaciones obligatorias**: al enviar, notificar SIEMPRE tanto a **Secretaría** como al **Área de Investigación** (`AreasTitulacion::destinatarios([AreasTitulacion::SECRETARIA, AreasTitulacion::INVESTIGACION])`); al atender/observar, notificar a todos los integrantes reconocidos (`Titulacion*Atendida`).
+   - Registrar la notificación `Solicitada` en `App\Support\NotificacionesPorRol::TITULACION` y renderizar `Solicitada` y `Atendida` en `resources/views/docentes/partials/notificaciones-dropdown.blade.php`.
+   - Bandeja `Solicitud*Controller` + vista `titulacion/solicitudes-*/index.blade.php` integrada en `BandejasSolicitudes` (`PESTANAS`, `pendientes()`, `porAtender()`), `SolicitudesController::BANDEJAS`, `titulacion/solicitudes/editar.blade.php` y `AreasTitulacion::RUTAS`.
+
 ## Tareas pendientes con recordatorio periódico
 
 ### 1. Volver a subir `public/pdf/Flujograma-de-procesos.pdf` (sin firmas del director)
