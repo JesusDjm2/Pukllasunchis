@@ -144,14 +144,12 @@ class MineduReportesService
             if ($titulo === '') {
                 $alertas[] = 'Falta título del proyecto';
             }
-            if ($tipoTrabajoInferido) {
-                $alertas[] = 'Tipo de trabajo inferido (verificar)';
-            }
 
             $filas[] = [
                 'seguimiento_id' => $seg->id,
                 'user_id' => $user->id,
                 'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                'tipo_trabajo_inferido' => $tipoTrabajoInferido,
                 'alertas' => $alertas,
                 'celdas' => [
                     'A' => $programa === 'OTRA' ? 'EDUCACIÓN PRIMARIA' : $programa,
@@ -278,10 +276,7 @@ class MineduReportesService
                 $alertas[] = 'Falta periodo de egreso';
             }
             if ($obtuvo === 'SI' && $fechaObtencion === null) {
-                $alertas[] = 'Falta fecha de emisión de diploma (SUNEDU/Escuela)';
-            }
-            if ($tipoTrabajoInferido) {
-                $alertas[] = 'Tipo de trabajo inferido';
+                $alertas[] = 'Falta fecha de diploma';
             }
 
             $filas[] = [
@@ -289,6 +284,7 @@ class MineduReportesService
                 'user_id' => $user->id,
                 'nombre_completo' => trim($user->apellidos.' '.$user->name),
                 'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
+                'tipo_trabajo_inferido' => $tipoTrabajoInferido,
                 'alertas' => $alertas,
                 'celdas' => [
                     'A' => $programa,

@@ -1,12 +1,182 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
 @section('contenido')
 <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
-<div class="container-fluid tl">
+<style>
+    .rm-wrap {
+        --r-bg: #fff; --r-bg2: #f8fafc; --r-borde: #e2e8f0; --r-txt: #0f172a; --r-sub: #64748b;
+        --r-azul: #2563eb; --r-azul-bg: #eff6ff; --r-verde: #059669; --r-verde-bg: #ecfdf5;
+        --r-ambar: #d97706; --r-ambar-bg: #fffbeb; --r-rojo: #dc2626; --r-rojo-bg: #fef2f2;
+    }
+    body.dark-mode .rm-wrap {
+        --r-bg: #161b22; --r-bg2: #0d1117; --r-borde: #30363d; --r-txt: #e6edf3; --r-sub: #8b949e;
+        --r-azul: #60a5fa; --r-azul-bg: rgba(59,130,246,.14); --r-verde: #34d399; --r-verde-bg: rgba(16,185,129,.14);
+        --r-ambar: #fbbf24; --r-ambar-bg: rgba(245,158,11,.14); --r-rojo: #f87171; --r-rojo-bg: rgba(239,68,68,.14);
+    }
+
+    /* Barra superior de filtros */
+    .rm-bar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem;
+        background: var(--r-bg); border: 1px solid var(--r-borde); border-radius: 14px; padding: .75rem 1rem; margin-bottom: 1rem;
+    }
+    .rm-bar__left { display: flex; align-items: center; gap: .65rem; flex-wrap: wrap; }
+    .rm-bar__label { font-size: .82rem; font-weight: 700; color: var(--r-sub); text-transform: uppercase; letter-spacing: .04em; margin: 0; }
+    .rm-select {
+        border: 1px solid var(--r-borde); background: var(--r-bg2); color: var(--r-txt);
+        border-radius: 9px; padding: .35rem .75rem; font-size: .85rem; font-weight: 600;
+    }
+    .rm-info-pill {
+        display: inline-flex; align-items: center; gap: .4rem; font-size: .78rem; color: var(--r-sub);
+        background: var(--r-bg2); border: 1px solid var(--r-borde); border-radius: 999px; padding: .3rem .75rem;
+    }
+
+    /* 3 Tarjetas-pestaña selectoras */
+    .rm-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .9rem; margin-bottom: 1.1rem; }
+    @media (max-width: 991px) { .rm-tabs { grid-template-columns: 1fr; } }
+
+    .rm-card {
+        position: relative; display: flex; flex-direction: column; justify-content: space-between;
+        background: var(--r-bg); border: 1.5px solid var(--r-borde); border-radius: 16px; padding: 1rem 1.1rem;
+        transition: border-color .15s ease, box-shadow .15s ease, transform .12s ease; cursor: pointer;
+    }
+    .rm-card:hover { border-color: var(--r-azul); transform: translateY(-1px); }
+    .rm-card.is-active {
+        border-color: var(--r-azul); box-shadow: 0 0 0 3px var(--r-azul-bg), 0 8px 20px rgba(15,23,42,.06);
+    }
+    .rm-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; margin-bottom: .45rem; }
+    .rm-card__num {
+        display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px;
+        font-size: .75rem; font-weight: 800; background: var(--r-bg2); color: var(--r-sub); border: 1px solid var(--r-borde); flex-shrink: 0;
+    }
+    .rm-card.is-active .rm-card__num { background: var(--r-azul); color: #fff; border-color: var(--r-azul); }
+    .rm-card__audience {
+        font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+        padding: .18rem .55rem; border-radius: 999px; background: var(--r-bg2); color: var(--r-sub);
+    }
+    .rm-card__title { font-size: .96rem; font-weight: 800; color: var(--r-txt); line-height: 1.25; margin: .25rem 0; }
+    .rm-card__desc { font-size: .8rem; color: var(--r-sub); line-height: 1.35; margin-bottom: .75rem; }
+
+    .rm-card__metrics { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; margin-bottom: .4rem; }
+    .rm-card__count { font-size: 1.55rem; font-weight: 800; color: var(--r-txt); line-height: 1; font-variant-numeric: tabular-nums; }
+    .rm-card__count span { font-size: .78rem; font-weight: 600; color: var(--r-sub); margin-left: .2rem; }
+    .rm-card__ready { font-size: .76rem; font-weight: 600; }
+
+    .rm-progress { height: 5px; border-radius: 999px; background: var(--r-bg2); overflow: hidden; margin-bottom: .85rem; }
+    .rm-progress > span { display: block; height: 100%; border-radius: 999px; background: var(--r-verde); transition: width .25s ease; }
+
+    .rm-card__foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; pt: .2rem; }
+    .rm-card__link { font-size: .8rem; font-weight: 700; color: var(--r-azul); text-decoration: none !important; }
+    .rm-btn-dl {
+        display: inline-flex; align-items: center; gap: .4rem; padding: .38rem .8rem; border-radius: 9px;
+        font-size: .79rem; font-weight: 700; background: var(--r-verde); color: #fff !important; text-decoration: none !important;
+        border: none; transition: opacity .15s;
+    }
+    .rm-btn-dl:hover { opacity: .9; }
+
+    /* Panel principal de tabla */
+    .rm-panel {
+        background: var(--r-bg); border: 1px solid var(--r-borde); border-radius: 16px; overflow: hidden;
+        box-shadow: 0 2px 10px rgba(15,23,42,.03);
+    }
+    .rm-toolbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem;
+        padding: .9rem 1.1rem; border-bottom: 1px solid var(--r-borde); background: var(--r-bg);
+    }
+    .rm-toolbar__title { font-size: .95rem; font-weight: 800; color: var(--r-txt); margin: 0; }
+    .rm-toolbar__sub { font-size: .78rem; color: var(--r-sub); margin-top: .1rem; }
+    .rm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .rm-search {
+        position: relative; min-width: 240px;
+    }
+    .rm-search i { position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); color: var(--r-sub); font-size: .8rem; }
+    .rm-search input {
+        width: 100%; padding: .36rem .75rem .36rem 2rem; border-radius: 9px; border: 1px solid var(--r-borde);
+        background: var(--r-bg2); color: var(--r-txt); font-size: .82rem;
+    }
+    .rm-search input:focus { outline: none; border-color: var(--r-azul); background: var(--r-bg); }
+
+    .rm-pills { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+    .rm-pill {
+        border: 1px solid var(--r-borde); background: var(--r-bg2); color: var(--r-sub);
+        border-radius: 999px; padding: .28rem .7rem; font-size: .76rem; font-weight: 700; cursor: pointer;
+    }
+    .rm-pill.is-on { background: var(--r-azul-bg); color: var(--r-azul); border-color: var(--r-azul); }
+
+    /* Tabla limpia */
+    .rm-table { width: 100%; border-collapse: collapse; font-size: .82rem; color: var(--r-txt); }
+    .rm-table th {
+        background: var(--r-bg2); color: var(--r-sub); font-size: .71rem; font-weight: 800;
+        text-transform: uppercase; letter-spacing: .04em; padding: .65rem .8rem; border-bottom: 1px solid var(--r-borde);
+        white-space: nowrap;
+    }
+    .rm-table td { padding: .65rem .8rem; border-bottom: 1px solid var(--r-borde); vertical-align: middle; }
+    .rm-table tbody tr:hover { background: var(--r-bg2); }
+    .rm-person__name { font-weight: 700; color: var(--r-txt); text-decoration: none; display: block; line-height: 1.25; }
+    .rm-person__name:hover { color: var(--r-azul); text-decoration: underline; }
+    .rm-person__meta { display: flex; align-items: center; gap: .4rem; margin-top: .2rem; flex-wrap: wrap; }
+    .rm-dni { font-family: SFMono-Regular, Consolas, monospace; font-size: .74rem; color: var(--r-sub); background: var(--r-bg2); padding: .08rem .38rem; border-radius: 5px; border: 1px solid var(--r-borde); }
+    .rm-prog { font-size: .73rem; color: var(--r-sub); font-weight: 600; }
+
+    .rm-tt-select {
+        min-width: 195px; max-width: 230px; font-size: .76rem; font-weight: 600; padding: .28rem .5rem;
+        border-radius: 8px; border: 1px solid var(--r-borde); background: var(--r-bg); color: var(--r-txt);
+    }
+    .rm-tt-hint { font-size: .69rem; color: var(--r-sub); margin-top: .18rem; display: block; }
+
+    .rm-clamp {
+        display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        max-width: 300px; line-height: 1.3; font-size: .8rem;
+    }
+
+    .rm-badge {
+        display: inline-flex; align-items: center; gap: .28rem; font-size: .72rem; font-weight: 700;
+        padding: .2rem .55rem; border-radius: 999px; white-space: nowrap;
+    }
+    .rm-badge--ok { background: var(--r-verde-bg); color: var(--r-verde); }
+    .rm-badge--warn { background: var(--r-ambar-bg); color: var(--r-ambar); }
+    .rm-badge--err { background: var(--r-rojo-bg); color: var(--r-rojo); }
+    .rm-badge--info { background: var(--r-azul-bg); color: var(--r-azul); }
+    .rm-badge--muted { background: var(--r-bg2); color: var(--r-sub); border: 1px solid var(--r-borde); }
+</style>
+
+@php
+    $resumen = function (array $filas): array {
+        $total = count($filas);
+        $conFaltantes = collect($filas)->filter(fn ($f) => !empty($f['alertas']))->count();
+        $listos = $total - $conFaltantes;
+        $pct = $total > 0 ? (int) round(($listos / $total) * 100) : 100;
+        return compact('total', 'conFaltantes', 'listos', 'pct');
+    };
+    $r1 = $resumen($filas1);
+    $r2 = $resumen($filas2);
+    $r3 = $resumen($filas3);
+
+    $abreviarPrograma = function (?string $p): string {
+        return match ($p) {
+            'EDUCACIÓN INICIAL' => 'Inicial',
+            'EDUCACIÓN INICIAL INTERCULTURAL BILINGÜE' => 'Inicial EIB',
+            'EDUCACIÓN PRIMARIA' => 'Primaria',
+            'EDUCACIÓN PRIMARIA INTERCULTURAL BILINGÜE' => 'Primaria EIB',
+            default => \Illuminate\Support\Str::limit((string) $p, 24),
+        };
+    };
+
+    $formatearRd = function (?string $rd): string {
+        $rd = trim((string) $rd);
+        if ($rd === '') return '—';
+        // Si se guardó nombre de archivo tipo "RD-111 APROB. PTI ...", extraer prefijo RD-XXX
+        if (preg_match('/^(RD[-\s]*\d+(?:-\d{4})?)/i', $rd, $m)) {
+            return strtoupper($m[1]);
+        }
+        return \Illuminate\Support\Str::limit(preg_replace('/\.pdf$/i', '', $rd), 22);
+    };
+@endphp
+
+<div class="container-fluid tl rm-wrap">
     <header class="tl-hero">
         <div class="tl-hero__texto">
             <div class="tl-hero__kicker"><i class="fas fa-file-excel"></i> Oficio Múltiple N.º 00083-2026-MINEDU/VMGP-DIGEDD-DIFOID</div>
             <h1 class="tl-hero__titulo">Reportes MINEDU</h1>
-            <p class="tl-hero__sub">Generación automática de las 3 plantillas oficiales con datos del módulo de Titulación.</p>
+            <p class="tl-hero__sub">Exportación oficial de las 3 plantillas con datos en vivo del módulo de Titulación.</p>
         </div>
         <div class="tl-hero__acciones">
             <a href="{{ route('titulacion.index') }}" class="tl-hero__btn">
@@ -21,87 +191,114 @@
             <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
         </div>
     @endif
-
     @if ($errors->any())
         <div class="alert alert-danger">
-            <ul class="mb-0">
-                @foreach ($errors->all() as $err)
-                    <li>{{ $err }}</li>
-                @endforeach
-            </ul>
+            <ul class="mb-0">@foreach ($errors->all() as $err)<li>{{ $err }}</li>@endforeach</ul>
         </div>
     @endif
 
-    {{-- Filtro de año + tarjetas resumen con descarga directa --}}
-    <div class="card shadow-sm mb-3">
-        <div class="card-body d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <form method="GET" action="{{ route('titulacion.reportes-minedu.index') }}" class="form-inline">
-                <input type="hidden" name="tab" value="{{ $tab }}">
-                <label class="mr-2 font-weight-bold">Periodo de corte:</label>
-                <select name="anio" class="form-control form-control-sm mr-2" onchange="this.form.submit()">
-                    <option value="2026" {{ $anioParam === '2026' ? 'selected' : '' }}>Año 2026 (Plazo 15/12/2026)</option>
-                    <option value="2025" {{ $anioParam === '2025' ? 'selected' : '' }}>Año 2025</option>
-                    <option value="todos" {{ $anioParam === 'todos' ? 'selected' : '' }}>Todos los registros</option>
-                </select>
-            </form>
-            <div class="text-muted small">
-                <i class="fas fa-info-circle"></i> Las plantillas conservan las hojas <code>02_AYUDA</code> y <code>03_MAESTRO GENERAL</code> oficiales.
-            </div>
+    {{-- Barra de corte temporal --}}
+    <div class="rm-bar">
+        <form method="GET" action="{{ route('titulacion.reportes-minedu.index') }}" class="rm-bar__left">
+            <input type="hidden" name="tab" value="{{ $tab }}">
+            <label class="rm-bar__label" for="rm-anio">Periodo de corte</label>
+            <select id="rm-anio" name="anio" class="rm-select" onchange="this.form.submit()">
+                <option value="2026" {{ $anioParam === '2026' ? 'selected' : '' }}>Año 2026 (Plazo 15/12/2026)</option>
+                <option value="2025" {{ $anioParam === '2025' ? 'selected' : '' }}>Año 2025</option>
+                <option value="todos" {{ $anioParam === 'todos' ? 'selected' : '' }}>Todos los registros</option>
+            </select>
+        </form>
+        <div class="rm-info-pill">
+            <i class="fas fa-shield-alt text-success"></i>
+            Conserva intactas las hojas oficiales <strong>02_AYUDA</strong> y <strong>03_MAESTRO GENERAL</strong>
         </div>
     </div>
 
-    <div class="row mb-3">
-        {{-- Card 1 --}}
-        <div class="col-md-4 mb-2">
-            <div class="card h-100 {{ $tab === '1' ? 'border-primary' : '' }}">
-                <div class="card-body d-flex flex-column justify-content-between">
-                    <div>
-                        <h6 class="font-weight-bold mb-1">1. Proyectos de Investigación (VII–X)</h6>
-                        <p class="small text-muted mb-2">Estudiantes activos en ciclos VII, VIII, IX y X con proyecto o PTI.</p>
-                        <div class="h4 mb-2">{{ count($filas1) }} <small class="text-muted">registros</small></div>
+    {{-- 3 Tarjetas-pestaña --}}
+    <div class="rm-tabs">
+        {{-- Plantilla 1 --}}
+        <div class="rm-card {{ $tab === '1' ? 'is-active' : '' }}" onclick="window.location='{{ route('titulacion.reportes-minedu.index', ['tab' => '1', 'anio' => $anioParam]) }}'">
+            <div>
+                <div class="rm-card__head">
+                    <span class="rm-card__num">01</span>
+                    <span class="rm-card__audience">Estudiantes VII–X</span>
+                </div>
+                <div class="rm-card__title">Proyectos de Investigación</div>
+                <div class="rm-card__desc">Proyectos o propuestas en curso de estudiantes de ciclos VII, VIII, IX y X.</div>
+            </div>
+            <div>
+                <div class="rm-card__metrics">
+                    <div class="rm-card__count">{{ $r1['total'] }}<span>registros</span></div>
+                    <div class="rm-card__ready {{ $r1['conFaltantes'] > 0 ? 'text-warning' : 'text-success' }}">
+                        {{ $r1['listos'] }} listos · {{ $r1['conFaltantes'] }} por completar
                     </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '1', 'anio' => $anioParam]) }}" class="btn btn-sm btn-outline-secondary">Ver vista previa</a>
-                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam]) }}" class="btn btn-sm btn-success">
-                            <i class="fas fa-download"></i> Descargar Excel 1
-                        </a>
-                    </div>
+                </div>
+                <div class="rm-progress"><span style="width: {{ $r1['pct'] }}%"></span></div>
+                <div class="rm-card__foot" onclick="event.stopPropagation()">
+                    <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '1', 'anio' => $anioParam]) }}" class="rm-card__link">
+                        {{ $tab === '1' ? 'Viendo tabla ↓' : 'Ver detalle →' }}
+                    </a>
+                    <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam]) }}" class="rm-btn-dl">
+                        <i class="fas fa-file-excel"></i> Exportar .xlsx
+                    </a>
                 </div>
             </div>
         </div>
-        {{-- Card 2 --}}
-        <div class="col-md-4 mb-2">
-            <div class="card h-100 {{ $tab === '2' ? 'border-primary' : '' }}">
-                <div class="card-body d-flex flex-column justify-content-between">
-                    <div>
-                        <h6 class="font-weight-bold mb-1">2. Grado de Bachiller y Título</h6>
-                        <p class="small text-muted mb-2">Egresados, bachilleres y licenciados del módulo de Titulación.</p>
-                        <div class="h4 mb-2">{{ count($filas2) }} <small class="text-muted">registros</small></div>
+
+        {{-- Plantilla 2 --}}
+        <div class="rm-card {{ $tab === '2' ? 'is-active' : '' }}" onclick="window.location='{{ route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $anioParam]) }}'">
+            <div>
+                <div class="rm-card__head">
+                    <span class="rm-card__num">02</span>
+                    <span class="rm-card__audience">Egresados y Titulados</span>
+                </div>
+                <div class="rm-card__title">Grado de Bachiller y Título</div>
+                <div class="rm-card__desc">Egresados con trámite, sustentación o diploma de bachiller / licenciado.</div>
+            </div>
+            <div>
+                <div class="rm-card__metrics">
+                    <div class="rm-card__count">{{ $r2['total'] }}<span>registros</span></div>
+                    <div class="rm-card__ready {{ $r2['conFaltantes'] > 0 ? 'text-warning' : 'text-success' }}">
+                        {{ $r2['listos'] }} listos · {{ $r2['conFaltantes'] }} por completar
                     </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $anioParam]) }}" class="btn btn-sm btn-outline-secondary">Ver vista previa</a>
-                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam]) }}" class="btn btn-sm btn-success">
-                            <i class="fas fa-download"></i> Descargar Excel 2
-                        </a>
-                    </div>
+                </div>
+                <div class="rm-progress"><span style="width: {{ $r2['pct'] }}%"></span></div>
+                <div class="rm-card__foot" onclick="event.stopPropagation()">
+                    <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $anioParam]) }}" class="rm-card__link">
+                        {{ $tab === '2' ? 'Viendo tabla ↓' : 'Ver detalle →' }}
+                    </a>
+                    <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam]) }}" class="rm-btn-dl">
+                        <i class="fas fa-file-excel"></i> Exportar .xlsx
+                    </a>
                 </div>
             </div>
         </div>
-        {{-- Card 3 --}}
-        <div class="col-md-4 mb-2">
-            <div class="card h-100 {{ $tab === '3' ? 'border-primary' : '' }}">
-                <div class="card-body d-flex flex-column justify-content-between">
-                    <div>
-                        <h6 class="font-weight-bold mb-1">3. Investigaciones Publicadas</h6>
-                        <p class="small text-muted mb-2">Publicaciones de egresados, bachilleres o titulados.</p>
-                        <div class="h4 mb-2">{{ count($filas3) }} <small class="text-muted">registros</small></div>
+
+        {{-- Plantilla 3 --}}
+        <div class="rm-card {{ $tab === '3' ? 'is-active' : '' }}" onclick="window.location='{{ route('titulacion.reportes-minedu.index', ['tab' => '3', 'anio' => $anioParam]) }}'">
+            <div>
+                <div class="rm-card__head">
+                    <span class="rm-card__num">03</span>
+                    <span class="rm-card__audience">Publicaciones</span>
+                </div>
+                <div class="rm-card__title">Investigaciones Publicadas</div>
+                <div class="rm-card__desc">Artículos, libros o ponencias publicados por egresados, bachilleres o titulados.</div>
+            </div>
+            <div>
+                <div class="rm-card__metrics">
+                    <div class="rm-card__count">{{ $r3['total'] }}<span>registros</span></div>
+                    <div class="rm-card__ready text-muted">
+                        {{ $r3['total'] > 0 ? $r3['listos'].' completos' : 'Sin publicaciones aún' }}
                     </div>
-                    <div class="d-flex justify-content-between align-items-center">
-                        <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '3', 'anio' => $anioParam]) }}" class="btn btn-sm btn-outline-secondary">Ver / Registrar</a>
-                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 3, 'anio' => $anioParam]) }}" class="btn btn-sm btn-success">
-                            <i class="fas fa-download"></i> Descargar Excel 3
-                        </a>
-                    </div>
+                </div>
+                <div class="rm-progress"><span style="width: {{ $r3['total'] > 0 ? $r3['pct'] : 0 }}%"></span></div>
+                <div class="rm-card__foot" onclick="event.stopPropagation()">
+                    <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '3', 'anio' => $anioParam]) }}" class="rm-card__link">
+                        {{ $tab === '3' ? 'Viendo tabla ↓' : 'Gestionar →' }}
+                    </a>
+                    <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 3, 'anio' => $anioParam]) }}" class="rm-btn-dl">
+                        <i class="fas fa-file-excel"></i> Exportar .xlsx
+                    </a>
                 </div>
             </div>
         </div>
@@ -109,68 +306,101 @@
 
     {{-- TAB 1: Proyectos VII-X --}}
     @if ($tab === '1')
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Vista previa — Plantilla 1: Proyectos de Investigación (Ciclos VII–X)</strong>
-                <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam]) }}" class="btn btn-sm btn-success">
-                    <i class="fas fa-file-excel"></i> Descargar Excel 1
-                </a>
+        <div class="rm-panel">
+            <div class="rm-toolbar">
+                <div>
+                    <h2 class="rm-toolbar__title">Plantilla 1 — Proyectos de Investigación (Ciclos VII–X)</h2>
+                    <div class="rm-toolbar__sub">Mostrando <span id="rm-visibles">{{ count($filas1) }}</span> de {{ count($filas1) }} estudiantes</div>
+                </div>
+                <div class="rm-controls">
+                    <div class="rm-pills" data-filter-group>
+                        <button type="button" class="rm-pill is-on" data-filter="todos">Todos ({{ $r1['total'] }})</button>
+                        <button type="button" class="rm-pill" data-filter="alerta">Por completar ({{ $r1['conFaltantes'] }})</button>
+                        <button type="button" class="rm-pill" data-filter="listo">Listos ({{ $r1['listos'] }})</button>
+                    </div>
+                    <div class="rm-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="rm-search-input" placeholder="Buscar nombre, DNI, título o RD...">
+                    </div>
+                </div>
             </div>
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="thead-light">
+                <table class="rm-table" id="rm-data-table">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>Estudiante</th>
-                            <th>DNI</th>
-                            <th>Programa</th>
                             <th>Ciclo</th>
-                            <th>Tipo Trabajo</th>
-                            <th>Título del Proyecto</th>
+                            <th>Tipo de Trabajo (MINEDU)</th>
+                            <th>Proyecto / Propuesta</th>
                             <th>RD PTI</th>
                             <th>Estado</th>
-                            <th>Observaciones</th>
+                            <th>Validación</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($filas1 as $i => $f)
-                            <tr>
-                                <td>{{ $i + 1 }}</td>
+                            @php
+                                $tieneAlerta = !empty($f['alertas']);
+                                $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['C'].' '.$f['celdas']['A'].' '.$f['celdas']['J'].' '.($f['celdas']['O'] ?? ''), 'UTF-8');
+                            @endphp
+                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-search="{{ $searchBlob }}">
+                                <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
-                                    <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank">{{ $f['nombre_completo'] }}</a>
+                                    <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="rm-person__name">{{ $f['nombre_completo'] }}</a>
+                                    <div class="rm-person__meta">
+                                        <span class="rm-dni">{{ $f['celdas']['C'] ?: 'Sin DNI' }}</span>
+                                        <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
+                                    </div>
                                 </td>
-                                <td><code>{{ $f['celdas']['C'] }}</code></td>
-                                <td class="small">{{ $f['celdas']['A'] }}</td>
-                                <td><span class="badge badge-info">{{ $f['celdas']['G'] }}</span></td>
+                                <td><span class="rm-badge rm-badge--info">{{ $f['celdas']['G'] }}</span></td>
                                 <td>
                                     @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.tipo-trabajo.actualizar'))
                                         <form method="POST" action="{{ route('titulacion.reportes-minedu.tipo-trabajo.actualizar', $f['seguimiento_id']) }}">
                                             @csrf
-                                            <select name="tipo_trabajo" class="form-control form-control-sm" onchange="this.form.submit()">
+                                            <select name="tipo_trabajo" class="rm-tt-select" onchange="this.form.submit()">
                                                 @foreach ($tiposTrabajo as $tt)
                                                     <option value="{{ $tt }}" {{ $f['celdas']['I'] === $tt ? 'selected' : '' }}>{{ $tt }}</option>
                                                 @endforeach
                                             </select>
                                         </form>
+                                        @if (!empty($f['tipo_trabajo_inferido']))
+                                            <span class="rm-tt-hint"><i class="fas fa-magic"></i> Sugerido automáticamente</span>
+                                        @endif
                                     @else
-                                        <span class="small">{{ $f['celdas']['I'] }}</span>
+                                        <span>{{ $f['celdas']['I'] }}</span>
                                     @endif
                                 </td>
-                                <td class="small">{{ \Illuminate\Support\Str::limit($f['celdas']['J'], 70) }}</td>
-                                <td class="small">{{ $f['celdas']['O'] ?: '—' }}</td>
-                                <td class="small">{{ $f['celdas']['S'] ?? $f['celdas']['N'] }}</td>
                                 <td>
-                                    @if (!empty($f['alertas']))
+                                    @if ($f['celdas']['J'])
+                                        <div class="rm-clamp" title="{{ $f['celdas']['J'] }}">{{ $f['celdas']['J'] }}</div>
+                                    @else
+                                        <span class="text-muted small">Sin título registrado</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($f['celdas']['O'])
+                                        <span class="rm-badge rm-badge--muted" title="{{ $f['celdas']['O'] }}">{{ $formatearRd($f['celdas']['O']) }}</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @php $est = $f['celdas']['S'] ?? $f['celdas']['N']; @endphp
+                                    <span class="rm-badge {{ str_contains($est, 'EJECUCIÓN') ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $est }}</span>
+                                </td>
+                                <td>
+                                    @if ($tieneAlerta)
                                         @foreach ($f['alertas'] as $alerta)
-                                            <span class="badge badge-warning">{{ $alerta }}</span>
+                                            <span class="rm-badge rm-badge--err"><i class="fas fa-exclamation-circle"></i> {{ $alerta }}</span>
                                         @endforeach
                                     @else
-                                        <span class="badge badge-success">Completo</span>
+                                        <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="10" class="text-center text-muted py-4">No hay estudiantes en ciclos VII–X con seguimiento en este periodo.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-5">No hay estudiantes en ciclos VII–X con seguimiento en este periodo.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -180,68 +410,109 @@
 
     {{-- TAB 2: Grados y Títulos --}}
     @if ($tab === '2')
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Vista previa — Plantilla 2: Grado de Bachiller y Título Profesional</strong>
-                <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam]) }}" class="btn btn-sm btn-success">
-                    <i class="fas fa-file-excel"></i> Descargar Excel 2
-                </a>
+        <div class="rm-panel">
+            <div class="rm-toolbar">
+                <div>
+                    <h2 class="rm-toolbar__title">Plantilla 2 — Grado de Bachiller y Título Profesional</h2>
+                    <div class="rm-toolbar__sub">Mostrando <span id="rm-visibles">{{ count($filas2) }}</span> de {{ count($filas2) }} registros</div>
+                </div>
+                <div class="rm-controls">
+                    <div class="rm-pills" data-filter-group>
+                        <button type="button" class="rm-pill is-on" data-filter="todos">Todos ({{ $r2['total'] }})</button>
+                        <button type="button" class="rm-pill" data-filter="alerta">Por completar ({{ $r2['conFaltantes'] }})</button>
+                        <button type="button" class="rm-pill" data-filter="listo">Listos ({{ $r2['listos'] }})</button>
+                    </div>
+                    <div class="rm-search">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="rm-search-input" placeholder="Buscar nombre, DNI, programa o grado...">
+                    </div>
+                </div>
             </div>
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="thead-light">
+                <table class="rm-table" id="rm-data-table">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>Egresado / Titulado</th>
-                            <th>DNI</th>
-                            <th>Programa</th>
                             <th>Egreso</th>
-                            <th>Tipo Trabajo</th>
+                            <th>Tipo de Trabajo (MINEDU)</th>
                             <th>Grado / Título</th>
                             <th>Fecha Diploma</th>
                             <th>Registro</th>
-                            <th>Observaciones</th>
+                            <th>Validación</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($filas2 as $i => $f)
-                            <tr>
-                                <td>{{ $i + 1 }}</td>
+                            @php
+                                $tieneAlerta = !empty($f['alertas']);
+                                $egresoTxt = $f['celdas']['H'] === 'OTRO' ? $f['celdas']['I'] : ($f['celdas']['H'] ?: '');
+                                $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['D'].' '.$f['celdas']['A'].' '.$egresoTxt.' '.($f['celdas']['O'] ?? ''), 'UTF-8');
+                            @endphp
+                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-search="{{ $searchBlob }}">
+                                <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
-                                    <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank">{{ $f['nombre_completo'] }}</a>
+                                    <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="rm-person__name">{{ $f['nombre_completo'] }}</a>
+                                    <div class="rm-person__meta">
+                                        <span class="rm-dni">{{ $f['celdas']['D'] ?: 'Sin DNI' }}</span>
+                                        <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
+                                    </div>
                                 </td>
-                                <td><code>{{ $f['celdas']['D'] }}</code></td>
-                                <td class="small">{{ $f['celdas']['A'] }}</td>
-                                <td class="small">{{ $f['celdas']['H'] === 'OTRO' ? $f['celdas']['I'] : ($f['celdas']['H'] ?: '—') }}</td>
+                                <td>
+                                    @if ($egresoTxt !== '')
+                                        <span class="rm-badge rm-badge--muted">{{ $egresoTxt }}</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
                                 <td>
                                     @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.tipo-trabajo.actualizar'))
                                         <form method="POST" action="{{ route('titulacion.reportes-minedu.tipo-trabajo.actualizar', $f['seguimiento_id']) }}">
                                             @csrf
-                                            <select name="tipo_trabajo" class="form-control form-control-sm" onchange="this.form.submit()">
+                                            <select name="tipo_trabajo" class="rm-tt-select" onchange="this.form.submit()">
                                                 @foreach ($tiposTrabajo as $tt)
                                                     <option value="{{ $tt }}" {{ $f['celdas']['L'] === $tt ? 'selected' : '' }}>{{ $tt }}</option>
                                                 @endforeach
                                             </select>
                                         </form>
+                                        @if (!empty($f['tipo_trabajo_inferido']))
+                                            <span class="rm-tt-hint"><i class="fas fa-magic"></i> Sugerido automáticamente</span>
+                                        @endif
                                     @else
-                                        <span class="small">{{ $f['celdas']['L'] }}</span>
+                                        <span>{{ $f['celdas']['L'] }}</span>
                                     @endif
                                 </td>
-                                <td class="small">{{ $f['celdas']['O'] ?: 'Sin grado/título aún' }}</td>
-                                <td class="small">{{ $f['celdas']['P'] ?: '—' }}</td>
-                                <td class="small">{{ $f['celdas']['Q'] ?: '—' }}</td>
                                 <td>
-                                    @if (!empty($f['alertas']))
+                                    @if ($f['celdas']['O'] === 'TÍTULO DE LICENCIADO EN EDUCACIÓN')
+                                        <span class="rm-badge rm-badge--ok">Licenciado</span>
+                                    @elseif ($f['celdas']['O'] === 'BACHILLER EN EDUCACIÓN')
+                                        <span class="rm-badge rm-badge--info">Bachiller</span>
+                                    @else
+                                        <span class="rm-badge rm-badge--muted">En trámite</span>
+                                    @endif
+                                </td>
+                                <td class="small">{{ $f['celdas']['P'] ?: '—' }}</td>
+                                <td>
+                                    @if ($f['celdas']['Q'] === 'REGISTRADO EN LA SUNEDU')
+                                        <span class="rm-badge rm-badge--ok">SUNEDU</span>
+                                    @elseif ($f['celdas']['Q'])
+                                        <span class="rm-badge rm-badge--warn">En proceso</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($tieneAlerta)
                                         @foreach ($f['alertas'] as $alerta)
-                                            <span class="badge badge-warning">{{ $alerta }}</span>
+                                            <span class="rm-badge rm-badge--warn"><i class="fas fa-exclamation-triangle"></i> {{ $alerta }}</span>
                                         @endforeach
                                     @else
-                                        <span class="badge badge-success">Completo</span>
+                                        <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="10" class="text-center text-muted py-4">No hay registros de egresados/titulados para el filtro seleccionado.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-5">No hay registros de egresados o titulados para este periodo.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -252,9 +523,14 @@
     {{-- TAB 3: Publicaciones --}}
     @if ($tab === '3')
         @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.publicaciones.store'))
-            <div class="card shadow-sm mb-3">
-                <div class="card-header"><strong>Registrar publicación de egresado / bachiller / titulado</strong></div>
-                <div class="card-body">
+            <div class="rm-panel mb-3">
+                <div class="rm-toolbar">
+                    <div>
+                        <h2 class="rm-toolbar__title">Registrar investigación publicada</h2>
+                        <div class="rm-toolbar__sub">Para egresados, bachilleres o titulados que publicaron en el periodo.</div>
+                    </div>
+                </div>
+                <div class="p-3">
                     <form method="POST" action="{{ route('titulacion.reportes-minedu.publicaciones.store') }}">
                         @csrf
                         <input type="hidden" name="anio" value="{{ $anioParam }}">
@@ -324,20 +600,19 @@
             </div>
         @endif
 
-        <div class="card shadow-sm">
-            <div class="card-header d-flex justify-content-between align-items-center">
-                <strong>Vista previa — Plantilla 3: Investigaciones Publicadas</strong>
-                <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 3, 'anio' => $anioParam]) }}" class="btn btn-sm btn-success">
-                    <i class="fas fa-file-excel"></i> Descargar Excel 3
-                </a>
+        <div class="rm-panel">
+            <div class="rm-toolbar">
+                <div>
+                    <h2 class="rm-toolbar__title">Plantilla 3 — Investigaciones Publicadas</h2>
+                    <div class="rm-toolbar__sub">{{ count($filas3) }} publicaciones registradas</div>
+                </div>
             </div>
             <div class="table-responsive">
-                <table class="table table-sm table-hover mb-0">
-                    <thead class="thead-light">
+                <table class="rm-table">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>Autor</th>
-                            <th>DNI</th>
                             <th>Título Publicado</th>
                             <th>Tipo</th>
                             <th>Revista / Medio</th>
@@ -349,13 +624,15 @@
                     <tbody>
                         @forelse ($filas3 as $i => $f)
                             <tr>
-                                <td>{{ $i + 1 }}</td>
-                                <td>{{ $f['nombre_completo'] }}</td>
-                                <td><code>{{ $f['celdas']['D'] }}</code></td>
-                                <td class="small">{{ $f['celdas']['J'] }}</td>
+                                <td class="text-muted">{{ $i + 1 }}</td>
+                                <td>
+                                    <div class="rm-person__name">{{ $f['nombre_completo'] }}</div>
+                                    <span class="rm-dni">{{ $f['celdas']['D'] }}</span>
+                                </td>
+                                <td><div class="rm-clamp" title="{{ $f['celdas']['J'] }}">{{ $f['celdas']['J'] }}</div></td>
                                 <td class="small">{{ $f['celdas']['K'] }}</td>
                                 <td class="small">{{ $f['celdas']['M'] }}</td>
-                                <td class="small">{{ $f['celdas']['N'] }}</td>
+                                <td><span class="rm-dni">{{ $f['celdas']['N'] }}</span></td>
                                 <td class="small">{{ $f['celdas']['O'] }}</td>
                                 <td>
                                     @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.publicaciones.destroy'))
@@ -367,7 +644,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="9" class="text-center text-muted py-4">No hay publicaciones registradas para este periodo.</td></tr>
+                            <tr><td colspan="8" class="text-center text-muted py-5">No hay publicaciones registradas para este periodo.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -375,4 +652,40 @@
         </div>
     @endif
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const table = document.getElementById('rm-data-table');
+    if (!table) return;
+    const rows = Array.from(table.querySelectorAll('tbody tr[data-status]'));
+    const searchInput = document.getElementById('rm-search-input');
+    const pills = Array.from(document.querySelectorAll('[data-filter-group] .rm-pill'));
+    const counter = document.getElementById('rm-visibles');
+    let activeFilter = 'todos';
+
+    function applyFilter() {
+        const q = (searchInput?.value || '').trim().toLowerCase();
+        let visible = 0;
+        rows.forEach(tr => {
+            const matchStatus = activeFilter === 'todos' || tr.dataset.status === activeFilter;
+            const matchText = !q || (tr.dataset.search || '').includes(q);
+            const show = matchStatus && matchText;
+            tr.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+        if (counter) counter.textContent = visible;
+    }
+
+    pills.forEach(btn => {
+        btn.addEventListener('click', () => {
+            pills.forEach(b => b.classList.remove('is-on'));
+            btn.classList.add('is-on');
+            activeFilter = btn.dataset.filter;
+            applyFilter();
+        });
+    });
+
+    searchInput?.addEventListener('input', applyFilter);
+});
+</script>
 @endsection
