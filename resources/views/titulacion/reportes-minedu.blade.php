@@ -12,6 +12,18 @@
         --r-azul: #60a5fa; --r-azul-bg: rgba(59,130,246,.14); --r-verde: #34d399; --r-verde-bg: rgba(16,185,129,.14);
         --r-ambar: #fbbf24; --r-ambar-bg: rgba(245,158,11,.14); --r-rojo: #f87171; --r-rojo-bg: rgba(239,68,68,.14);
     }
+    body.dim-mode .rm-wrap {
+        --r-bg: var(--lm-superficie, #2a2129); --r-bg2: var(--lm-superficie-2, #231b22); --r-borde: var(--lm-borde, #4a3a48);
+        --r-txt: var(--lm-texto, #f3e7ef); --r-sub: var(--lm-suave, #c9b4c2);
+        --r-azul: var(--lm-lavanda-claro, #d6bdf0); --r-azul-bg: var(--lm-lavanda-fondo, #352a40);
+        --r-verde: var(--lm-menta, #8fd8b8); --r-verde-bg: var(--lm-menta-fondo, #22332c);
+        --r-ambar: var(--lm-durazno, #f2c094); --r-ambar-bg: var(--lm-durazno-fondo, #3a2c22);
+        --r-rojo: var(--lm-coral, #f4a3a0); --r-rojo-bg: var(--lm-coral-fondo, #3d2426);
+    }
+    body.dim-mode .rm-card.is-active .rm-card__num { background: #8f6ba8; border-color: #8f6ba8; color: #fff; }
+    body.dim-mode .rm-btn-dl { background: #0e9467; color: #fff !important; }
+    .rm-btn-dl--ppd { background: #2563eb !important; color: #fff !important; }
+    body.dim-mode .rm-btn-dl--ppd { background: #7c5295 !important; color: #fff !important; }
 
     /* Barra superior de filtros */
     .rm-bar {
@@ -273,7 +285,7 @@
                         <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam, 'modalidad' => 'FID']) }}" class="rm-btn-dl" title="Descargar solo registros FID">
                             <i class="fas fa-file-excel"></i> FID ({{ $r2Fid }})
                         </a>
-                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam, 'modalidad' => 'PPD']) }}" class="rm-btn-dl" style="background: var(--r-azul);" title="Descargar solo registros PPD">
+                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam, 'modalidad' => 'PPD']) }}" class="rm-btn-dl rm-btn-dl--ppd" title="Descargar solo registros PPD">
                             <i class="fas fa-file-excel"></i> PPD ({{ $r2Ppd }})
                         </a>
                     </div>
