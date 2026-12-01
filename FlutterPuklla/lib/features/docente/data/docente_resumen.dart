@@ -102,6 +102,7 @@ class DocenteResumen {
     this.totalMatriculas = 0,
     this.roles = const [],
     this.esTutor = false,
+    this.tienePerfilDocente = true,
     this.esInvestigador = false,
     this.esTitulacion = false,
     this.esBolsa = false,
@@ -130,6 +131,7 @@ class DocenteResumen {
       totalMatriculas: _asInt(json['total_matriculas']),
       roles: rolesList,
       esTutor: json['es_tutor'] as bool? ?? false,
+      tienePerfilDocente: json['tiene_perfil_docente'] as bool? ?? true,
       esInvestigador: json['es_investigador'] as bool? ?? false,
       esTitulacion: json['es_titulacion'] as bool? ?? false,
       esBolsa: json['es_bolsa'] as bool? ?? false,
@@ -154,6 +156,9 @@ class DocenteResumen {
   final int totalMatriculas;
   final List<String> roles;
   final bool esTutor;
+
+  /// false = tutor(a) sin perfil docente: su panel es solo la tutoría (sin cursos que calificar).
+  final bool tienePerfilDocente;
   final bool esInvestigador;
   final bool esTitulacion;
   final bool esBolsa;

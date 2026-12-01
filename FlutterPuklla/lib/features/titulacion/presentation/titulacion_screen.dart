@@ -94,10 +94,17 @@ class _Contenido extends StatelessWidget {
           const SizedBox(height: 12),
           VigenciaPtiAviso(vigencia: data.vigenciaPti!),
         ],
+        // Ampliación del plazo del PTI (por vencer o vencido con días de gracia), como en la web.
+        if (data.ampliacionPti != null) ...[
+          const SizedBox(height: 10),
+          _AccionCard(accion: data.ampliacionPti!, titulo: 'Ampliación del plazo del PTI'),
+        ],
         if (data.acciones.isNotEmpty) ...[
           const SizedBox(height: 20),
-          _Titulo(data.tieneProceso ? 'Mis solicitudes' : 'Tu primer paso'),
-          ...data.acciones.map((a) => _AccionCard(accion: a)),
+          _Titulo(data.ptiVencido
+              ? 'Iniciar nuevamente el proceso'
+              : (data.tieneProceso ? 'Mis solicitudes' : 'Tu primer paso')),
+          ...data.acciones.map((a) => _AccionCard(accion: a, titulo: _tituloDe(data, a))),
         ],
         if (data.tramites != null && data.tramites!.items.isNotEmpty) ...[
           const SizedBox(height: 20),
@@ -212,20 +219,38 @@ class _Cabecera extends StatelessWidget {
   }
 }
 
+/// Rótulo de cada tarjeta de solicitud (el mismo "kicker" que en la web).
+String? _tituloDe(TitulacionData data, TitulacionAccion a) {
+  if (identical(a, data.solicitudPti)) return 'Plan de Trabajo de Investigación (PTI)';
+  if (identical(a, data.carta)) return 'Carta de aceptación de la IE';
+  if (identical(a, data.originalidad)) return 'Revisión de originalidad (Turnitin)';
+  if (identical(a, data.revisionTi)) return 'Revisión del TI por asesor/a';
+  if (identical(a, data.fechaExposicion)) return 'Fecha de exposición de TI';
+  return null;
+}
+
 class _AccionCard extends StatelessWidget {
-  const _AccionCard({required this.accion});
+  const _AccionCard({required this.accion, this.titulo});
 
   final TitulacionAccion accion;
+  final String? titulo;
 
   @override
   Widget build(BuildContext context) {
-    final (Color color, IconData icono) = accion.observada
-        ? (const Color(0xFFD97706), Icons.error_outline_rounded)
-        : accion.enCurso
-            ? (const Color(0xFF0891B2), Icons.inbox_rounded)
-            : accion.lista
-                ? (const Color(0xFF16A34A), Icons.check_circle_rounded)
-                : (AppColors.goldHover, Icons.flag_rounded);
+    // El tono que manda la API (igual que la web) manda; si no, se deduce del estado.
+    final (Color color, IconData icono) = switch (accion.tono) {
+      'mal' => (const Color(0xFFDC2626), Icons.event_busy_rounded),
+      'warn' => (const Color(0xFFD97706), Icons.error_outline_rounded),
+      'info' => (const Color(0xFF0891B2), Icons.inbox_rounded),
+      'ok' => (const Color(0xFF16A34A), Icons.check_circle_rounded),
+      _ => accion.observada
+          ? (const Color(0xFFD97706), Icons.error_outline_rounded)
+          : accion.enCurso
+              ? (const Color(0xFF0891B2), Icons.inbox_rounded)
+              : accion.lista
+                  ? (const Color(0xFF16A34A), Icons.check_circle_rounded)
+                  : (AppColors.goldHover, Icons.flag_rounded),
+    };
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
@@ -240,13 +265,27 @@ class _AccionCard extends StatelessWidget {
               Icon(icono, color: color, size: 22),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  accion.mensaje,
-                  style: TextStyle(fontSize: 13, height: 1.35, color: PukllaDashboardStyles.textPrimary(context)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (titulo != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text(
+                          titulo!.toUpperCase(),
+                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: .5, color: color),
+                        ),
+                      ),
+                    Text(
+                      accion.mensaje,
+                      style: TextStyle(fontSize: 13, height: 1.35, color: PukllaDashboardStyles.textPrimary(context)),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
+          if (accion.tieneBoton) ...[
           const SizedBox(height: 10),
           Align(
             alignment: Alignment.centerRight,
@@ -260,6 +299,7 @@ class _AccionCard extends StatelessWidget {
               ),
             ),
           ),
+          ],
         ],
       ),
     );

@@ -60,13 +60,9 @@ class _DocenteHomeScreenState extends ConsumerState<DocenteHomeScreen> {
     );
   }
 
+  /// Panel conjunto Docente/Tutor: la tutoría tiene su propio panel con acciones (ya no una ventana de solo lectura).
   void _mostrarModalTutoria(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => const _ModalTutoriaDocente(),
-    );
+    context.push('/docente/tutoria');
   }
 
   void _mostrarModalTaqe(BuildContext context, DocenteResumen resumen) {
@@ -99,8 +95,13 @@ class _DocenteHomeScreenState extends ConsumerState<DocenteHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final resumenAsync = ref.watch(docenteResumenProvider);
-    final cursosAsync = ref.watch(docenteCursosProvider);
-    final nombre = ref.watch(authControllerProvider).user?.name ?? 'Docente';
+    final user = ref.watch(authControllerProvider).user;
+    // Un tutor(a) sin perfil docente no tiene cursos: no se piden (la API respondería 404). Lo decide el
+    // resumen de la API; mientras carga, la cuenta en sesión (sin sesión conocida se asume perfil docente).
+    final tieneCursos = resumenAsync.valueOrNull?.tienePerfilDocente ??
+        (user == null || user.docenteId != null || !user.isTutor);
+    final cursosAsync = tieneCursos ? ref.watch(docenteCursosProvider) : const AsyncValue<List<DocenteCurso>>.data([]);
+    final nombre = user?.name ?? 'Docente';
     final cursos = cursosAsync.valueOrNull ?? [];
 
     // Reaccionar a las acciones disparadas desde la barra de navegación inferior
@@ -135,6 +136,7 @@ class _DocenteHomeScreenState extends ConsumerState<DocenteHomeScreen> {
           ref.invalidate(docenteResumenProvider);
           ref.invalidate(docenteCursosProvider);
           ref.invalidate(docenteAlumnosProvider);
+          ref.invalidate(docenteTutorDashboardProvider);
           await ref.read(docenteResumenProvider.future);
         },
         child: ListView(
@@ -164,6 +166,12 @@ class _DocenteHomeScreenState extends ConsumerState<DocenteHomeScreen> {
                     ),
                   ),
 
+                  // Tutoría integrada en el panel (docente que además es tutor, o solo tutor).
+                  if (resumenAsync.valueOrNull?.esTutor == true) ...[
+                    const SizedBox(height: 24),
+                    _TutoriaIntegrada(resumen: resumenAsync.valueOrNull!),
+                  ],
+
                   // Sección "Mis Funciones Especiales" según los roles del usuario
                   if (resumenAsync.valueOrNull != null &&
                       resumenAsync.valueOrNull!.tieneFuncionesEspeciales) ...[
@@ -178,6 +186,7 @@ class _DocenteHomeScreenState extends ConsumerState<DocenteHomeScreen> {
                     ),
                   ],
 
+                  if (tieneCursos) ...[
                   const SizedBox(height: 26),
 
                   // Cabecera de Mis Cursos con Interruptor FID / PPD (igual a la web)
@@ -229,11 +238,80 @@ class _DocenteHomeScreenState extends ConsumerState<DocenteHomeScreen> {
                       onRetry: () => ref.invalidate(docenteCursosProvider),
                     ),
                   ),
+                  ],
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Tutoría dentro del panel docente: sus ciclos, lo pendiente (tutorías y sugerencias) y acceso a cada ciclo y
+/// al panel completo, como el bloque de tutoría del dashboard web.
+class _TutoriaIntegrada extends ConsumerWidget {
+  const _TutoriaIntegrada({required this.resumen});
+
+  final DocenteResumen resumen;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tutor = ref.watch(docenteTutorDashboardProvider).valueOrNull;
+    final datos = resumen.tutorData;
+    final pendTutorias = datos?.tutoriasPendientes ?? 0;
+    final pendSugerencias = datos?.sugerenciasPendientes ?? 0;
+    final secundario = PukllaDashboardStyles.textSecondary(context);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: PukllaDashboardStyles.cardDecoration(context, radius: 18, customBorder: const Color(0xFF34D399).withValues(alpha: 0.45)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.support_agent, color: Color(0xFF059669)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text('Mi tutoría',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: PukllaDashboardStyles.textPrimary(context))),
+              ),
+              TextButton(onPressed: () => context.push('/docente/tutoria'), child: const Text('Abrir panel')),
+            ],
+          ),
+          Text(
+            pendTutorias + pendSugerencias == 0
+                ? 'Sin tutorías ni sugerencias pendientes.'
+                : '$pendTutorias tutoría(s) y $pendSugerencias sugerencia(s) pendientes.',
+            style: TextStyle(fontSize: 12.5, color: pendTutorias + pendSugerencias == 0 ? secundario : const Color(0xFFD97706)),
+          ),
+          const SizedBox(height: 10),
+          if (tutor == null || tutor.ciclosDetalle.isEmpty)
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [for (final c in datos?.ciclos ?? const []) Chip(label: Text('Ciclo ${c.nombre}'))],
+            )
+          else
+            for (final c in tutor.ciclosDetalle)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                leading: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: (c.enRiesgo > 0 ? const Color(0xFFDC2626) : const Color(0xFF059669)).withValues(alpha: 0.12),
+                  child: Text('${c.enRiesgo}',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: c.enRiesgo > 0 ? const Color(0xFFDC2626) : const Color(0xFF059669))),
+                ),
+                title: Text('${c.titulo}${c.programa != null ? ' · ${c.programa}' : ''}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${c.alumnos} alumnos · ${c.enRiesgo} en riesgo'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => context.push('/docente/tutoria/ciclo/${c.id}'),
+              ),
+        ],
       ),
     );
   }
@@ -1528,391 +1606,6 @@ class _ModalAlumnosDocenteState extends ConsumerState<_ModalAlumnosDocente> {
                 );
               },
             ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Hoja modal para la gestión de Tutoría Docente (Solicitudes y Buzón de Sugerencias)
-class _ModalTutoriaDocente extends ConsumerStatefulWidget {
-  const _ModalTutoriaDocente();
-
-  @override
-  ConsumerState<_ModalTutoriaDocente> createState() => _ModalTutoriaDocenteState();
-}
-
-class _ModalTutoriaDocenteState extends ConsumerState<_ModalTutoriaDocente>
-    with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 2, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final tutorAsync = ref.watch(docenteTutorDashboardProvider);
-    final isDark = PukllaDashboardStyles.isDark(context);
-
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.85,
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkSurface : Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: isDark ? 0.5 : 0.2),
-            blurRadius: 25,
-            offset: const Offset(0, -5),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Center(
-            child: Container(
-              width: 44,
-              height: 4.5,
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkBorder : Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.20 : 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.support_agent_rounded, color: Color(0xFF10B981), size: 22),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Tutoría y Acompañamiento',
-                      style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
-                        color: isDark ? AppColors.darkText : AppColors.tealDark,
-                      ),
-                    ),
-                    Text(
-                      'Gestión de tutorías y sugerencias de tus estudiantes',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: isDark ? AppColors.darkMuted : const Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: Icon(Icons.close, size: 20, color: isDark ? AppColors.darkMuted : const Color(0xFF64748B)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          tutorAsync.when(
-            loading: () => const Expanded(
-              child: Center(
-                child: PukllaPreloader.inline(mensaje: 'Cargando información de tutoría...'),
-              ),
-            ),
-            error: (err, _) => Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(Icons.error_outline, size: 40, color: AppColors.danger),
-                    const SizedBox(height: 10),
-                    Text(
-                      'No se pudo cargar la información de tutoría',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        color: isDark ? AppColors.darkText : const Color(0xFF0F172A),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    ElevatedButton(
-                      onPressed: () => ref.invalidate(docenteTutorDashboardProvider),
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.teal),
-                      child: const Text('Reintentar', style: TextStyle(color: Colors.white)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            data: (tutorData) {
-              return Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (tutorData.ciclos.isNotEmpty) ...[
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: tutorData.ciclos.map((c) {
-                          return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.teal.withValues(alpha: isDark ? 0.20 : 0.10),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(color: AppColors.teal.withValues(alpha: 0.3)),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.class_outlined, size: 14, color: AppColors.teal),
-                                const SizedBox(width: 5),
-                                Text(
-                                  c,
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w600,
-                                    color: AppColors.teal,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    TabBar(
-                      controller: _tabController,
-                      labelColor: isDark ? AppColors.goldHover : AppColors.tealDark,
-                      unselectedLabelColor: isDark ? AppColors.darkMuted : const Color(0xFF64748B),
-                      indicatorColor: AppColors.teal,
-                      indicatorWeight: 3,
-                      tabs: [
-                        Tab(text: 'Solicitudes (${tutorData.tutorias.length})'),
-                        Tab(text: 'Buzón (${tutorData.sugerencias.length})'),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Expanded(
-                      child: TabBarView(
-                        controller: _tabController,
-                        children: [
-                          // Tab 1: Solicitudes de Tutoría
-                          tutorData.tutorias.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.mark_email_read_outlined,
-                                          size: 44,
-                                          color: isDark ? AppColors.darkMuted : const Color(0xFF94A3B8)),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        'No tienes solicitudes de tutoría pendientes',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark ? AppColors.darkMuted : const Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ListView.separated(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  itemCount: tutorData.tutorias.length,
-                                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                                  itemBuilder: (context, index) {
-                                    final item = tutorData.tutorias[index];
-                                    final esUrgente = item.urgencia?.toLowerCase() == 'alta';
-                                    final esPendiente = item.estado.toLowerCase() == 'pendiente';
-
-                                    return Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: isDark ? AppColors.darkSurfaceElevated : const Color(0xFFF8FAFC),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(
-                                          color: esUrgente
-                                              ? AppColors.danger.withValues(alpha: 0.3)
-                                              : PukllaDashboardStyles.borderColor(context),
-                                        ),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  item.alumnoNombre,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 13.5,
-                                                    color: isDark ? AppColors.darkText : const Color(0xFF0F172A),
-                                                  ),
-                                                ),
-                                              ),
-                                              Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                                decoration: BoxDecoration(
-                                                  color: esPendiente
-                                                      ? const Color(0xFFD97706).withValues(alpha: 0.15)
-                                                      : const Color(0xFF10B981).withValues(alpha: 0.15),
-                                                  borderRadius: BorderRadius.circular(6),
-                                                ),
-                                                child: Text(
-                                                  item.estado.toUpperCase(),
-                                                  style: TextStyle(
-                                                    fontSize: 10,
-                                                    fontWeight: FontWeight.w700,
-                                                    color: esPendiente
-                                                        ? const Color(0xFFD97706)
-                                                        : const Color(0xFF10B981),
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          if (item.ciclo != null || item.programa != null) ...[
-                                            const SizedBox(height: 3),
-                                            Text(
-                                              [item.programa, item.ciclo].whereType<String>().join(' · '),
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: isDark ? AppColors.darkMuted : const Color(0xFF64748B),
-                                              ),
-                                            ),
-                                          ],
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            item.motivo,
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              color: isDark ? AppColors.darkText : const Color(0xFF334155),
-                                            ),
-                                          ),
-                                          if (item.fecha != null) ...[
-                                            const SizedBox(height: 8),
-                                            Text(
-                                              'Fecha: ${item.fecha}',
-                                              style: TextStyle(
-                                                fontSize: 10.5,
-                                                color: isDark ? AppColors.darkMuted : const Color(0xFF94A3B8),
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-
-                          // Tab 2: Sugerencias
-                          tutorData.sugerencias.isEmpty
-                              ? Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.inbox_outlined,
-                                          size: 44,
-                                          color: isDark ? AppColors.darkMuted : const Color(0xFF94A3B8)),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        'No hay sugerencias en el buzón',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                          color: isDark ? AppColors.darkMuted : const Color(0xFF64748B),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ListView.separated(
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                  itemCount: tutorData.sugerencias.length,
-                                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                                  itemBuilder: (context, index) {
-                                    final item = tutorData.sugerencias[index];
-                                    return Container(
-                                      padding: const EdgeInsets.all(12),
-                                      decoration: BoxDecoration(
-                                        color: isDark ? AppColors.darkSurfaceElevated : const Color(0xFFF8FAFC),
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: Border.all(color: PukllaDashboardStyles.borderColor(context)),
-                                      ),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              Expanded(
-                                                child: Text(
-                                                  item.alumnoNombre,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 13,
-                                                    color: isDark ? AppColors.darkText : const Color(0xFF0F172A),
-                                                  ),
-                                                ),
-                                              ),
-                                              if (item.fecha != null)
-                                                Text(
-                                                  item.fecha!,
-                                                  style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    color: isDark ? AppColors.darkMuted : const Color(0xFF94A3B8),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                          if (item.ciclo != null || item.programa != null) ...[
-                                            const SizedBox(height: 2),
-                                            Text(
-                                              [item.programa, item.ciclo].whereType<String>().join(' · '),
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: isDark ? AppColors.darkMuted : const Color(0xFF64748B),
-                                              ),
-                                            ),
-                                          ],
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            item.mensaje,
-                                            style: TextStyle(
-                                              fontSize: 12.5,
-                                              color: isDark ? AppColors.darkText : const Color(0xFF334155),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    );
-                                  },
-                                ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
           ),
         ],
       ),

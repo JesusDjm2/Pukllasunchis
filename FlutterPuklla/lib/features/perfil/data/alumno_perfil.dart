@@ -59,6 +59,8 @@ class AlumnoPerfil {
     required this.estudioBeca,
     this.tutor,
     this.anioIngreso,
+    this.modalidad = 'FID',
+    this.editable = true,
   });
 
   factory AlumnoPerfil.fromJson(Map<String, dynamic> json) {
@@ -73,6 +75,8 @@ class AlumnoPerfil {
       foto: json['foto'] as String?,
       tutor: tutorJson != null ? TutorInfo.fromJson(tutorJson) : null,
       anioIngreso: json['anio_ingreso']?.toString(),
+      modalidad: json['modalidad'] as String? ?? 'FID',
+      editable: json['editable'] as bool? ?? true,
       numero: json['numero'] as String,
       numeroReferencia: json['numero_referencia'] as String,
       departamento: json['departamento'] as String?,
@@ -172,6 +176,14 @@ class AlumnoPerfil {
   final bool? estudioBeca;
   final TutorInfo? tutor;
   final String? anioIngreso;
+
+  /// FID (ficha `alumnos`) o PPD (ficha `ppds`).
+  final String modalidad;
+
+  /// La ficha PPD y su matrícula solo se actualizan en la web.
+  final bool editable;
+
+  bool get esPpd => modalidad == 'PPD';
 
   bool get tieneFechaNacimiento => fechaNacimiento != null;
 

@@ -23,6 +23,7 @@ import '../../home/presentation/curso_detalle_sheet.dart';
 import '../application/perfil_providers.dart';
 import '../data/alumno_perfil.dart';
 import '../data/perfil_repository.dart';
+import '../../ppd/presentation/periodo_ppd_card.dart';
 import 'carnet_digital_sheet.dart';
 
 class FichaTecnicaScreen extends ConsumerWidget {
@@ -156,7 +157,7 @@ class _FichaBody extends ConsumerWidget {
                 const SizedBox(height: 20),
               ],
 
-              const SectionHeader(icon: Icons.menu_book_outlined, title: 'Cursos del semestre'),
+              SectionHeader(icon: Icons.menu_book_outlined, title: perfil.esPpd ? 'Cursos de tu ciclo' : 'Cursos del semestre'),
               const _CursosDelSemestre(),
             ],
           ),
@@ -387,6 +388,9 @@ class _EstadoMatriculaBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // PPD: su periodo es otro (anual, por semestre) y la ficha y la matrícula se actualizan en la web.
+    if (!perfil.editable) return const _AvisoFichaSoloWeb();
+
     final periodoActual = ref.watch(periodoActualProvider);
     final yaMatriculado = ref.watch(yaMatriculadoProvider);
 
@@ -417,6 +421,38 @@ class _EstadoMatriculaBanner extends ConsumerWidget {
           error: (_, _) => const SizedBox.shrink(),
         ),
         _AccionesFicha(perfil: perfil),
+      ],
+    );
+  }
+}
+
+class _AvisoFichaSoloWeb extends StatelessWidget {
+  const _AvisoFichaSoloWeb();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const PeriodoPpdCard(),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: PukllaDashboardStyles.cardDecoration(context, radius: 14),
+          child: Row(
+            children: [
+              const Icon(Icons.info_outline_rounded, color: AppColors.teal),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Tu ficha de Profesionalización Docente y tu matrícula se actualizan desde la web institucional. '
+                  'Si algún dato no es correcto, avisa a Secretaría Académica.',
+                  style: TextStyle(fontSize: 12.5, height: 1.35, color: PukllaDashboardStyles.textPrimary(context)),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -768,8 +804,13 @@ class _CursosDelSemestre extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cursos = ref.watch(cursosProvider);
+    // PPD recibe los cursos de todo su programa: aquí solo los de su ciclo.
+    final perfil = ref.watch(perfilProvider).valueOrNull;
+    List<Curso> visibles(List<Curso> todos) => perfil?.esPpd == true && perfil?.cicloNombre != null
+        ? todos.where((c) => c.cicloNombre == perfil!.cicloNombre).toList()
+        : todos;
 
-    return cursos.when(
+    return cursos.whenData(visibles).when(
       data: (list) => list.isEmpty
           ? Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),

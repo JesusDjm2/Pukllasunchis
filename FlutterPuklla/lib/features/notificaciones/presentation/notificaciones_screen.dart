@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -243,8 +244,12 @@ class _NotificacionTile extends ConsumerWidget {
         return Icons.science_outlined;
       case 'TutoriaCitaCreada':
       case 'TutoriaCitaActualizada':
+      case 'TutoriaAtendida':
+      case 'TutoriaCreada':
         return Icons.support_agent_outlined;
       default:
+        // Titulación (PTI, carta, originalidad, revisión del TI, fecha de exposición, ampliación…).
+        if (notificacion.tipo.startsWith('Titulacion')) return Icons.workspace_premium_outlined;
         return Icons.notifications_outlined;
     }
   }
@@ -267,7 +272,10 @@ class _NotificacionTile extends ConsumerWidget {
     }
   }
 
-  String get _destino {
+  /// Pantalla a la que lleva: la que indica la API; si no, la del tipo; null = solo existe en la web.
+  String? get _destino {
+    if (notificacion.rutaApp != null) return notificacion.rutaApp;
+    if (notificacion.urlWeb != null && notificacion.tipo.startsWith('Titulacion')) return null;
     switch (notificacion.tipo) {
       case 'CalificacionRegistrada':
         return '/calificaciones';
@@ -323,8 +331,13 @@ class _NotificacionTile extends ConsumerWidget {
             if (!notificacion.leida) {
               await ref.read(notificacionesControllerProvider).marcarLeida(notificacion.id);
             }
-            if (context.mounted) {
-              context.push(_destino);
+            if (!context.mounted) return;
+            final destino = _destino;
+            if (destino != null) {
+              context.push(destino);
+            } else if (notificacion.urlWeb != null) {
+              // Bandejas del personal y otras páginas que la app no tiene: se abren en la web.
+              await launchUrl(Uri.parse(notificacion.urlWeb!), mode: LaunchMode.externalApplication);
             }
           },
           child: Padding(

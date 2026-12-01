@@ -37,6 +37,8 @@ class PukllaBottomNavBar extends ConsumerWidget {
     // Egresado: sin notas del año ni tutoría (como en su intranet web); en su
     // lugar, su titulación y las guías de TI/Tesis.
     final esEgresado = !esDocenteOTutor && user?.esEgresado == true;
+    // PPD activo: no tiene tutoría en la web; en su lugar, su titulación (puede iniciarla desde el Ciclo I).
+    final esPpdActivo = !esDocenteOTutor && !esEgresado && user?.esPpd == true;
 
     int? activeIndex;
     if (!esDocenteOTutor) {
@@ -44,7 +46,7 @@ class PukllaBottomNavBar extends ConsumerWidget {
         activeIndex = 0;
       } else if (location.startsWith(esEgresado ? '/titulacion' : '/calificaciones')) {
         activeIndex = 1;
-      } else if (location.startsWith(esEgresado ? '/recursos' : '/tutoria')) {
+      } else if (location.startsWith(esEgresado ? '/recursos' : (esPpdActivo ? '/titulacion' : '/tutoria'))) {
         activeIndex = 2;
       } else if (location.startsWith('/bolsa-trabajo')) {
         activeIndex = 3;
@@ -132,9 +134,9 @@ class PukllaBottomNavBar extends ConsumerWidget {
                         label: 'Tutoría',
                         icon: Icons.support_agent_outlined,
                         selectedIcon: Icons.support_agent_rounded,
-                        isSelected: false,
+                        isSelected: location.startsWith('/docente/tutoria'),
                         isDark: isDark,
-                        onTap: () => abrirModalDocente(DocenteModalVista.tutoria),
+                        onTap: () => navigateTo('/docente/tutoria'),
                       )
                     else
                       _NavItem(
@@ -197,15 +199,26 @@ class PukllaBottomNavBar extends ConsumerWidget {
                         isDark: isDark,
                         onTap: () => navigateTo('/calificaciones'),
                       ),
-                      _NavItem(
-                        index: 2,
-                        label: 'Tutoría',
-                        icon: Icons.support_agent_outlined,
-                        selectedIcon: Icons.support_agent_rounded,
-                        isSelected: activeIndex == 2,
-                        isDark: isDark,
-                        onTap: () => navigateTo('/tutoria'),
-                      ),
+                      if (esPpdActivo)
+                        _NavItem(
+                          index: 2,
+                          label: 'Titulación',
+                          icon: Icons.workspace_premium_outlined,
+                          selectedIcon: Icons.workspace_premium_rounded,
+                          isSelected: activeIndex == 2,
+                          isDark: isDark,
+                          onTap: () => navigateTo('/titulacion'),
+                        )
+                      else
+                        _NavItem(
+                          index: 2,
+                          label: 'Tutoría',
+                          icon: Icons.support_agent_outlined,
+                          selectedIcon: Icons.support_agent_rounded,
+                          isSelected: activeIndex == 2,
+                          isDark: isDark,
+                          onTap: () => navigateTo('/tutoria'),
+                        ),
                     ],
                     _NavItem(
                       index: 3,

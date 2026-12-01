@@ -21,6 +21,8 @@ import '../../titulacion/application/titulacion_providers.dart';
 import '../../titulacion/presentation/titulacion_widgets.dart';
 import 'curso_detalle_sheet.dart';
 import '../../perfil/presentation/carnet_digital_sheet.dart';
+import '../../ppd/application/ppd_providers.dart';
+import '../../ppd/presentation/periodo_ppd_card.dart';
 import '../../../core/widgets/puklla_preloader.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -135,11 +137,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final yaMatriculadoAsync = ref.watch(yaMatriculadoProvider);
     final titulacion = ref.watch(titulacionProvider).valueOrNull;
 
+    // Cada tipo de estudiante tiene su propio dashboard, como en la web (ver PerfilEstudiante en la API):
+    // FID, FID desde el Ciclo IX (con titulación), PPD (titulación desde el Ciclo I) y egresados FID/PPD.
+    final perfilEst = user?.perfilEstudiante;
     // Egresado: como en su intranet web, nada de matrícula ni cursos del periodo.
     final esEgresado = user?.esEgresado == true;
+    final esPpd = !esEgresado && (user?.esPpd ?? false);
 
-    // Si el usuario es alumno y el formulario está abierto sin matrícula, mostrar popup de alerta
-    if (!esEgresado) {
+    // Alumno FID con el formulario abierto y sin matrícula: aviso (la matrícula PPD es otra y va por la web).
+    if (!esEgresado && !esPpd) {
       _verificarAlertaMatricula(periodoAsync.valueOrNull, yaMatriculadoAsync.valueOrNull);
     }
 
@@ -147,7 +153,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       backgroundColor: PukllaDashboardStyles.backgroundColor(context),
       appBar: AppBar(
         title: Text(
-          esEgresado ? 'Portal del Egresado' : 'Portal Estudiantil',
+          esEgresado ? 'Portal del Egresado' : (esPpd ? 'Profesionalización Docente' : 'Portal Estudiantil'),
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 19),
         ),
         actions: const [PukllaAppBarActions()],
@@ -164,6 +170,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ref.invalidate(yaMatriculadoProvider);
           ref.invalidate(titulacionProvider);
           ref.invalidate(taqeDataProvider);
+          ref.invalidate(periodoPpdProvider);
+          ref.read(authControllerProvider.notifier).refrescarUsuario();
           await ref.read(perfilProvider.future);
         },
         child: ListView(
@@ -173,6 +181,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             perfilAsync.when(
               data: (perfil) => _HeroHeader(
                 perfil: perfil,
+                etiqueta: perfilEst?.etiqueta ?? 'ESTUDIANTE REGULAR',
               ),
               loading: () => const SizedBox(
                 height: 180,
@@ -192,7 +201,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // ── TARJETA COMPACTA UNIFICADA: PERÍODO ACTUAL & ESTADO DE MATRÍCULA ──
-                  if (!esEgresado && periodoAsync.valueOrNull != null) ...[
+                  if (esPpd) ...[
+                    const PukllaFadeInSlide(delayMs: 40, child: PeriodoPpdCard()),
+                    const SizedBox(height: 18),
+                  ] else if (!esEgresado && periodoAsync.valueOrNull != null) ...[
                     PukllaFadeInSlide(
                       delayMs: 40,
                       child: _PeriodoMatriculaCard(
@@ -203,12 +215,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 18),
                   ],
 
-                  // ── MI PROCESO DE TITULACIÓN (egresados, o FID desde el Ciclo IX) ──
+                  // ── MI PROCESO DE TITULACIÓN (egresados, PPD, FID desde el Ciclo IX o habilitado) ──
                   if (titulacion != null && titulacion.disponible) ...[
                     PukllaFadeInSlide(
                       delayMs: 60,
                       child: TitulacionResumenCard(data: titulacion),
                     ),
+                    const SizedBox(height: 18),
+                  ] else if (perfilEst?.avisoTitulacion != null) ...[
+                    // FID antes del Ciclo IX: se le dice desde cuándo podrá iniciar (la web no le muestra nada).
+                    PukllaFadeInSlide(delayMs: 60, child: _AvisoTitulacion(texto: perfilEst!.avisoTitulacion!)),
                     const SizedBox(height: 18),
                   ],
                   const SizedBox(height: 22),
@@ -237,13 +253,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         PukllaSectionHeader(
-                          title: 'Cursos del Semestre',
+                          title: esPpd ? 'Cursos de tu ciclo' : 'Cursos del Semestre',
                           actionText: 'Ver notas',
                           onAction: () => context.push('/calificaciones'),
                         ),
                         const SizedBox(height: 12),
                         cursosAsync.when(
-                          data: (cursos) {
+                          data: (todos) {
+                            // PPD recibe los cursos de todo su programa: en el inicio, los de su ciclo.
+                            final cursos = esPpd && perfilEst?.cicloNombre != null
+                                ? todos.where((c) => c.cicloNombre == perfilEst!.cicloNombre).toList()
+                                : todos;
                             if (cursos.isEmpty) {
                               return Container(
                                 padding: const EdgeInsets.all(20),
@@ -384,9 +404,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 class _HeroHeader extends StatelessWidget {
   const _HeroHeader({
     required this.perfil,
+    required this.etiqueta,
   });
 
   final AlumnoPerfil perfil;
+
+  /// Tipo de estudiante (FID, PPD, egresado) como lo distingue la web.
+  final String etiqueta;
 
   @override
   Widget build(BuildContext context) {
@@ -441,9 +465,9 @@ class _HeroHeader extends StatelessWidget {
                                 color: AppColors.gold.withValues(alpha: 0.25),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
-                                'ESTUDIANTE REGULAR',
-                                style: TextStyle(
+                              child: Text(
+                                etiqueta,
+                                style: const TextStyle(
                                   color: Color(0xFFFDE68A),
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
@@ -811,6 +835,7 @@ class _BentoGridModulos extends ConsumerWidget {
     final user = ref.watch(authControllerProvider).user;
 
     if (user?.esEgresado == true) return const _BentoGridEgresado();
+    if (user?.esPpd == true) return _BentoGridPpd(perfil: perfil);
 
     // Invitaciones a grupos de Investigaciones sin responder (badge, como en el menú web).
     final invitaciones = ref.watch(taqeDataProvider).valueOrNull?.invitacionesPendientes.length ?? 0;
@@ -944,6 +969,102 @@ class _BentoGridModulos extends ConsumerWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Módulos del estudiante de Profesionalización Docente: los de su menú en la web (layouts.profesionalizacion:
+/// ficha, calificaciones, guías de TI y Tesis, biblioteca) más el carnet y su titulación, que puede iniciar
+/// desde el Ciclo I.
+class _BentoGridPpd extends ConsumerWidget {
+  const _BentoGridPpd({required this.perfil});
+
+  final AlumnoPerfil? perfil;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _BentoItem(
+                icon: Icons.school_rounded,
+                color: AppColors.teal,
+                title: 'Mis Calificaciones',
+                subtitle: 'Por ciclo y competencia',
+                onTap: () => context.go('/calificaciones'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _BentoItem(
+                icon: Icons.credit_card_rounded,
+                color: const Color(0xFFB96328),
+                title: 'Carnet Digital',
+                subtitle: 'ID Estudiante & Biblioteca',
+                onTap: () => perfil != null ? CarnetDigitalSheet.show(context, perfil!) : context.go('/ficha-tecnica'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _BentoItem(
+                icon: Icons.badge_outlined,
+                color: const Color(0xFF2563EB),
+                title: 'Ficha Técnica',
+                subtitle: 'Tus datos de PPD',
+                onTap: () => context.go('/ficha-tecnica'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _BentoItem(
+                icon: Icons.workspace_premium_outlined,
+                color: const Color(0xFF16A34A),
+                title: 'Mi Titulación',
+                subtitle: 'PTI, Bachiller y Licenciatura',
+                onTap: () => context.go('/titulacion'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _BentoItem(
+          icon: Icons.local_library_outlined,
+          color: const Color(0xFFCA8A04),
+          title: 'Guías de TI, Tesis & Biblioteca',
+          subtitle: 'Formatos PPD y biblioteca virtual',
+          onTap: () => context.go('/recursos'),
+        ),
+      ],
+    );
+  }
+}
+
+/// FID antes del Ciclo IX: la titulación todavía no aplica; se le dice desde cuándo.
+class _AvisoTitulacion extends StatelessWidget {
+  const _AvisoTitulacion({required this.texto});
+
+  final String texto;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: PukllaDashboardStyles.cardDecoration(context, radius: 14),
+      child: Row(
+        children: [
+          const Icon(Icons.workspace_premium_outlined, color: Color(0xFF16A34A)),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(texto, style: TextStyle(fontSize: 12.5, height: 1.35, color: PukllaDashboardStyles.textSecondary(context))),
+          ),
+        ],
+      ),
     );
   }
 }

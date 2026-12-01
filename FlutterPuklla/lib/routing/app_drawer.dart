@@ -117,22 +117,33 @@ class AppDrawer extends ConsumerWidget {
                     const _SectionTitle(title: 'DOCENCIA'),
                     _DrawerItem(
                       icon: Icons.dashboard_customize_outlined,
-                      label: 'Mi Panel · Cursos',
+                      label: user.docenteId != null ? 'Mi Panel · Cursos' : 'Mi Panel',
                       route: '/docente',
                       currentLocation: location,
                     ),
-                    _DrawerItem(
-                      icon: Icons.people_alt_outlined,
-                      label: 'Directorio de Alumnos',
-                      route: '/docente/alumnos',
-                      currentLocation: location,
-                    ),
-                    _DrawerItem(
-                      icon: Icons.assignment_outlined,
-                      label: 'Mis Incidencias',
-                      route: '/docente/incidencias',
-                      currentLocation: location,
-                    ),
+                    // Panel conjunto Docente/Tutor: la tutoría con sus ciclos, tutorías y sugerencias.
+                    if (user.isTutor)
+                      _DrawerItem(
+                        icon: Icons.support_agent_outlined,
+                        label: 'Tutoría',
+                        route: '/docente/tutoria',
+                        currentLocation: location,
+                      ),
+                    // Alumnos e incidencias son del perfil docente (sus cursos).
+                    if (user.docenteId != null) ...[
+                      _DrawerItem(
+                        icon: Icons.people_alt_outlined,
+                        label: 'Directorio de Alumnos',
+                        route: '/docente/alumnos',
+                        currentLocation: location,
+                      ),
+                      _DrawerItem(
+                        icon: Icons.assignment_outlined,
+                        label: 'Mis Incidencias',
+                        route: '/docente/incidencias',
+                        currentLocation: location,
+                      ),
+                    ],
                     _DrawerItem(
                       icon: Icons.school_outlined,
                       label: 'Cursos Asincrónicos',
@@ -164,7 +175,7 @@ class AppDrawer extends ConsumerWidget {
                     // Egresado: mismo menú que la web (layouts.alumno / profesionalizacion):
                     // su cuenta con la titulación, bolsa, comunicados y guías. Sin matrícula,
                     // calificaciones del año, investigaciones ni tutoría (son del alumno activo).
-                    const _SectionTitle(title: 'EGRESADO(A)'),
+                    _SectionTitle(title: user?.perfilEstudiante?.etiqueta ?? 'EGRESADO(A)'),
                     _DrawerItem(
                       icon: Icons.dashboard_outlined,
                       label: 'Inicio · Mi cuenta de egresado',
@@ -196,6 +207,40 @@ class AppDrawer extends ConsumerWidget {
                       icon: Icons.campaign_outlined,
                       label: 'Comunicados Oficiales',
                       route: '/comunicados',
+                      currentLocation: location,
+                    ),
+                    _DrawerItem(
+                      icon: Icons.local_library_outlined,
+                      label: 'Guías de TI, Tesis & Biblioteca Virtual',
+                      route: '/recursos',
+                      currentLocation: location,
+                    ),
+                  ] else if (user?.esPpd == true) ...[
+                    // Profesionalización Docente: su menú en la web (layouts.profesionalizacion) más su titulación,
+                    // que puede iniciar desde el Ciclo I.
+                    const _SectionTitle(title: 'PROFESIONALIZACIÓN DOCENTE'),
+                    _DrawerItem(
+                      icon: Icons.dashboard_outlined,
+                      label: 'Inicio · Dashboard',
+                      route: '/home',
+                      currentLocation: location,
+                    ),
+                    _DrawerItem(
+                      icon: Icons.badge_outlined,
+                      label: 'Ficha Técnica',
+                      route: '/ficha-tecnica',
+                      currentLocation: location,
+                    ),
+                    _DrawerItem(
+                      icon: Icons.grade_outlined,
+                      label: 'Calificaciones',
+                      route: '/calificaciones',
+                      currentLocation: location,
+                    ),
+                    _DrawerItem(
+                      icon: Icons.workspace_premium_outlined,
+                      label: 'Mi proceso de titulación',
+                      route: '/titulacion',
                       currentLocation: location,
                     ),
                     _DrawerItem(

@@ -54,12 +54,17 @@ class TitulacionResumenCard extends StatelessWidget {
     final isDark = PukllaDashboardStyles.isDark(context);
     final estado = data.estado;
     final color = estado != null ? colorEstadoTitulacion(estado.color) : AppColors.gold;
-    final accion = data.acciones.where((a) => !a.lista).firstOrNull;
+    // Con el PTI por vencer o vencido, lo primero es la ampliación (o el reinicio con un nuevo PTI).
+    final accion = (data.ampliacionPti?.tieneBoton == true ? data.ampliacionPti : null) ??
+        data.acciones.where((a) => !a.lista && a.tieneBoton).firstOrNull;
     final vigencia = data.vigenciaPti;
 
     final String titulo;
     final String detalle;
-    if (data.tieneProceso) {
+    if (data.ptiVencido) {
+      titulo = 'Trámite detenido: plazo del PTI vencido';
+      detalle = data.ampliacionPti?.mensaje ?? data.solicitudPti?.mensaje ?? 'Comunícate con el Área de Investigación.';
+    } else if (data.tieneProceso) {
       titulo = data.siguientePaso != null ? 'Siguiente paso: ${data.siguientePaso!.label}' : '¡Proceso completo!';
       detalle = data.siguientePaso?.falta ?? 'Ya tienes tu Título de Licenciado(a).';
     } else {
@@ -231,8 +236,16 @@ class VigenciaPtiAviso extends StatelessWidget {
   Widget build(BuildContext context) {
     final fecha = vigencia.venceEl;
     final fechaTxt = fecha != null ? '${fecha.day.toString().padLeft(2, '0')}/${fecha.month.toString().padLeft(2, '0')}/${fecha.year}' : '—';
+    final limite = vigencia.limiteAmpliacion;
+    final limiteTxt = limite != null ? '${limite.day.toString().padLeft(2, '0')}/${limite.month.toString().padLeft(2, '0')}/${limite.year}' : '';
     final (Color color, IconData icono, String texto) = vigencia.vencido
-        ? (const Color(0xFFDC2626), Icons.event_busy_rounded, 'Tu PTI venció el $fechaTxt${vigencia.conExtension ? ' (con extensión)' : ''}. Comunícate con el Área de Investigación.')
+        ? (
+            const Color(0xFFDC2626),
+            Icons.event_busy_rounded,
+            vigencia.debeReiniciar
+                ? 'Trámite detenido: tu PTI venció el $fechaTxt y pasó el plazo para ampliarlo. Debes iniciar el proceso desde cero con un nuevo PTI.'
+                : 'Trámite detenido: tu PTI venció el $fechaTxt. Puedes tramitar tu ampliación hasta el $limiteTxt (2 días de tolerancia) o iniciar un nuevo PTI.',
+          )
         : vigencia.urgente
             ? (const Color(0xFFD97706), Icons.timer_outlined, 'Tu PTI vence el $fechaTxt: te quedan ${vigencia.mesesRestantes} ${vigencia.mesesRestantes == 1 ? 'mes' : 'meses'}.')
             : (const Color(0xFF16A34A), Icons.event_available_rounded, 'Tu PTI está vigente hasta el $fechaTxt${vigencia.conExtension ? ' (con extensión)' : ''}.');

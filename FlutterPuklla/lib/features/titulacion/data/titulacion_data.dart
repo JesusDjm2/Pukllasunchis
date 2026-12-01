@@ -9,6 +9,8 @@ class TitulacionData {
     required this.tieneProceso,
     required this.puedeIniciar,
     required this.enlaceWeb,
+    this.modalidad,
+    this.tipoPanel,
     this.estado,
     this.siguientePaso,
     this.etapas = const [],
@@ -16,6 +18,9 @@ class TitulacionData {
     this.solicitudPti,
     this.carta,
     this.originalidad,
+    this.revisionTi,
+    this.fechaExposicion,
+    this.ampliacionPti,
     this.tramites,
   });
 
@@ -28,6 +33,8 @@ class TitulacionData {
       tieneProceso: json['tiene_proceso'] as bool? ?? false,
       puedeIniciar: json['puede_iniciar'] as bool? ?? false,
       enlaceWeb: json['enlace_web'] as String? ?? '',
+      modalidad: json['modalidad'] as String?,
+      tipoPanel: json['tipo_panel'] as String?,
       estado: m('estado') != null ? TitulacionEstado.fromJson(m('estado')!) : null,
       siguientePaso: m('siguiente_paso') != null ? TitulacionSiguientePaso.fromJson(m('siguiente_paso')!) : null,
       etapas: (json['etapas'] as List? ?? const [])
@@ -37,6 +44,9 @@ class TitulacionData {
       solicitudPti: m('solicitud_pti') != null ? TitulacionAccion.fromJson(m('solicitud_pti')!) : null,
       carta: m('carta') != null ? TitulacionAccion.fromJson(m('carta')!) : null,
       originalidad: m('originalidad') != null ? TitulacionAccion.fromJson(m('originalidad')!) : null,
+      revisionTi: m('revision_ti') != null ? TitulacionAccion.fromJson(m('revision_ti')!) : null,
+      fechaExposicion: m('fecha_exposicion') != null ? TitulacionAccion.fromJson(m('fecha_exposicion')!) : null,
+      ampliacionPti: m('ampliacion_pti') != null ? TitulacionAccion.fromJson(m('ampliacion_pti')!) : null,
       tramites: m('tramites') != null ? TitulacionTramites.fromJson(m('tramites')!) : null,
     );
   }
@@ -52,6 +62,12 @@ class TitulacionData {
 
   /// Su panel en la web (allí están el grupo, las RD y los formularios).
   final String enlaceWeb;
+
+  /// FID | PPD (PPD puede titularse desde el Ciclo I).
+  final String? modalidad;
+
+  /// fid_titulacion | ppd | egresado_fid | egresado_ppd (ver PerfilEstudiante en la API).
+  final String? tipoPanel;
   final TitulacionEstado? estado;
   final TitulacionSiguientePaso? siguientePaso;
   final List<TitulacionEtapa> etapas;
@@ -66,6 +82,15 @@ class TitulacionData {
   /// Revisión de originalidad (Turnitin), cuando la web la habilita para alumnos.
   final TitulacionAccion? originalidad;
 
+  /// Revisión del TI por asesor/a (cód. 15): con la carta aprobada y hasta el TI aprobado.
+  final TitulacionAccion? revisionTi;
+
+  /// Fecha de exposición del TI (cód. 55): con la carta aprobada y hasta el TI aprobado.
+  final TitulacionAccion? fechaExposicion;
+
+  /// Ampliación del plazo del PTI: cuando le quedan 4 meses o menos, o ya venció.
+  final TitulacionAccion? ampliacionPti;
+
   /// "Qué hacer ahora": trámites del tramo en curso.
   final TitulacionTramites? tramites;
 
@@ -74,7 +99,12 @@ class TitulacionData {
         if (solicitudPti != null) solicitudPti!,
         if (carta != null) carta!,
         if (originalidad != null) originalidad!,
+        if (revisionTi != null) revisionTi!,
+        if (fechaExposicion != null) fechaExposicion!,
       ];
+
+  /// Trámite detenido: el PTI venció (se amplía en 2 días de gracia o se reinicia con un nuevo PTI).
+  bool get ptiVencido => vigenciaPti?.vencido == true;
 
   /// 0..1 según las etapas completas (para la barra de avance).
   double get progreso {
@@ -192,6 +222,9 @@ class TitulacionVigencia {
     required this.conExtension,
     required this.mesesRestantes,
     required this.urgente,
+    this.puedeAmpliar = false,
+    this.debeReiniciar = false,
+    this.limiteAmpliacion,
   });
 
   factory TitulacionVigencia.fromJson(Map<String, dynamic> json) => TitulacionVigencia(
@@ -200,6 +233,9 @@ class TitulacionVigencia {
         conExtension: json['con_extension'] as bool? ?? false,
         mesesRestantes: json['meses_restantes'] as int? ?? 0,
         urgente: json['urgente'] as bool? ?? false,
+        puedeAmpliar: json['puede_ampliar'] as bool? ?? false,
+        debeReiniciar: json['debe_reiniciar'] as bool? ?? false,
+        limiteAmpliacion: DateTime.tryParse(json['limite_ampliacion'] as String? ?? ''),
       );
 
   final DateTime? venceEl;
@@ -207,20 +243,34 @@ class TitulacionVigencia {
   final bool conExtension;
   final int mesesRestantes;
   final bool urgente;
+
+  /// Hasta 2 días después de vencer todavía se puede pedir ampliación.
+  final bool puedeAmpliar;
+
+  /// Pasados los 2 días de gracia: se inicia de nuevo con un nuevo PTI.
+  final bool debeReiniciar;
+  final DateTime? limiteAmpliacion;
 }
 
-/// Una solicitud de titulación (PTI, carta, originalidad) con el estado de la
-/// última enviada. Se envía desde la web (lleva archivos).
+/// Una solicitud de titulación (PTI, carta, originalidad, revisión del TI, fecha de exposición, ampliación)
+/// con el estado de la última enviada y el formulario nativo que la envía.
 class TitulacionAccion {
-  const TitulacionAccion({this.estado, required this.mensaje, required this.boton, required this.url, this.formularioApp});
+  const TitulacionAccion({this.estado, required this.mensaje, required this.boton, required this.url, this.formularioApp, this.tono});
 
   factory TitulacionAccion.fromJson(Map<String, dynamic> json) => TitulacionAccion(
         estado: json['estado'] as String?,
         mensaje: json['mensaje'] as String? ?? '',
-        boton: json['boton'] as String? ?? 'Abrir',
+        // null = no hay nada que abrir (p. ej. ampliación caducada).
+        boton: json['boton'] as String? ?? '',
         url: json['url'] as String? ?? '',
         formularioApp: json['formulario_app'] as String?,
+        tono: json['tono'] as String?,
       );
+
+  /// Tono que la web le da a la tarjeta: ok | info | warn | mal ('' o null = neutro).
+  final String? tono;
+
+  bool get tieneBoton => boton.isNotEmpty;
 
   /// null (aún no la pide) | recibida/enviada | observada | atendida/emitida
   final String? estado;

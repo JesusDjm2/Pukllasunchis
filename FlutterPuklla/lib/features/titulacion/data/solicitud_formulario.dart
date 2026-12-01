@@ -1,11 +1,14 @@
 import 'dart:typed_data';
 
-/// Las tres solicitudes de titulación que el estudiante envía desde la app.
+/// Las solicitudes de titulación que el estudiante envía desde la app.
 /// Espejo de `/api/v1/alumno/titulacion/{ruta}` (y de `/mi-titulacion/*` en la web).
 enum TipoSolicitud {
   pti('solicitud-pti', 'Aprobación del PTI'),
   carta('carta', 'Carta de aceptación'),
-  originalidad('originalidad', 'Revisión de originalidad');
+  originalidad('originalidad', 'Revisión de originalidad'),
+  revisionTi('revision-ti', 'Revisión del TI por asesor/a'),
+  fechaExposicion('fecha-exposicion', 'Fecha de exposición del TI'),
+  ampliacionPti('ampliacion-pti', 'Ampliación del plazo del PTI');
 
   const TipoSolicitud(this.ruta, this.titulo);
 
@@ -35,6 +38,12 @@ class SolicitudFormulario {
     this.habilitada = true,
     this.formularioExterno,
     this.similitudMaxima,
+    this.integrantes = const [],
+    this.companeros = const [],
+    this.previas,
+    this.maximo,
+    this.fechaPtiFija = false,
+    this.diasRespuesta,
   });
 
   factory SolicitudFormulario.fromJson(Map<String, dynamic> json) {
@@ -64,7 +73,19 @@ class SolicitudFormulario {
       }),
       titulos: (json['titulos'] as Map<String, dynamic>? ?? const {})
           .map((k, v) => MapEntry(k, v?.toString() ?? '')),
-      tesistas: List<String>.from(json['tesistas'] as List? ?? const []),
+      // Revisión del TI manda {id, nombre} (cada integrante sube su foto); los demás, solo el nombre.
+      tesistas: (json['tesistas'] as List? ?? const [])
+          .map((t) => t is Map<String, dynamic> ? '${t['nombre']}' : '$t')
+          .toList(),
+      integrantes: (json['tesistas'] as List? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map((t) => Integrante(id: t['id'] as int, nombre: '${t['nombre']}'))
+          .toList(),
+      companeros: List<String>.from(json['companeros'] as List? ?? const []),
+      previas: json['previas'] as int?,
+      maximo: json['maximo'] as int?,
+      fechaPtiFija: json['fecha_pti_fija'] as bool? ?? false,
+      diasRespuesta: json['dias_respuesta'] as int?,
       solicitante: json['solicitante'] as String?,
       habilitada: json['habilitada'] as bool? ?? true,
       formularioExterno: json['formulario_externo'] as String?,
@@ -97,7 +118,26 @@ class SolicitudFormulario {
   final String? formularioExterno;
   final int? similitudMaxima;
 
+  /// Revisión del TI: integrantes del grupo con su id (se envía `fotos[<id>]` por cada uno).
+  final List<Integrante> integrantes;
+
+  /// Ampliación: compañeros de grupo, ampliaciones ya aprobadas y el máximo permitido (2).
+  final List<String> companeros;
+  final int? previas;
+  final int? maximo;
+
+  /// Ampliación: la fecha de aprobación del PTI la conoce el sistema y no se pregunta.
+  final bool fechaPtiFija;
+  final int? diasRespuesta;
+
   bool get puedeEnviar => motivoNoPuede == null;
+}
+
+class Integrante {
+  const Integrante({required this.id, required this.nombre});
+
+  final int id;
+  final String nombre;
 }
 
 class SolicitudResumen {
@@ -111,6 +151,9 @@ class SolicitudResumen {
     this.apto,
     this.etapa,
     this.institucion,
+    this.resultado,
+    this.fechaExposicion,
+    this.horaExposicion,
   });
 
   factory SolicitudResumen.fromJson(Map<String, dynamic> json) => SolicitudResumen(
@@ -123,6 +166,9 @@ class SolicitudResumen {
         apto: json['apto'] as bool?,
         etapa: json['etapa'] as String?,
         institucion: json['institucion'] as String?,
+        resultado: json['resultado'] as String?,
+        fechaExposicion: DateTime.tryParse(json['fecha_exposicion'] as String? ?? ''),
+        horaExposicion: json['hora_exposicion'] as String?,
       );
 
   /// recibida/enviada | observada | atendida/emitida
@@ -135,6 +181,13 @@ class SolicitudResumen {
   final bool? apto;
   final String? etapa;
   final String? institucion;
+
+  /// Revisión del TI: apto | observado (lo que respondió el asesor/a).
+  final String? resultado;
+
+  /// Fecha de exposición: la que asignó Secretaría (y la hora, si la dio).
+  final DateTime? fechaExposicion;
+  final String? horaExposicion;
 
   bool get observada => estado == 'observada';
   bool get enRevision => estado == 'recibida' || estado == 'enviada';

@@ -64,7 +64,10 @@ class _FormatosBibliotecaScreenState extends ConsumerState<FormatosBibliotecaScr
     final authUser = ref.watch(authControllerProvider).user;
     final perfil = ref.watch(perfilProvider).valueOrNull;
 
-    final esPpd = (authUser?.roles.contains('alumnoB') ?? false) ||
+    // La modalidad la da la API con las reglas de la web (incluye egresados PPD); el nombre del programa
+    // queda como respaldo para cuentas sin perfil de estudiante.
+    final esPpd = (authUser?.esPpd ?? false) ||
+        (perfil?.esPpd ?? false) ||
         (perfil?.programaNombre?.toUpperCase().contains('PPD') ?? false) ||
         (perfil?.programaNombre?.toLowerCase().contains('profesionalización') ?? false);
 

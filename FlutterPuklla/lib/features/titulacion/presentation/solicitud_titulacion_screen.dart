@@ -17,8 +17,8 @@ const _declaracion = 'Declaración de veracidad. Declaro bajo juramento que la i
 const _ayudaComprobante = 'El comprobante lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos '
     'días hábiles del pago); no vale el voucher de Caja Cusco.';
 
-/// Formulario nativo de una solicitud de titulación (PTI, carta u originalidad):
-/// mismos campos, reglas y textos que `/mi-titulacion/*` en la web.
+/// Formulario nativo de una solicitud de titulación (PTI, carta, originalidad, revisión del TI, fecha de
+/// exposición o ampliación del PTI): mismos campos, reglas y textos que `/mi-titulacion/*` en la web.
 class SolicitudTitulacionScreen extends ConsumerWidget {
   const SolicitudTitulacionScreen({super.key, required this.tipo});
 
@@ -73,11 +73,17 @@ class _FormularioState extends ConsumerState<_Formulario> {
     TipoSolicitud.pti: ['integrante2', 'integrante3', 'celulares', 'titulo'],
     TipoSolicitud.carta: ['grupo', 'celular', 'institucion', 'director', 'titulo'],
     TipoSolicitud.originalidad: ['titulo', 'celulares', 'domicilio', 'fecha_pago'],
+    TipoSolicitud.revisionTi: ['titulo', 'celulares', 'domicilio'],
+    TipoSolicitud.fechaExposicion: ['celulares', 'titulo', 'link_ti', 'link_tesis', 'link_anexo5', 'actividad', 'numero_boleta'],
+    TipoSolicitud.ampliacionPti: ['domicilio', 'titulo', 'fecha_pti', 'motivo'],
   };
   static const _camposOpcion = {
     TipoSolicitud.pti: ['programa_estudios', 'ciclo', 'area', 'linea'],
     TipoSolicitud.carta: ['programa_estudios', 'programa_formacion'],
     TipoSolicitud.originalidad: ['etapa'],
+    TipoSolicitud.revisionTi: ['revision'],
+    TipoSolicitud.fechaExposicion: ['programa_estudios', 'modalidad', 'grado', 'idioma'],
+    TipoSolicitud.ampliacionPti: ['vez', 'ciclo'],
   };
 
   /// Archivos: campo → si admite varios.
@@ -85,7 +91,26 @@ class _FormularioState extends ConsumerState<_Formulario> {
     TipoSolicitud.pti: {'pti': false, 'comprobantes': true},
     TipoSolicitud.carta: {'comprobante': false},
     TipoSolicitud.originalidad: {'documento': false, 'comprobantes': true},
+    // Las fotos van aparte: una por integrante (fotos[<id>]), ver _archivosRequeridos.
+    TipoSolicitud.revisionTi: {'documento': false, 'originalidad': false, 'comprobantes': true},
+    TipoSolicitud.fechaExposicion: {'informe_ti': false, 'diapositivas': false, 'comprobantes': true},
+    TipoSolicitud.ampliacionPti: {'rd_pti': false, 'comprobante': false},
   };
+
+  /// Archivos obligatorios: los del tipo más, en la revisión del TI, la foto de cada integrante.
+  Map<String, bool> get _archivosRequeridos => {
+        ..._camposArchivo[tipo]!,
+        if (tipo == TipoSolicitud.revisionTi)
+          for (final i in f.integrantes) _campoFoto(i): false,
+      };
+
+  static String _campoFoto(Integrante i) => 'fotos[${i.id}]';
+
+  /// Regla de un campo de archivo (`fotos[12]` usa la de `fotos`).
+  ReglaArchivo? _regla(String campo) => f.archivos[campo.split('[').first];
+
+  static const _veces = [Opcion(valor: '1', texto: '1.ª vez'), Opcion(valor: '2', texto: '2.ª vez')];
+  static final _url = RegExp(r'^https?://\S+$');
 
   @override
   void initState() {
@@ -104,7 +129,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
     super.dispose();
   }
 
-  bool get _bloqueado => !f.puedeEnviar || (tipo == TipoSolicitud.originalidad && !f.habilitada);
+  /// Originalidad, revisión del TI y fecha de exposición pueden estar apagadas en la web (va el formulario de Google).
+  bool get _bloqueado => !f.puedeEnviar || !f.habilitada;
 
   // ── Envío ──
 
@@ -112,7 +138,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
     setState(() => _errores = {});
     final validoLocal = _formKey.currentState!.validate();
     final faltan = <String, String>{
-      for (final e in _camposArchivo[tipo]!.entries)
+      for (final e in _archivosRequeridos.entries)
         if ((_archivos[e.key] ?? const []).isEmpty) e.key: 'Adjunta este archivo.',
       if (!_declaracion) 'declaracion': 'Debes aceptar la declaración de veracidad.',
     };
@@ -176,7 +202,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
   }
 
   Future<void> _elegirArchivo(String campo, bool multiple) async {
-    final regla = f.archivos[campo];
+    final regla = _regla(campo);
     final r = await FilePicker.pickFiles(
       type: FileType.custom,
       allowedExtensions: regla?.extensiones ?? const ['pdf'],
@@ -222,7 +248,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
           if (f.ultima != null) _EstadoUltima(ultima: f.ultima!, tipo: tipo),
-          if (tipo == TipoSolicitud.originalidad && !f.habilitada)
+          if (!f.habilitada)
             _Bloqueo(
               texto: f.motivoNoPuede ?? 'Por ahora se solicita con el formulario de Google.',
               boton: f.formularioExterno != null ? 'Abrir formulario de Google' : null,
@@ -264,6 +290,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
 
   Widget _pago() {
     final pago = tipo == TipoSolicitud.originalidad ? f.pagos[_eleccion['etapa'] ?? 'ti'] : f.pago;
+    final boleta = tipo == TipoSolicitud.fechaExposicion || tipo == TipoSolicitud.revisionTi;
     if (pago == null) return const SizedBox.shrink();
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -279,7 +306,8 @@ class _FormularioState extends ConsumerState<_Formulario> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Antes de enviar, paga en Caja Cusco (pago ordinario): ${pago.concepto} · código ${pago.codigo} · S/ ${pago.monto}',
+              'Antes de enviar, paga en Caja Cusco (pago ordinario): ${pago.concepto} · código ${pago.codigo} · S/ ${pago.monto}'
+              '${boleta ? '. Adjunta la boleta electrónica oficial de la EESPP (no el voucher).' : ''}',
               style: TextStyle(fontSize: 12.5, height: 1.35, color: PukllaDashboardStyles.textPrimary(context)),
             ),
           ),
@@ -351,6 +379,75 @@ class _FormularioState extends ConsumerState<_Formulario> {
               ),
             ),
         ];
+      case TipoSolicitud.revisionTi:
+        return [
+          if (f.integrantes.isNotEmpty) ...[
+            _Seccion('Tesistas'),
+            _Fijo(etiqueta: 'Según tu grupo en el sistema', valor: f.integrantes.map((i) => i.nombre).join('\n')),
+          ],
+          _Seccion('Tu Trabajo de Investigación'),
+          _opcion('revision', 'Revisión que solicitas', f.opciones['revisiones']),
+          _campoTexto('titulo', 'Título del Trabajo de Investigación', lineas: 3, min: 10),
+          _campoTexto('celulares', 'Números de celular', ayuda: 'De todos los integrantes, separados por coma', teclado: TextInputType.phone, min: 9),
+          _campoTexto('domicilio', 'Domicilio actual', min: 5),
+          _Seccion('Archivos'),
+          _archivo('documento', 'Trabajo de Investigación en Word', false),
+          _archivo('originalidad', 'Reporte de originalidad (Turnitin)', false, ayuda: 'Con el reporte apto (similitud de 20 % o menos).'),
+          _archivo('comprobantes', 'Boleta electrónica de pago', true, ayuda: _ayudaComprobante),
+          _Seccion('Fotografía de cada integrante'),
+          for (final i in f.integrantes) _archivo(_campoFoto(i), i.nombre, false, ayuda: 'Foto tamaño carné, JPG o PNG.', imagen: true),
+          if (f.diasRespuesta != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 8),
+              child: Text(
+                'Tu asesor/a responde en un plazo de hasta ${f.diasRespuesta} días hábiles con el Informe de TI apto o sus observaciones.',
+                style: TextStyle(fontSize: 12, color: PukllaDashboardStyles.textSecondary(context)),
+              ),
+            ),
+        ];
+      case TipoSolicitud.fechaExposicion:
+        return [
+          if (f.tesistas.isNotEmpty) ...[
+            _Seccion('Tesistas'),
+            _Fijo(etiqueta: 'Según tu grupo en el sistema', valor: f.tesistas.join('\n')),
+          ],
+          _Seccion('Datos'),
+          _campoTexto('celulares', 'Número de celular', teclado: TextInputType.phone, min: 9),
+          _opcion('programa_estudios', 'Programa de estudios', f.opciones['programas_estudios']),
+          _opcion('modalidad', 'Modalidad de formación', f.opciones['modalidades']),
+          _opcion('grado', 'Grado académico a optar', f.opciones['grados']),
+          _opcion('idioma', 'Idioma de sustentación', f.opciones['idiomas']),
+          _campoTexto('titulo', 'Título del Trabajo de Investigación', lineas: 3, min: 10),
+          _Seccion('Anexos'),
+          _archivo('informe_ti', 'Anexo 1: Informe de TI apto (PDF)', false),
+          _archivo('diapositivas', 'Anexo 2: Diapositivas para la exposición', false),
+          _campoTexto('link_ti', 'Anexo 3: enlace del TI (Google Docs)', teclado: TextInputType.url, regex: _url, mensajeRegex: 'Escribe un enlace válido (https://...).'),
+          _campoTexto('link_tesis', 'Anexo 4: enlace de la Tesis (Google Docs)', teclado: TextInputType.url, regex: _url, mensajeRegex: 'Escribe un enlace válido (https://...).'),
+          _campoTexto('link_anexo5', 'Anexo 5: carpeta en Google Drive', teclado: TextInputType.url, regex: _url, mensajeRegex: 'Escribe un enlace válido (https://...).'),
+          _campoTexto('actividad', 'Actividad inicial de tu exposición', ayuda: 'Describe la actividad y su propósito', lineas: 4, min: 15),
+          _Seccion('Pago'),
+          _campoTexto('numero_boleta', 'Número de boleta electrónica', ayuda: 'Cada boleta se registra una sola vez en el sistema', min: 4),
+          _archivo('comprobantes', 'Boleta electrónica oficial', true, ayuda: _ayudaComprobante),
+        ];
+      case TipoSolicitud.ampliacionPti:
+        return [
+          if (f.previas != null && f.maximo != null)
+            _Fijo(etiqueta: 'Ampliaciones aprobadas', valor: '${f.previas} de ${f.maximo} permitidas para tu PTI'),
+          if (f.companeros.isNotEmpty) _Fijo(etiqueta: 'Compañeros de grupo', valor: f.companeros.join('\n')),
+          _Seccion('Solicitud de extensión de plazo'),
+          _opcion('vez', 'Es la', _veces),
+          _opcion('ciclo', 'Ciclo o condición', f.opciones['ciclos']),
+          _campoTexto('domicilio', 'Domicilio actual', min: 5),
+          _campoTexto('titulo', 'Título con el que se aprobó tu investigación', lineas: 3),
+          if (f.fechaPtiFija)
+            _Fijo(etiqueta: 'Fecha de aprobación del PTI', valor: _texto['fecha_pti']!.text, nota: 'Según el sistema')
+          else
+            _fecha('fecha_pti', 'Fecha de la RD de aprobación del PTI', anios: 4, vacio: 'Elige la fecha de aprobación del PTI.'),
+          _campoTexto('motivo', 'Razones por las que solicitas la extensión', lineas: 4, min: 15),
+          _Seccion('Archivos'),
+          _archivo('rd_pti', 'RD de aprobación del PTI y asignación de asesor (PDF)', false),
+          _archivo('comprobante', 'Comprobante de pago (Cód. 11 · S/ 50.00)', false, ayuda: _ayudaComprobante),
+        ];
     }
   }
 
@@ -420,7 +517,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
     );
   }
 
-  Widget _fecha(String campo, String etiqueta) {
+  Widget _fecha(String campo, String etiqueta, {int anios = 2, String vacio = 'Elige la fecha de pago.'}) {
     final ctrl = _texto[campo]!;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -433,7 +530,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
           final elegido = await showDatePicker(
             context: context,
             initialDate: DateTime.tryParse(ctrl.text) ?? hoy,
-            firstDate: DateTime(hoy.year - 2),
+            firstDate: DateTime(hoy.year - anios),
             lastDate: hoy, // no puede ser posterior a hoy (regla de la web)
           );
           if (elegido != null) {
@@ -443,13 +540,13 @@ class _FormularioState extends ConsumerState<_Formulario> {
             });
           }
         },
-        validator: (v) => (v ?? '').isEmpty ? 'Elige la fecha de pago.' : null,
+        validator: (v) => (v ?? '').isEmpty ? vacio : null,
       ),
     );
   }
 
-  Widget _archivo(String campo, String etiqueta, bool multiple, {String? ayuda}) {
-    final regla = f.archivos[campo];
+  Widget _archivo(String campo, String etiqueta, bool multiple, {String? ayuda, bool imagen = false}) {
+    final regla = _regla(campo);
     final elegidos = _archivos[campo] ?? const <ArchivoElegido>[];
     final error = _errores[campo];
     final secundario = PukllaDashboardStyles.textSecondary(context);
@@ -474,7 +571,7 @@ class _FormularioState extends ConsumerState<_Formulario> {
           const SizedBox(height: 8),
           ...elegidos.map((a) => Row(
                 children: [
-                  const Icon(Icons.insert_drive_file_outlined, size: 18, color: AppColors.goldHover),
+                  Icon(imagen ? Icons.image_outlined : Icons.insert_drive_file_outlined, size: 18, color: AppColors.goldHover),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text('${a.nombre} · ${a.mb.toStringAsFixed(1)} MB',
@@ -642,6 +739,26 @@ class _EstadoUltima extends StatelessWidget {
           const Color(0xFF0891B2),
           Icons.inbox_rounded,
           'Tu solicitud del ${fmt(ultima.fecha)} está en revisión.${ultima.fechaLimite != null ? ' Respuesta a más tardar el ${fmt(ultima.fechaLimite)}.' : ''}',
+        ),
+      _ when tipo == TipoSolicitud.revisionTi && ultima.resultado == 'observado' => (
+          const Color(0xFFD97706),
+          Icons.assignment_late_outlined,
+          'Tu asesor/a envió observaciones: corrígelas y solicita la segunda revisión.',
+        ),
+      _ when tipo == TipoSolicitud.revisionTi && ultima.resultado == 'apto' => (
+          const Color(0xFF16A34A),
+          Icons.check_circle_rounded,
+          'Tu Trabajo de Investigación está apto: ya puedes solicitar la fecha de exposición.',
+        ),
+      _ when tipo == TipoSolicitud.fechaExposicion && ultima.fechaExposicion != null => (
+          const Color(0xFF16A34A),
+          Icons.event_available_rounded,
+          'Fecha de exposición asignada: ${fmt(ultima.fechaExposicion)}${ultima.horaExposicion != null ? ' a las ${ultima.horaExposicion}' : ''}.',
+        ),
+      _ when tipo == TipoSolicitud.ampliacionPti => (
+          const Color(0xFF16A34A),
+          Icons.check_circle_rounded,
+          'Tu ampliación de plazo fue otorgada: revisa la R.D. de prórroga en tu proceso de titulación.',
         ),
       _ => (
           const Color(0xFF16A34A),

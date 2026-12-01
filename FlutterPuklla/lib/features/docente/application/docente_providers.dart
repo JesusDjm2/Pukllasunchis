@@ -31,6 +31,10 @@ final docenteTutorDashboardProvider = FutureProvider<DocenteTutorDashboard>((ref
   return ref.watch(docenteRepositoryProvider).fetchTutorDashboard();
 });
 
+final tutorCicloProvider = FutureProvider.family<TutorCicloDetalle, int>((ref, cicloId) {
+  return ref.watch(docenteRepositoryProvider).fetchTutorCiclo(cicloId);
+});
+
 final docenteCalificacionesProvider = FutureProvider.family<DocenteCalificarData, int>((ref, cursoId) {
   return ref.watch(docenteRepositoryProvider).fetchCalificaciones(cursoId);
 });

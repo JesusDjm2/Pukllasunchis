@@ -14,10 +14,13 @@ import '../features/docente/presentation/docente_alumnos_screen.dart';
 import '../features/docente/presentation/docente_calificar_screen.dart';
 import '../features/docente/presentation/docente_home_screen.dart';
 import '../features/docente/presentation/docente_incidencias_screen.dart';
+import '../features/docente/presentation/tutor_ciclo_screen.dart';
+import '../features/docente/presentation/tutor_panel_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/notificaciones/presentation/notificaciones_screen.dart';
 import '../features/perfil/presentation/ficha_tecnica_screen.dart';
 import '../features/perfil/presentation/matricula_form_screen.dart';
+import '../features/ppd/presentation/calificaciones_ppd_screen.dart';
 import '../features/recursos/presentation/formatos_biblioteca_screen.dart';
 import '../features/taqe/presentation/taqe_screen.dart';
 import '../features/titulacion/data/solicitud_formulario.dart';
@@ -112,7 +115,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/calificaciones',
-        builder: (context, state) => const CalificacionesScreen(),
+        // PPD tiene otras calificaciones (por ciclo y competencia, tabla calificacionesppds), como en la web.
+        builder: (context, state) => (authState.user?.esPpd ?? false) && authState.user?.esEgresado != true
+            ? const CalificacionesPpdScreen()
+            : const CalificacionesScreen(),
       ),
       GoRoute(
         path: '/comunicados',
@@ -129,6 +135,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/docente',
         builder: (context, state) => const DocenteHomeScreen(),
+      ),
+      GoRoute(
+        path: '/docente/tutoria',
+        builder: (context, state) => const TutorPanelScreen(),
+      ),
+      GoRoute(
+        path: '/docente/tutoria/ciclo/:id',
+        builder: (context, state) => TutorCicloScreen(cicloId: int.tryParse(state.pathParameters['id'] ?? '') ?? 0),
       ),
       GoRoute(
         path: '/docente/incidencias',

@@ -72,6 +72,49 @@ class DocenteRepository {
     }
   }
 
+  Future<TutorCicloDetalle> fetchTutorCiclo(int cicloId) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>('/docente/tutor/ciclos/$cicloId');
+      return TutorCicloDetalle.fromJson(response.data!['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  /// Marca una tutoría como atendida o la reabre (alterna, como en la web), con notas opcionales.
+  Future<DocenteTutoriaItem> marcarTutoria(int id, {String? notas}) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>('/docente/tutor/tutorias/$id/estado',
+          data: {if (notas != null && notas.trim().isNotEmpty) 'notas_atencion': notas.trim()});
+      return DocenteTutoriaItem.fromJson(response.data!['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  /// Marca una sugerencia como revisada o la reabre.
+  Future<DocenteSugerenciaItem> marcarSugerencia(int id, {String? notas}) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>('/docente/tutor/sugerencias/$id/estado',
+          data: {if (notas != null && notas.trim().isNotEmpty) 'notas_atencion': notas.trim()});
+      return DocenteSugerenciaItem.fromJson(response.data!['data'] as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
+  /// Correo del tutor a uno, varios o todos los alumnos del ciclo. Devuelve el mensaje de la web.
+  Future<String> enviarMensajeCiclo(int cicloId,
+      {required String asunto, required String mensaje, required List<String> destinatarios}) async {
+    try {
+      final response = await _dio.post<Map<String, dynamic>>('/docente/tutor/ciclos/$cicloId/mensaje',
+          data: {'asunto': asunto, 'mensaje': mensaje, 'destinatarios': destinatarios});
+      return response.data?['message'] as String? ?? 'Mensaje enviado.';
+    } on DioException catch (e) {
+      throwApiException(e);
+    }
+  }
+
   Future<DocenteCalificarData> fetchCalificaciones(int cursoId) async {
     try {
       final response = await _dio.get<Map<String, dynamic>>('/docente/cursos/$cursoId/calificaciones');

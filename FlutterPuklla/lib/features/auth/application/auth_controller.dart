@@ -35,6 +35,17 @@ class AuthController extends StateNotifier<AuthState> {
     state = AuthState.authenticated(user);
   }
 
+  /// Vuelve a pedir `/me` sin cerrar la sesión: el tipo de estudiante (pasa al Ciclo IX, egresa,
+  /// Secretaría lo habilita) puede cambiar mientras la app sigue abierta. Si falla, se queda lo que había.
+  Future<void> refrescarUsuario() async {
+    if (state.status != AuthStatus.authenticated) return;
+    try {
+      state = AuthState.authenticated(await _repository.me());
+    } on ApiException {
+      // Sin red o error puntual: no se cierra la sesión por esto.
+    }
+  }
+
   Future<void> logout() async {
     await _repository.logout();
     state = const AuthState.unauthenticated();
