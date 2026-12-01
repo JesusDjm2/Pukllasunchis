@@ -2,4 +2,5 @@
 !public/
 !plantillas_minedu/
 !plantillas_minedu/*.xlsx
+!plantillas_minedu/*.json
 !.gitignore
