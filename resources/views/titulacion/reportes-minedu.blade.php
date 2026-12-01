@@ -149,6 +149,8 @@
     $r1 = $resumen($filas1);
     $r2 = $resumen($filas2);
     $r3 = $resumen($filas3);
+    $r2Fid = collect($filas2)->where('modalidad', 'FID')->count();
+    $r2Ppd = collect($filas2)->where('modalidad', 'PPD')->count();
 
     $abreviarPrograma = function (?string $p): string {
         return match ($p) {
@@ -257,7 +259,7 @@
             </div>
             <div>
                 <div class="rm-card__metrics">
-                    <div class="rm-card__count">{{ $r2['total'] }}<span>registros</span></div>
+                    <div class="rm-card__count">{{ $r2['total'] }}<span>({{ $r2Fid }} FID · {{ $r2Ppd }} PPD)</span></div>
                     <div class="rm-card__ready {{ $r2['conFaltantes'] > 0 ? 'text-warning' : 'text-success' }}">
                         {{ $r2['listos'] }} listos · {{ $r2['conFaltantes'] }} por completar
                     </div>
@@ -265,11 +267,16 @@
                 <div class="rm-progress"><span style="width: {{ $r2['pct'] }}%"></span></div>
                 <div class="rm-card__foot" onclick="event.stopPropagation()">
                     <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $anioParam]) }}" class="rm-card__link">
-                        {{ $tab === '2' ? 'Viendo tabla ↓' : 'Ver detalle →' }}
+                        {{ $tab === '2' ? 'Viendo ↓' : 'Ver →' }}
                     </a>
-                    <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam]) }}" class="rm-btn-dl">
-                        <i class="fas fa-file-excel"></i> Exportar .xlsx
-                    </a>
+                    <div class="d-flex gap-1" style="gap:.35rem;">
+                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam, 'modalidad' => 'FID']) }}" class="rm-btn-dl" title="Descargar solo registros FID">
+                            <i class="fas fa-file-excel"></i> FID ({{ $r2Fid }})
+                        </a>
+                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 2, 'anio' => $anioParam, 'modalidad' => 'PPD']) }}" class="rm-btn-dl" style="background: var(--r-azul);" title="Descargar solo registros PPD">
+                            <i class="fas fa-file-excel"></i> PPD ({{ $r2Ppd }})
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -417,6 +424,11 @@
                     <div class="rm-toolbar__sub">Mostrando <span id="rm-visibles">{{ count($filas2) }}</span> de {{ count($filas2) }} registros</div>
                 </div>
                 <div class="rm-controls">
+                    <div class="rm-pills" data-mod-group>
+                        <button type="button" class="rm-pill is-on" data-mod="todas">FID + PPD</button>
+                        <button type="button" class="rm-pill" data-mod="FID">FID ({{ $r2Fid }})</button>
+                        <button type="button" class="rm-pill" data-mod="PPD">PPD ({{ $r2Ppd }})</button>
+                    </div>
                     <div class="rm-pills" data-filter-group>
                         <button type="button" class="rm-pill is-on" data-filter="todos">Todos ({{ $r2['total'] }})</button>
                         <button type="button" class="rm-pill" data-filter="alerta">Por completar ({{ $r2['conFaltantes'] }})</button>
@@ -449,12 +461,13 @@
                                 $egresoTxt = $f['celdas']['H'] === 'OTRO' ? $f['celdas']['I'] : ($f['celdas']['H'] ?: '');
                                 $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['D'].' '.$f['celdas']['A'].' '.$egresoTxt.' '.($f['celdas']['O'] ?? ''), 'UTF-8');
                             @endphp
-                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-search="{{ $searchBlob }}">
+                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
                                     <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="rm-person__name">{{ $f['nombre_completo'] }}</a>
                                     <div class="rm-person__meta">
                                         <span class="rm-dni">{{ $f['celdas']['D'] ?: 'Sin DNI' }}</span>
+                                        <span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['modalidad'] }}</span>
                                         <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
                                     </div>
                                 </td>
@@ -660,16 +673,19 @@ document.addEventListener('DOMContentLoaded', function () {
     const rows = Array.from(table.querySelectorAll('tbody tr[data-status]'));
     const searchInput = document.getElementById('rm-search-input');
     const pills = Array.from(document.querySelectorAll('[data-filter-group] .rm-pill'));
+    const modPills = Array.from(document.querySelectorAll('[data-mod-group] .rm-pill'));
     const counter = document.getElementById('rm-visibles');
     let activeFilter = 'todos';
+    let activeMod = 'todas';
 
     function applyFilter() {
         const q = (searchInput?.value || '').trim().toLowerCase();
         let visible = 0;
         rows.forEach(tr => {
             const matchStatus = activeFilter === 'todos' || tr.dataset.status === activeFilter;
+            const matchMod = activeMod === 'todas' || !tr.dataset.mod || tr.dataset.mod === activeMod;
             const matchText = !q || (tr.dataset.search || '').includes(q);
-            const show = matchStatus && matchText;
+            const show = matchStatus && matchMod && matchText;
             tr.style.display = show ? '' : 'none';
             if (show) visible++;
         });
@@ -681,6 +697,15 @@ document.addEventListener('DOMContentLoaded', function () {
             pills.forEach(b => b.classList.remove('is-on'));
             btn.classList.add('is-on');
             activeFilter = btn.dataset.filter;
+            applyFilter();
+        });
+    });
+
+    modPills.forEach(btn => {
+        btn.addEventListener('click', () => {
+            modPills.forEach(b => b.classList.remove('is-on'));
+            btn.classList.add('is-on');
+            activeMod = btn.dataset.mod;
             applyFilter();
         });
     });

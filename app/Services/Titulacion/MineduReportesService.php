@@ -188,8 +188,10 @@ class MineduReportesService
     /**
      * Construye filas y alertas de validación para la Plantilla 2:
      * Obtención del grado de bachiller, título de licenciado o título de profesor.
+     *
+     * @param  string|null  $modalidad  'FID' | 'PPD' | null (ambos)
      */
-    public function datosPlantilla2(?int $anio = null): array
+    public function datosPlantilla2(?int $anio = null, ?string $modalidad = null): array
     {
         $seguimientos = SeguimientoTitulacion::with([
             'user.programa',
@@ -213,6 +215,13 @@ class MineduReportesService
 
         if ($anio) {
             $seguimientos = $seguimientos->filter(fn (SeguimientoTitulacion $s) => $this->perteneceAlAnio($s, $anio))->values();
+        }
+
+        if ($modalidad) {
+            $modUpper = mb_strtoupper($modalidad, 'UTF-8');
+            $seguimientos = $seguimientos->filter(function (SeguimientoTitulacion $s) use ($modUpper) {
+                return $this->obtenerModalidad($s->user) === $modUpper;
+            })->values();
         }
 
         $filas = [];
@@ -269,9 +278,7 @@ class MineduReportesService
             $tipoTrabajo = $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo;
             $tipoTrabajoInferido = false;
             if (blank($tipoTrabajo)) {
-                $tipoTrabajo = ($gradoObtenido === 'BACHILLER EN EDUCACIÓN' && ! $tesis?->fecha_sustentacion)
-                    ? 'TRABAJO DE INVESTIGACIÓN'
-                    : 'TESIS CUALITATIVA';
+                $tipoTrabajo = 'TESIS CUALITATIVA';
                 $tipoTrabajoInferido = true;
             }
 
@@ -290,6 +297,7 @@ class MineduReportesService
                 'seguimiento_id' => $seg->id,
                 'user_id' => $user->id,
                 'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                'modalidad' => $this->obtenerModalidad($user),
                 'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
                 'tipo_trabajo_inferido' => $tipoTrabajoInferido,
                 'alertas' => $alertas,
@@ -398,7 +406,7 @@ class MineduReportesService
     /**
      * Genera el Spreadsheet usando la plantilla oficial de MINEDU y limpia filas previas.
      */
-    public function generarExcel(int $numeroPlantilla, ?int $anio = null): Spreadsheet
+    public function generarExcel(int $numeroPlantilla, ?int $anio = null, ?string $modalidad = null): Spreadsheet
     {
         $ruta = $this->rutaPlantilla($numeroPlantilla);
         $spreadsheet = IOFactory::load($ruta);
@@ -428,7 +436,7 @@ class MineduReportesService
 
         $filas = match ($numeroPlantilla) {
             1 => $this->datosPlantilla1($anio),
-            2 => $this->datosPlantilla2($anio),
+            2 => $this->datosPlantilla2($anio, $modalidad),
             3 => $this->datosPlantilla3($anio),
         };
 
@@ -476,6 +484,17 @@ class MineduReportesService
         }
 
         return $s->updated_at?->year === $anio;
+    }
+
+    private function obtenerModalidad(User $user): string
+    {
+        $prog = $user->programa;
+        if (! $prog) {
+            return 'FID';
+        }
+        $mod = $prog->modalidad instanceof \BackedEnum ? $prog->modalidad->value : (string) $prog->modalidad;
+
+        return mb_strtoupper(trim($mod), 'UTF-8') === 'PPD' ? 'PPD' : 'FID';
     }
 
     /** @return array{0: string, 1: ?string} */

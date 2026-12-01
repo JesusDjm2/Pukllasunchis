@@ -56,16 +56,19 @@ class ReportesMineduController extends Controller
 
         $anioParam = $request->input('anio', '2026');
         $anio = $anioParam === 'todos' ? null : (int) $anioParam;
+        $modalidad = strtoupper((string) $request->input('modalidad', ''));
+        $modalidad = in_array($modalidad, ['FID', 'PPD'], true) ? $modalidad : null;
 
-        $spreadsheet = $this->service->generarExcel($plantilla, $anio);
+        $spreadsheet = $this->service->generarExcel($plantilla, $anio, $modalidad);
 
         $nombres = [
             1 => '1_Reporte_de_proyectos_de_investigacion',
             2 => '2_Reporte_de_grado_y_titulo',
             3 => '3_Reporte_de_publicaciones',
         ];
+        $sufijoMod = ($plantilla === 2 && $modalidad) ? "_{$modalidad}" : '';
         $sufijo = $anio ? "_{$anio}" : '_todos';
-        $filename = $nombres[$plantilla].$sufijo.'.xlsx';
+        $filename = $nombres[$plantilla].$sufijoMod.$sufijo.'.xlsx';
 
         return response()->streamDownload(function () use ($spreadsheet) {
             $writer = IOFactory::createWriter($spreadsheet, 'Xlsx');
