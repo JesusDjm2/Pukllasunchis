@@ -38,15 +38,26 @@
 
         @include('taqe._filtros', ['ruta' => 'taqe.investigador.index', 'total' => $grupos->count()])
 
+        @if ($grupos->isNotEmpty())
+            @include('taqe._barra-compacta', ['total' => $grupos->count()])
+        @endif
+
         @forelse ($grupos as $grupo)
             @include('taqe._grupo-gestion', [
                 'grupo' => $grupo,
                 'rutaVer' => 'taqe.investigador.trabajos.ver',
                 'rutaZip' => 'taqe.investigador.descargar',
+                'compacto' => true,
             ])
         @empty
             <div class="al-card"><div class="al-vacio"><i class="fas fa-flask"></i>No hay grupos de Investigaciones con estos filtros.</div></div>
         @endforelse
+
+        @if ($grupos->isNotEmpty())
+            <div class="al-card d-none" data-tq-sin-resultados>
+                <div class="al-vacio"><i class="fas fa-search"></i>No hay grupos que coincidan con tu búsqueda.</div>
+            </div>
+        @endif
     </div>
 
     @include('taqe._visor')

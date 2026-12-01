@@ -28,7 +28,7 @@ class TaqeInvestigadorController extends Controller
      */
     public function index(Request $request)
     {
-        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor']);
+        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor']);
 
         if ($request->filled('periodo_actual_id')) {
             $query->where('periodo_actual_id', $request->input('periodo_actual_id'));

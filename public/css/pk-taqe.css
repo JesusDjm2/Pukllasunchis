@@ -233,3 +233,97 @@
     .tq-franja-texto span { font-size: .8rem; color: var(--al-suave); }
     .tq-franja-acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
     .tq-modal .tq-proyecto-descripcion { font-size: .92rem; line-height: 1.65; }
+
+    /* Programa debajo del nombre del integrante (grupos interprogramas) */
+    .al-ui .taqe-team-program {
+        display: flex; align-items: center; gap: .32rem;
+        font-size: .72rem; color: var(--al-suave); margin-top: .16rem; line-height: 1.25;
+    }
+    .al-ui .taqe-team-program i { color: var(--al-oro); font-size: .66rem; flex: none; }
+    .al-ui .taqe-team-program span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Barra de herramientas y tarjetas compactas (Super Admin / Investigador) */
+    .tq-barra-compacta {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .75rem;
+        padding: .65rem .9rem; margin-bottom: .75rem;
+        background: var(--al-fondo); border: 1px solid var(--al-borde); border-radius: 12px;
+    }
+    .tq-barra-buscar {
+        flex: 1 1 240px; min-width: 200px; display: flex; align-items: center; gap: .45rem;
+        padding: .35rem .65rem; border: 1px solid var(--al-borde); border-radius: 8px; background: var(--al-fondo-2);
+    }
+    .tq-barra-buscar:focus-within { border-color: var(--al-oro); box-shadow: 0 0 0 3px rgba(205, 146, 68, .16); }
+    .tq-barra-buscar i { color: var(--al-suave); font-size: .8rem; }
+    .tq-barra-input {
+        flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+        font-size: .82rem; color: var(--al-texto);
+    }
+    .tq-barra-filtros { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .tq-pill {
+        border: 1px solid var(--al-borde); background: var(--al-fondo-2); color: var(--al-suave);
+        font-size: .73rem; font-weight: 700; padding: .28rem .65rem; border-radius: 999px; cursor: pointer;
+        transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .tq-pill:hover { border-color: var(--al-oro); color: var(--al-texto); }
+    .tq-pill.is-activo { background: var(--al-petroleo); border-color: var(--al-petroleo); color: #fff; }
+    .tq-barra-acciones { display: flex; align-items: center; gap: .4rem; margin-left: auto; }
+
+    .al-card.tq-grupo.tq-grupo-compacto { margin-bottom: .5rem; border-left-width: 4px; }
+    .al-card.tq-grupo.tq-grupo-compacto[hidden] { display: none !important; }
+    .tq-grupo-resumen {
+        list-style: none; display: flex; align-items: center; gap: .75rem;
+        padding: .62rem .95rem; cursor: pointer; user-select: none;
+        transition: background-color .15s ease;
+    }
+    .tq-grupo-resumen::-webkit-details-marker { display: none; }
+    .tq-grupo-resumen:hover { background: color-mix(in srgb, var(--tq-tono) 6%, var(--al-fondo)); }
+    .tq-grupo-compacto[open] > .tq-grupo-resumen {
+        background: linear-gradient(90deg, color-mix(in srgb, var(--tq-tono) 12%, transparent), transparent 75%);
+        border-bottom: 1px solid var(--al-borde);
+    }
+    .tq-resumen-icono {
+        width: 30px; height: 30px; border-radius: 8px; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--tq-tono); color: #fff; font-size: .78rem;
+    }
+    .tq-resumen-main { flex: 1 1 260px; min-width: 0; }
+    .tq-resumen-titulo {
+        font-size: .88rem; font-weight: 800; color: var(--al-texto);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tq-resumen-meta {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .65rem;
+        font-size: .71rem; color: var(--al-suave); margin-top: .12rem;
+    }
+    .tq-resumen-meta .tq-meta-curso { font-weight: 700; color: var(--al-texto); opacity: .82; }
+    .tq-resumen-meta i { color: var(--al-oro); font-size: .66rem; }
+    .tq-resumen-kpis { display: flex; align-items: center; gap: .35rem; flex: none; }
+    .tq-kpi {
+        display: inline-flex; align-items: center; gap: .28rem;
+        padding: .18rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700;
+        background: var(--al-fondo-2); color: var(--al-suave); border: 1px solid var(--al-borde); white-space: nowrap;
+    }
+    .tq-kpi.is-ok { background: var(--al-ok-f); color: var(--al-ok); border-color: rgba(14, 148, 103, .28); }
+    .tq-kpi.is-warn { background: var(--al-warn-f); color: var(--al-warn); border-color: rgba(205, 146, 68, .35); }
+    .tq-kpi small { font-weight: 800; opacity: .85; }
+    .tq-resumen-estado { flex: none; }
+    .tq-resumen-flecha {
+        flex: none; width: 24px; height: 24px; border-radius: 6px;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--al-suave); font-size: .72rem; transition: transform .18s ease;
+    }
+    .tq-grupo-compacto[open] > .tq-grupo-resumen .tq-resumen-flecha { transform: rotate(180deg); color: var(--tq-tono); }
+    .tq-detalle-subcab {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem;
+        padding: .65rem 1.15rem; background: var(--al-fondo-2); border-bottom: 1px solid var(--al-borde);
+    }
+    .tq-detalle-titulo { font-size: .86rem; font-weight: 800; color: var(--al-texto); flex: 1 1 100%; }
+    .tq-detalle-subcab .tq-proyecto { margin-top: 0; }
+    .tq-grupo-compacto .tq-pasos { padding: .6rem 1.15rem; }
+    .tq-grupo-compacto .tq-equipo { padding: .85rem 1.15rem .35rem; }
+    .tq-grupo-compacto .tq-archivos { padding: .75rem 1.15rem 1rem; }
+
+    @media (max-width: 991.98px) {
+        .tq-grupo-resumen { flex-wrap: wrap; gap: .45rem .6rem; }
+        .tq-resumen-kpis { order: 4; flex-basis: 100%; padding-left: 2.35rem; }
+    }

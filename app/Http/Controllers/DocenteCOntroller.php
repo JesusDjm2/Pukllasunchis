@@ -784,7 +784,7 @@ class DocenteCOntroller extends Controller
         abort_unless($curso->docentes->contains('id', $docente->id), 403);
 
         $grupos = $curso->taqeGrupos()
-            ->with(['alumnos', 'evidencias.subidoPor', 'finales.subidoPor', 'proyecto', 'periodoActual', 'programa', 'ciclo', 'curso'])
+            ->with(['alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor', 'proyecto', 'periodoActual', 'programa', 'ciclo', 'curso'])
             ->orderByDesc('id')->get();
 
         return view('docentes.taqe', compact('docente', 'curso', 'grupos'));

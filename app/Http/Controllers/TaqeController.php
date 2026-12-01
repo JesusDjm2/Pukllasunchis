@@ -70,7 +70,7 @@ class TaqeController extends Controller
             ? $alumno->taqeGrupos()
                 ->wherePivot('estado', 'aceptado')
                 ->where('periodo_actual_id', $periodoActual->id)
-                ->with(['curso', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+                ->with(['curso', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
                 ->get()
             : collect();
 
@@ -87,7 +87,7 @@ class TaqeController extends Controller
         $gruposAnteriores = $alumno->taqeGrupos()
             ->wherePivot('estado', 'aceptado')
             ->when($periodoActual, fn ($q) => $q->where('periodo_actual_id', '!=', $periodoActual->id))
-            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
             ->orderByDesc('periodo_actual_id')
             ->get();
 

@@ -35,6 +35,12 @@
                 <span class="taqe-team-tag rechazado"><i class="fas fa-ban"></i>Rechazó</span>
             @endif
         </div>
+        @if ($integrante->programa)
+            <div class="taqe-team-program" title="{{ $integrante->programa->nombre }}">
+                <i class="fas fa-graduation-cap"></i>
+                <span>{{ $integrante->programa->nombre }}</span>
+            </div>
+        @endif
     </div>
     @if (($mostrarAcciones ?? false) && $integrante->id !== optional($alumnoActual ?? null)->id && $estado !== 'rechazado')
         <div class="taqe-team-actions">

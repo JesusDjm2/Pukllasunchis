@@ -34,6 +34,10 @@
 
         @include('taqe._filtros', ['ruta' => 'admin.taqe.index', 'total' => $grupos->count()])
 
+        @if ($grupos->isNotEmpty())
+            @include('taqe._barra-compacta', ['total' => $grupos->count()])
+        @endif
+
         @forelse ($grupos as $grupo)
             @include('taqe._grupo-gestion', [
                 'grupo' => $grupo,
@@ -41,10 +45,17 @@
                 'rutaEliminar' => 'admin.taqe.trabajos.destroy',
                 'rutaZip' => 'admin.taqe.descargar',
                 'superAdmin' => true,
+                'compacto' => true,
             ])
         @empty
             <div class="al-card"><div class="al-vacio"><i class="fas fa-flask"></i>No hay grupos de Investigaciones con estos filtros.</div></div>
         @endforelse
+
+        @if ($grupos->isNotEmpty())
+            <div class="al-card d-none" data-tq-sin-resultados>
+                <div class="al-vacio"><i class="fas fa-search"></i>No hay grupos que coincidan con tu búsqueda.</div>
+            </div>
+        @endif
     </div>
 
     @include('taqe._visor')

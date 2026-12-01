@@ -23,7 +23,7 @@ class TaqeProyectoDocenteController extends Controller
 
         $proyecto->load(['ciclos.programa', 'docentes']);
         $grupos = $proyecto->taqeGrupos()
-            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
             ->orderByDesc('id')->get();
 
         return view('taqe.proyecto-docente', compact('proyecto', 'grupos', 'rol'));
