@@ -1,0 +1,603 @@
+<?php
+
+namespace App\Services\Titulacion;
+
+use App\Models\Titulacion\Pti;
+use App\Models\Titulacion\Publicacion;
+use App\Models\Titulacion\SeguimientoTitulacion;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+
+class MineduReportesService
+{
+    public const TIPOS_TRABAJO = [
+        'TRABAJO DE INVESTIGACIÓN',
+        'PROYECTO DE INNOVACIÓN',
+        'TESIS CUALITATIVA',
+        'TESIS CUANTITATIVA',
+        'TESIS MIXTA',
+        'TRABAJO DE SUFICIENCIA PROFESIONAL DE DOS AÑOS',
+        'TRABAJO DE SUFICIENCIA PROFESIONAL PARA QUINTO SUPERIOR',
+        'PROYECTO EQUIVALENTE',
+    ];
+
+    private const PERIODOS_MAESTRO = [
+        '2024 I', '2024 II', '2025 I', '2025 II',
+        '2026 I', '2026 II', '2027 I', '2027 II', '2028 I', '2028 II',
+    ];
+
+    private const CICLOS_PROYECTOS = ['VII', 'VIII', 'IX', 'X'];
+
+    public function rutaPlantilla(int $numero): string
+    {
+        return match ($numero) {
+            1 => storage_path('app/plantillas_minedu/1_proyectos_investigacion.xlsx'),
+            2 => storage_path('app/plantillas_minedu/2_grado_y_titulo.xlsx'),
+            3 => storage_path('app/plantillas_minedu/3_publicaciones.xlsx'),
+            default => throw new \InvalidArgumentException("Plantilla {$numero} no existe."),
+        };
+    }
+
+    /**
+     * Construye filas y alertas de validación para la Plantilla 1:
+     * Proyectos de investigación de estudiantes (ciclos VII, VIII, IX y X).
+     */
+    public function datosPlantilla1(?int $anio = null): array
+    {
+        $seguimientos = SeguimientoTitulacion::with([
+            'user.programa',
+            'user.ciclo',
+            'estadoTitulacion',
+            'pti.asesor',
+            'pti.asesorExterno',
+            'tesis.asesor',
+            'tesis.asesorExterno',
+        ])
+            ->withCount('companerosDeGrupo')
+            ->whereHas('user', function ($q) {
+                $q->where('perfil', 'Estudiante')
+                    ->whereHas('ciclo', fn ($cq) => $cq->whereIn('nombre', self::CICLOS_PROYECTOS));
+            })
+            ->orderByDesc('id')
+            ->get();
+
+        if ($anio) {
+            $seguimientos = $seguimientos->filter(function (SeguimientoTitulacion $s) use ($anio) {
+                if ($s->pti?->fecha_pti?->year === $anio) {
+                    return true;
+                }
+                if ($s->fecha_inicio?->year === $anio) {
+                    return true;
+                }
+                // Si está cursando VII-X actualmente sin fecha_pti de otro año o con actividad en el año
+                return $s->updated_at?->year === $anio || $s->pti === null || $s->pti?->estado === 'aprobado';
+            })->values();
+        }
+
+        $filas = [];
+        foreach ($seguimientos as $seg) {
+            $user = $seg->user;
+            if (! $user) {
+                continue;
+            }
+
+            $pti = $seg->pti;
+            $tesis = $seg->tesis;
+            [$programa] = $this->mapearPrograma($user);
+            [$tipoDoc, $numDoc] = $this->mapearDocumento($user->dni);
+            [$paterno, $materno] = $this->separarApellidos($user->apellidos);
+            $ciclo = $this->normalizarCiclo($user->ciclo?->nombre);
+
+            $esLicenciatura = $pti?->etapa === 'licenciatura' || ($tesis && ! blank($tesis->titulo));
+            $motivo = $esLicenciatura
+                ? 'OBTENCIÓN DEL TÍTULO DE LICENCIADO EN EDUCACIÓN'
+                : 'OBTENCIÓN DEL GRADO DE BACHILLER';
+
+            $tipoTrabajo = $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo;
+            $tipoTrabajoInferido = false;
+            if (blank($tipoTrabajo)) {
+                $tipoTrabajo = $esLicenciatura ? 'TESIS CUALITATIVA' : 'TRABAJO DE INVESTIGACIÓN';
+                $tipoTrabajoInferido = true;
+            }
+
+            $titulo = trim((string) ($tesis?->titulo ?: $pti?->titulo ?: ''));
+            $grupal = ($seg->companeros_de_grupo_count > 0 || ! blank($seg->grupo_id)) ? 'GRUPAL' : 'INDIVIDUAL';
+            $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
+            $tieneAsesor = $asesorNombre !== '' ? 'SI' : 'NO';
+
+            $rdPti = trim((string) ($pti?->rd_pti ?: ''));
+            $tieneRd = $rdPti !== '';
+
+            if ($tieneRd) {
+                $estadoElaboracion = 'APROBADO MEDIANTE RESOLUCIÓN DIRECTORAL INSTITUCIONAL';
+            } elseif ($pti?->estado === 'pendiente') {
+                $estadoElaboracion = 'EN REVISIÓN O AJUSTE';
+            } else {
+                $estadoElaboracion = 'EN ELABORACIÓN';
+            }
+
+            $fechaRd = $pti?->fecha_pti?->format('d/m/Y');
+            $fechaInicio = $pti?->fecha_pti?->format('d/m/Y');
+            $fechaFin = ($pti?->vencimiento_ampliado ?? $pti?->fecha_vencimiento)?->format('d/m/Y');
+
+            $estadoEjecucion = null;
+            if ($tieneRd) {
+                if ($tesis?->fecha_sustentacion || $tesis?->fecha_exposicion) {
+                    $estadoEjecucion = 'EXPEDITO PARA SUSTENTACIÓN O PRESENTACIÓN';
+                } elseif ($tesis?->link_ti_estado === 'enviado' || ! blank($pti?->link_iti)) {
+                    $estadoEjecucion = 'EN REVISIÓN O AJUSTE';
+                } else {
+                    $estadoEjecucion = 'EN EJECUCIÓN';
+                }
+            }
+
+            $alertas = [];
+            if ($numDoc === '') {
+                $alertas[] = 'Falta DNI';
+            }
+            if ($titulo === '') {
+                $alertas[] = 'Falta título del proyecto';
+            }
+            if ($tipoTrabajoInferido) {
+                $alertas[] = 'Tipo de trabajo inferido (verificar)';
+            }
+
+            $filas[] = [
+                'seguimiento_id' => $seg->id,
+                'user_id' => $user->id,
+                'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                'alertas' => $alertas,
+                'celdas' => [
+                    'A' => $programa === 'OTRA' ? 'EDUCACIÓN PRIMARIA' : $programa,
+                    'B' => $tipoDoc,
+                    'C' => $numDoc,
+                    'D' => $paterno,
+                    'E' => $materno,
+                    'F' => mb_strtoupper(trim((string) $user->name), 'UTF-8'),
+                    'G' => $ciclo,
+                    'H' => $motivo,
+                    'I' => $tipoTrabajo,
+                    'J' => $titulo,
+                    'K' => $grupal,
+                    'L' => $tieneAsesor,
+                    'M' => $tieneAsesor === 'SI' ? mb_strtoupper($asesorNombre, 'UTF-8') : null,
+                    'N' => $estadoElaboracion,
+                    'O' => $tieneRd ? $rdPti : null,
+                    'P' => $tieneRd ? $fechaRd : null,
+                    'Q' => $tieneRd ? $fechaInicio : null,
+                    'R' => $tieneRd ? $fechaFin : null,
+                    'S' => $estadoEjecucion,
+                ],
+            ];
+        }
+
+        return $filas;
+    }
+
+    /**
+     * Construye filas y alertas de validación para la Plantilla 2:
+     * Obtención del grado de bachiller, título de licenciado o título de profesor.
+     */
+    public function datosPlantilla2(?int $anio = null): array
+    {
+        $seguimientos = SeguimientoTitulacion::with([
+            'user.programa',
+            'estadoTitulacion',
+            'pti.asesor',
+            'pti.asesorExterno',
+            'tesis.asesor',
+            'tesis.asesorExterno',
+            'actas',
+        ])
+            ->where(function ($q) {
+                $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado'))
+                    ->orWhereIn('estado_titulacion_id', [4, 5, 6, 7])
+                    ->orWhereHas('tesis', fn ($tq) => $tq->whereNotNull('fecha_sustentacion')
+                        ->orWhereNotNull('fecha_exposicion')
+                        ->orWhereNotNull('bachiller_sunedu')
+                        ->orWhereNotNull('titulo_sunedu'));
+            })
+            ->orderByDesc('id')
+            ->get();
+
+        if ($anio) {
+            $seguimientos = $seguimientos->filter(fn (SeguimientoTitulacion $s) => $this->perteneceAlAnio($s, $anio))->values();
+        }
+
+        $filas = [];
+        foreach ($seguimientos as $seg) {
+            $user = $seg->user;
+            if (! $user) {
+                continue;
+            }
+
+            $pti = $seg->pti;
+            $tesis = $seg->tesis;
+            [$programa, $otraCarrera] = $this->mapearPrograma($user);
+            [$tipoDoc, $numDoc] = $this->mapearDocumento($user->dni);
+            [$paterno, $materno] = $this->separarApellidos($user->apellidos);
+            [$periodoMaestro, $otroPeriodo] = $this->mapearPeriodoEgreso($seg->periodo_estudios);
+
+            $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
+            $recibioAsesoria = $asesorNombre !== '' ? 'SI' : 'NO';
+
+            $estadoId = (int) $seg->estado_titulacion_id;
+            $tieneTitulo = $estadoId === 6
+                || $this->textoValido($tesis?->titulo_sunedu)
+                || (bool) $tesis?->licenciatura_escuela;
+            $tieneBachiller = $estadoId === 4
+                || $this->textoValido($tesis?->bachiller_sunedu);
+
+            $obtuvo = ($tieneTitulo || $tieneBachiller) ? 'SI' : 'NO';
+            $sustento = ($obtuvo === 'SI'
+                || $tesis?->fecha_sustentacion !== null
+                || $tesis?->fecha_exposicion !== null
+                || $seg->actas->isNotEmpty()
+                || in_array($estadoId, [4, 5, 6, 7], true)) ? 'SI' : 'NO';
+
+            $gradoObtenido = null;
+            $fechaObtencion = null;
+            $estadoRegistro = null;
+
+            if ($obtuvo === 'SI') {
+                if ($tieneTitulo) {
+                    $gradoObtenido = 'TÍTULO DE LICENCIADO EN EDUCACIÓN';
+                    $fechaObtencion = ($tesis?->fecha_titulo_sunedu ?? $tesis?->fecha_licenciatura_escuela)?->format('d/m/Y');
+                    $estadoRegistro = $this->esRegistradoSunedu($tesis?->titulo_sunedu)
+                        ? 'REGISTRADO EN LA SUNEDU'
+                        : 'EN PROCESO DE REGISTRO';
+                } else {
+                    $gradoObtenido = 'BACHILLER EN EDUCACIÓN';
+                    $fechaObtencion = $tesis?->fecha_bachiller_sunedu?->format('d/m/Y');
+                    $estadoRegistro = $this->esRegistradoSunedu($tesis?->bachiller_sunedu)
+                        ? 'REGISTRADO EN LA SUNEDU'
+                        : 'EN PROCESO DE REGISTRO';
+                }
+            }
+
+            $tipoTrabajo = $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo;
+            $tipoTrabajoInferido = false;
+            if (blank($tipoTrabajo)) {
+                $tipoTrabajo = ($gradoObtenido === 'BACHILLER EN EDUCACIÓN' && ! $tesis?->fecha_sustentacion)
+                    ? 'TRABAJO DE INVESTIGACIÓN'
+                    : 'TESIS CUALITATIVA';
+                $tipoTrabajoInferido = true;
+            }
+
+            $alertas = [];
+            if ($numDoc === '') {
+                $alertas[] = 'Falta DNI';
+            }
+            if ($periodoMaestro === null) {
+                $alertas[] = 'Falta periodo de egreso';
+            }
+            if ($obtuvo === 'SI' && $fechaObtencion === null) {
+                $alertas[] = 'Falta fecha de emisión de diploma (SUNEDU/Escuela)';
+            }
+            if ($tipoTrabajoInferido) {
+                $alertas[] = 'Tipo de trabajo inferido';
+            }
+
+            $filas[] = [
+                'seguimiento_id' => $seg->id,
+                'user_id' => $user->id,
+                'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
+                'alertas' => $alertas,
+                'celdas' => [
+                    'A' => $programa,
+                    'B' => $otraCarrera,
+                    'C' => $tipoDoc,
+                    'D' => $numDoc,
+                    'E' => $paterno,
+                    'F' => $materno,
+                    'G' => mb_strtoupper(trim((string) $user->name), 'UTF-8'),
+                    'H' => $periodoMaestro,
+                    'I' => $otroPeriodo,
+                    'J' => $recibioAsesoria,
+                    'K' => $recibioAsesoria === 'SI' ? mb_strtoupper($asesorNombre, 'UTF-8') : null,
+                    'L' => $tipoTrabajo,
+                    'M' => $sustento,
+                    'N' => $obtuvo,
+                    'O' => $gradoObtenido,
+                    'P' => $fechaObtencion,
+                    'Q' => $estadoRegistro,
+                ],
+            ];
+        }
+
+        return $filas;
+    }
+
+    /**
+     * Construye filas y alertas para la Plantilla 3:
+     * Investigaciones publicadas por egresados, bachilleres y/o titulados.
+     */
+    public function datosPlantilla3(?int $anio = null): array
+    {
+        if (! Schema::hasTable('titulacion_publicaciones')) {
+            return [];
+        }
+
+        $publicaciones = Publicacion::with(['seguimiento.user.programa', 'seguimiento.tesis', 'user.programa'])
+            ->orderByDesc('id')
+            ->get();
+
+        if ($anio) {
+            $publicaciones = $publicaciones->filter(function (Publicacion $p) use ($anio) {
+                return str_contains((string) $p->fecha_publicacion, (string) $anio);
+            })->values();
+        }
+
+        $filas = [];
+        foreach ($publicaciones as $pub) {
+            $user = $pub->seguimiento?->user ?? $pub->user;
+            if (! $user) {
+                continue;
+            }
+
+            [$programa, $otraCarrera] = $this->mapearPrograma($user);
+            [$tipoDoc, $numDoc] = $this->mapearDocumento($user->dni);
+            [$paterno, $materno] = $this->separarApellidos($user->apellidos);
+
+            $anioEgreso = $pub->anio_egreso;
+            if (blank($anioEgreso) && $pub->seguimiento?->periodo_estudios) {
+                if (preg_match('/(20\d{2})\s*-\s*I{1,2}\s*$/i', $pub->seguimiento->periodo_estudios, $m)) {
+                    $anioEgreso = $m[1];
+                }
+            }
+
+            $anioDiploma = $pub->anio_diploma;
+            if (blank($anioDiploma) && $pub->seguimiento?->tesis) {
+                $fechaDip = $pub->seguimiento->tesis->fecha_titulo_sunedu
+                    ?? $pub->seguimiento->tesis->fecha_licenciatura_escuela
+                    ?? $pub->seguimiento->tesis->fecha_bachiller_sunedu;
+                $anioDiploma = $fechaDip?->format('Y');
+            }
+
+            $filas[] = [
+                'id' => $pub->id,
+                'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                'alertas' => array_filter([
+                    $numDoc === '' ? 'Falta DNI' : null,
+                    blank($anioEgreso) ? 'Falta año de egreso' : null,
+                ]),
+                'celdas' => [
+                    'A' => $programa,
+                    'B' => $otraCarrera,
+                    'C' => $tipoDoc,
+                    'D' => $numDoc,
+                    'E' => $paterno,
+                    'F' => $materno,
+                    'G' => mb_strtoupper(trim((string) $user->name), 'UTF-8'),
+                    'H' => $anioEgreso,
+                    'I' => $anioDiploma,
+                    'J' => $pub->titulo,
+                    'K' => $pub->tipo_publicacion,
+                    'L' => $pub->numero_autores,
+                    'M' => $pub->nombre_revista,
+                    'N' => $pub->issn_isbn,
+                    'O' => $pub->fecha_publicacion,
+                    'P' => $pub->doi_url,
+                ],
+            ];
+        }
+
+        return $filas;
+    }
+
+    /**
+     * Genera el Spreadsheet usando la plantilla oficial de MINEDU y limpia filas previas.
+     */
+    public function generarExcel(int $numeroPlantilla, ?int $anio = null): Spreadsheet
+    {
+        $ruta = $this->rutaPlantilla($numeroPlantilla);
+        $spreadsheet = IOFactory::load($ruta);
+        $sheet = $spreadsheet->getSheetByName('01_REGISTRO') ?? $spreadsheet->getActiveSheet();
+
+        $columnasTexto = match ($numeroPlantilla) {
+            1 => ['C'],
+            2 => ['D'],
+            3 => ['D', 'N', 'O'],
+            default => [],
+        };
+
+        $maxCol = match ($numeroPlantilla) {
+            1 => 'S',
+            2 => 'Q',
+            3 => 'P',
+            default => 'S',
+        };
+
+        // Limpiar cualquier fila de ejemplo previa en 01_REGISTRO (desde fila 2) sin romper validaciones
+        $highestRow = $sheet->getHighestRow();
+        for ($r = 2; $r <= $highestRow; $r++) {
+            foreach (range('A', $maxCol) as $col) {
+                $sheet->getCell($col.$r)->setValue(null);
+            }
+        }
+
+        $filas = match ($numeroPlantilla) {
+            1 => $this->datosPlantilla1($anio),
+            2 => $this->datosPlantilla2($anio),
+            3 => $this->datosPlantilla3($anio),
+        };
+
+        $rowNum = 2;
+        foreach ($filas as $fila) {
+            foreach ($fila['celdas'] as $col => $valor) {
+                if ($valor === null || $valor === '') {
+                    continue;
+                }
+                if (in_array($col, $columnasTexto, true)) {
+                    $sheet->setCellValueExplicit($col.$rowNum, (string) $valor, DataType::TYPE_STRING);
+                } else {
+                    $sheet->setCellValue($col.$rowNum, $valor);
+                }
+            }
+            $rowNum++;
+        }
+
+        return $spreadsheet;
+    }
+
+    private function perteneceAlAnio(SeguimientoTitulacion $s, int $anio): bool
+    {
+        $t = $s->tesis;
+        $p = $s->pti;
+
+        if ($t) {
+            foreach (['fecha_sustentacion', 'fecha_exposicion', 'fecha_bachiller_sunedu', 'fecha_titulo_sunedu', 'fecha_licenciatura_escuela'] as $campo) {
+                if ($t->{$campo}?->year === $anio) {
+                    return true;
+                }
+            }
+        }
+
+        if ($p?->fecha_pti?->year === $anio) {
+            return true;
+        }
+
+        if ($s->fecha_inicio?->year === $anio || $s->fecha_fin?->year === $anio) {
+            return true;
+        }
+
+        if (str_contains((string) $s->periodo_estudios, (string) $anio)) {
+            return true;
+        }
+
+        return $s->updated_at?->year === $anio;
+    }
+
+    /** @return array{0: string, 1: ?string} */
+    private function mapearPrograma(User $user): array
+    {
+        $prog = $user->programa;
+        if (! $prog) {
+            return ['OTRA', 'SIN PROGRAMA ASIGNADO'];
+        }
+
+        $nivelRaw = $prog->nivel instanceof \BackedEnum ? $prog->nivel->value : (string) $prog->nivel;
+        $nivel = mb_strtoupper($nivelRaw, 'UTF-8');
+        $eib = (bool) $prog->eib;
+        $nombre = mb_strtoupper((string) $prog->nombre, 'UTF-8');
+
+        if ($nivel === 'INICIAL' || str_contains($nombre, 'INICIAL')) {
+            return [$eib || str_contains($nombre, 'EIB') ? 'EDUCACIÓN INICIAL INTERCULTURAL BILINGÜE' : 'EDUCACIÓN INICIAL', null];
+        }
+
+        if ($nivel === 'PRIMARIA' || str_contains($nombre, 'PRIMARIA')) {
+            return [$eib || str_contains($nombre, 'EIB') ? 'EDUCACIÓN PRIMARIA INTERCULTURAL BILINGÜE' : 'EDUCACIÓN PRIMARIA', null];
+        }
+
+        return ['OTRA', $nombre];
+    }
+
+    /** @return array{0: string, 1: string} */
+    private function mapearDocumento(?string $dni): array
+    {
+        $limpio = preg_replace('/\s+/', '', trim((string) $dni));
+        if ($limpio === '') {
+            return ['DNI', ''];
+        }
+
+        if (ctype_digit($limpio) && strlen($limpio) <= 8) {
+            return ['DNI', str_pad($limpio, 8, '0', STR_PAD_LEFT)];
+        }
+
+        return ['CARNET DE EXTRANJERÍA', $limpio];
+    }
+
+    /**
+     * Separa apellidos en Paterno y Materno respetando partículas compuestas (DE LA, DEL, DE, LA, etc.).
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function separarApellidos(?string $apellidos): array
+    {
+        $texto = mb_strtoupper(preg_replace('/\s+/', ' ', trim((string) $apellidos)), 'UTF-8');
+        if ($texto === '') {
+            return ['', ''];
+        }
+
+        $tokens = explode(' ', $texto);
+        if (count($tokens) === 1) {
+            return [$tokens[0], ''];
+        }
+        if (count($tokens) === 2) {
+            return [$tokens[0], $tokens[1]];
+        }
+
+        $particulas = ['DE', 'DEL', 'LA', 'LAS', 'LOS', 'SAN', 'SANTA', 'MC', 'MAC', 'VAN', 'VON', 'Y'];
+
+        // Construir primer apellido desde el inicio
+        $i = 0;
+        $paterno = [];
+        while ($i < count($tokens) - 1) {
+            $paterno[] = $tokens[$i];
+            if (! in_array($tokens[$i], $particulas, true)) {
+                break;
+            }
+            $i++;
+        }
+
+        $materno = array_slice($tokens, $i + 1);
+        if (empty($materno)) {
+            $materno = [array_pop($paterno)];
+        }
+
+        return [implode(' ', $paterno), implode(' ', $materno)];
+    }
+
+    private function normalizarCiclo(?string $nombre): string
+    {
+        $nombre = mb_strtoupper(trim((string) $nombre), 'UTF-8');
+        foreach (['VIII', 'VII', 'IX', 'X'] as $c) {
+            if ($nombre === $c || str_contains($nombre, $c)) {
+                return $c;
+            }
+        }
+
+        return 'IX';
+    }
+
+    /** @return array{0: ?string, 1: ?string} */
+    private function mapearPeriodoEgreso(?string $periodoEstudios): array
+    {
+        $texto = trim((string) $periodoEstudios);
+        if ($texto === '') {
+            return [null, null];
+        }
+
+        // Extraer el último periodo si viene como "2021-I al 2025-II"
+        $partes = preg_split('/\s+al\s+/i', $texto);
+        $fin = trim(end($partes));
+        $normalizado = mb_strtoupper(preg_replace('/\s*-\s*/', ' ', $fin), 'UTF-8');
+
+        if (in_array($normalizado, self::PERIODOS_MAESTRO, true)) {
+            return [$normalizado, null];
+        }
+
+        return ['OTRO', $fin];
+    }
+
+    private function textoValido(?string $valor): bool
+    {
+        $v = trim((string) $valor);
+
+        return $v !== '' && $v !== '-';
+    }
+
+    private function esRegistradoSunedu(?string $valor): bool
+    {
+        $v = mb_strtoupper(trim((string) $valor), 'UTF-8');
+
+        return str_contains($v, 'SUNEDU') || str_contains($v, 'REGISTRADO');
+    }
+}

@@ -757,6 +757,14 @@ Route::middleware('auth')->group(function () {
             Route::put('/resoluciones/{resolucion}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'resolucionActualizar'])->name('resoluciones.actualizar');
             Route::get('/asesores', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesoresIndex'])->name('asesores.index');
             Route::get('/demograficos', [App\Http\Controllers\Titulacion\TitulacionController::class, 'demograficos'])->name('demograficos');
+
+            // Reportes MINEDU (Oficio Múltiple 00083-2026 DIFOID)
+            Route::get('/reportes-minedu', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'index'])->name('reportes-minedu.index');
+            Route::get('/reportes-minedu/{plantilla}/descargar', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'descargar'])
+                ->whereNumber('plantilla')->name('reportes-minedu.descargar');
+            Route::post('/reportes-minedu/{seguimiento}/tipo-trabajo', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'actualizarTipoTrabajo'])->name('reportes-minedu.tipo-trabajo.actualizar');
+            Route::post('/reportes-minedu/publicaciones', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'storePublicacion'])->name('reportes-minedu.publicaciones.store');
+            Route::delete('/reportes-minedu/publicaciones/{publicacion}', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'destroyPublicacion'])->name('reportes-minedu.publicaciones.destroy');
             Route::post('/asesores', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorGuardar'])->name('asesores.guardar');
             Route::put('/asesores/{asesor}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorActualizar'])->name('asesores.actualizar');
             Route::post('/egresados/{egresado}/documentos', [App\Http\Controllers\Titulacion\TitulacionController::class, 'documentoGuardar'])->name('documentos.guardar');

@@ -19,7 +19,7 @@ class Tesis extends Model
     protected $table = 'titulacion_tesis';
 
     protected $fillable = [
-        'seguimiento_id', 'titulo', 'asesor_id', 'asesor_externo_id', 'fecha_exposicion', 'rd_ti', 'url_repositorio_ti',
+        'seguimiento_id', 'titulo', 'tipo_trabajo', 'asesor_id', 'asesor_externo_id', 'fecha_exposicion', 'rd_ti', 'url_repositorio_ti',
         'bachiller_sunedu', 'fecha_bachiller_sunedu', 'rd_extension', 'fecha_extension', 'fecha_sustentacion', 'rd_tesis',
         'titulo_sunedu', 'fecha_titulo_sunedu',
         'url_repositorio', 'estado',
