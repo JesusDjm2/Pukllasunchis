@@ -17,11 +17,11 @@ class TaqeValoracion extends Model
     protected $table = 'taqe_valoraciones';
 
     public const CRITERIOS = [
-        5 => ['titulo' => 'Referente institucional', 'detalle' => 'Útil para futuras investigaciones, tesis o publicaciones.'],
-        4 => ['titulo' => 'Muy bueno', 'detalle' => 'Buen sustento teórico y evidencias sólidas (conservar).'],
+        1 => ['titulo' => 'Inicial / Por fortalecer', 'detalle' => 'Requiere mayor desarrollo metodológico o de evidencias.'],
+        2 => ['titulo' => 'Básico / Incompleto', 'detalle' => 'Cumple parcialmente; candidato a revisión o depuración futura.'],
         3 => ['titulo' => 'Cumple / Estándar', 'detalle' => 'Válido para el curso, sin valor de archivo a largo plazo.'],
-        2 => ['titulo' => 'Básico / Incompleto', 'detalle' => 'Candidato a depuración futura tras el cierre.'],
-        1 => ['titulo' => 'Descartable / Deficiente', 'detalle' => 'Prioridad para limpieza de almacenamiento.'],
+        4 => ['titulo' => 'Muy bueno', 'detalle' => 'Buen sustento teórico y evidencias sólidas (conservar).'],
+        5 => ['titulo' => 'Referente institucional', 'detalle' => 'Útil para futuras investigaciones, tesis o publicaciones.'],
     ];
 
     protected $fillable = [
