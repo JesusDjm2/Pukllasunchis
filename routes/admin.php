@@ -380,6 +380,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/exportar-csv/{docenteId}/{cursoId}', [CalificacionController::class, 'exportarCSV'])->name('calificaciones.exportar')->middleware('role:docente|admin|super-admin');
     Route::get('/exportar-csvppd/{docenteId}/{cursoId}', [CalificacionController::class, 'exportarCSVppd'])->name('calificaciones.exportar.ppd')->middleware('role:docente|admin|super-admin');
     Route::get('/exportar-periodo-actual-fid', [CalificacionController::class, 'exportarPeriodoActualFID'])->name('calificaciones.exportar.periodoActualFID')->middleware('role:admin|super-admin');
+    Route::get('/exportar-periodo-actual-ppd', [CalificacionController::class, 'exportarPeriodoActualPPD'])->name('calificaciones.exportar.periodoActualPPD')->middleware('role:admin|super-admin');
 
     // ── Cursos, Sílabos, Competencias ─────────────────────────
     Route::prefix('cursos')->group(function () {

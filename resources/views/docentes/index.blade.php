@@ -635,6 +635,16 @@
                                 <small class="d-block text-muted pl-4">.zip con un Excel por curso, formato "Ver
                                     calificaciones"</small>
                             </a>
+                        @endif
+                        @if ($periodoActualPpd)
+                            <a class="dropdown-item" href="{{ route('calificaciones.exportar.periodoActualPPD') }}">
+                                <i class="fa fa-file-archive fa-sm mr-2 text-warning"></i> Todos los cursos PPD
+                                ({{ $periodoActualPpd->nombre }})
+                                <small class="d-block text-muted pl-4">.zip con un Excel por curso, formato "Ver
+                                    calificaciones"</small>
+                            </a>
+                        @endif
+                        @if ($periodoActual)
                             <div class="dropdown-divider"></div>
                             <h6 class="dropdown-header">Un solo ciclo</h6>
                             <form action="{{ route('periodos.export', $periodoActual->id) }}" method="GET"

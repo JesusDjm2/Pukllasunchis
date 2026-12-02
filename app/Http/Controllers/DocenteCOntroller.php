@@ -56,6 +56,7 @@ class DocenteCOntroller extends Controller
         $totalSilabos = Silabo::count();
 
         $periodoActual = PeriodoActual::actual();
+        $periodoActualPpd = \App\Models\PeriodoActualPpd::actual();
         $ciclos = Ciclo::all()->sortBy(fn ($c) => $c->ordenCiclo() ?? 999);
 
         $conteosZonaRiesgo = [
@@ -70,7 +71,7 @@ class DocenteCOntroller extends Controller
                 ->count(),
         ];
 
-        return view('docentes.index', compact('docentes', 'totalDocentes', 'totalIncidencias', 'totalSilabos', 'periodoActual', 'ciclos', 'conteosZonaRiesgo', 'avanceCursos', 'rendimientoCursos', 'notasPorCurso', 'docentesPorCurso'));
+        return view('docentes.index', compact('docentes', 'totalDocentes', 'totalIncidencias', 'totalSilabos', 'periodoActual', 'periodoActualPpd', 'ciclos', 'conteosZonaRiesgo', 'avanceCursos', 'rendimientoCursos', 'notasPorCurso', 'docentesPorCurso'));
     }
 
     public function vistaDocente($docenteId)
@@ -518,7 +519,7 @@ class DocenteCOntroller extends Controller
         $curso->load(['ciclo.programa', 'competencias', 'competenciasSeleccionadas']);
         abort_unless($curso->ciclo && $curso->ciclo->programa, 404);
 
-        $periodo = PeriodoActual::actual();
+        $periodo = $curso->esPpd() ? \App\Models\PeriodoActualPpd::actual() : PeriodoActual::actual();
         $datos = $this->datosCalificacionesCurso($curso, $periodo);
 
         // Caracteres no válidos en nombres de archivo ("Curso: tema" → "Curso tema").
@@ -541,40 +542,13 @@ class DocenteCOntroller extends Controller
      * calificar. FID: Parcial 1 / Parcial 2 / Desempeño (periodouno, periodo_dos, periodo_tres).
      * PPD: calificacionesppds, enlazadas por ppd_id o, si no, por user_id.
      */
-    private function datosCalificacionesCurso(Curso $curso, ?PeriodoActual $periodo): array
+    private function datosCalificacionesCurso(Curso $curso, $periodo): array
     {
         $valoraciones = [1 => 'Previo al Inicio', 2 => 'Inicio', 3 => 'En Proceso', 4 => 'Logrado', 5 => 'Destacado'];
         $numero = fn ($v) => is_numeric($v) ? (float) $v : null;
 
         if ($curso->esPpd()) {
-            $competencias = $curso->competencias
-                ->sortBy(fn ($comp) => (int) preg_replace('/\D/', '', $comp->nombre))->values()->take(3);
-            $notas = \App\Models\Calificacionesppd::where('curso_id', $curso->id)->get();
-            $porPpd = $notas->whereNotNull('ppd_id')->keyBy('ppd_id');
-            $porUser = $notas->whereNotNull('user_id')->keyBy('user_id');
-
-            $filas = $this->alumnosPpdDelCurso($curso)->map(function ($u) use ($porPpd, $porUser, $competencias, $numero) {
-                // Igual que la pantalla de calificar PPD: primero por ppd_id, luego por user_id.
-                $cal = ($u->alumnoB ? $porPpd->get($u->alumnoB->id) : null) ?? $porUser->get($u->id);
-                $comps = [];
-                foreach ($competencias->keys() as $k) {
-                    $pp = $numero($cal?->{'pp_c'.($k + 1).'_4'});
-                    $pf = $numero($cal?->{'pf_c'.($k + 1).'_3'});
-                    $comps[] = ($pp !== null && $pf !== null) ? round($pp * 0.4 + $pf * 0.6) : null;
-                }
-
-                return [
-                    'nombre' => trim($u->apellidos.', '.$u->name, ', '),
-                    'estado' => $u->es_inhabilitado ? 'Inhabilitado' : null,
-                    'comps' => $comps,
-                    'nivel' => filled($cal?->nivel_desempeno) ? $cal->nivel_desempeno : null,
-                    'calificacion' => $numero($cal?->calificacion_curso),
-                    'nota' => $numero($cal?->calificacion_sistema),
-                    'observaciones' => $cal?->observaciones,
-                ];
-            })->values()->all();
-
-            return ['curso' => $curso, 'esPpd' => true, 'competencias' => $competencias, 'filas' => $filas];
+            return \App\Services\CalificacionesPpdService::datosCurso($curso);
         }
 
         $competencias = ($curso->competencias->count() <= 3 ? $curso->competencias : $curso->competenciasSeleccionadas)->values();
@@ -691,30 +665,7 @@ class DocenteCOntroller extends Controller
 
     private function alumnosPpdDelCurso(Curso $curso)
     {
-        $alumnos = User::with(['ciclo.programa', 'alumnoB', 'roles'])
-            ->where(function ($q) {
-                $q->whereHas('roles', fn ($r) => $r->where('name', 'alumnoB'))
-                  ->orWhere(function ($q2) {
-                      $q2->whereHas('roles', fn ($r) => $r->where('name', 'inhabilitado'))
-                          ->where('perfil', '!=', 'Retirado');
-                  });
-            })
-            // Mismo PROGRAMA que el curso, no mismo Ciclo exacto: en PPD un alumno cursa
-            // Ciclo I y Ciclo II en paralelo dentro del mismo año.
-            ->where('programa_id', $curso->ciclo?->programa_id)
-            // Excluir egresados: conservan su Ciclo II real pero no son parte de la
-            // cohorte del periodo actual (ver nota en calificarCursoPPD).
-            ->where(function ($q) {
-                $q->whereNull('condicion')->orWhere('condicion', '!=', 'Egresado');
-            })
-            ->orderBy('apellidos')
-            ->get();
-
-        $alumnos->each(function ($alumno) {
-            $alumno->es_inhabilitado = $alumno->roles->contains('name', 'inhabilitado');
-        });
-
-        return $alumnos;
+        return \App\Services\CalificacionesPpdService::alumnosDelCurso($curso);
     }
 
     public function repositorio($docente)
