@@ -31,6 +31,11 @@ return [
      */
     'fecha_exposicion_alumnos' => (bool) env('TITULACION_FECHA_EXPOSICION_ALUMNOS', true),
 
+    /*
+     * Solicitud de R.D. de aprobación del TI (cód. 17) desde la intranet del alumno.
+     */
+    'rd_ti_alumnos' => (bool) env('TITULACION_RD_TI_ALUMNOS', true),
+
     'guias' => [
         'pti' => env('TITULACION_GUIA_PTI'),
         'ti' => env('TITULACION_GUIA_TI'),
@@ -164,7 +169,9 @@ return [
                 'Después de aprobar tu exposición, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de aprobación de TI y adjunta los documentos.',
             ],
-            'formulario' => ['Formulario de aprobación de TI', 'https://docs.google.com/forms/d/e/1FAIpQLSeGQ3XQAjWD2IPRUQnHIGfreOzNmgs-GceyKXgaGPsRg4EngQ/viewform'],
+            'formulario' => env('TITULACION_RD_TI_ALUMNOS', true)
+                ? ['Formulario de aprobación de TI', 'mi-titulacion.rd-ti']
+                : ['Formulario de aprobación de TI', 'https://docs.google.com/forms/d/e/1FAIpQLSeGQ3XQAjWD2IPRUQnHIGfreOzNmgs-GceyKXgaGPsRg4EngQ/viewform'],
             'adjuntar' => [
                 'Informe de TI Apto en PDF',
                 'Acta de aprobación de exposición de TI en PDF',

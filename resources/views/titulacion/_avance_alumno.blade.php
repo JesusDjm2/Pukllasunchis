@@ -249,6 +249,32 @@
             </a>
         @endif
 
+        {{-- ── Solicitud de R.D. de aprobación de TI: con el TI abierto (carta aprobada) y hasta que tenga la RD de aprobación de TI. ── --}}
+        @php
+            $mostrarRdTi = ! $ptiVencido && config('titulacion.rd_ti_alumnos') && $avance->hitos['pti_carta']['logrado'] && ! $avance->hitos['ti_aprobado']['logrado'];
+            $rdTiUltima = $mostrarRdTi ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::RD_TI, $persona)->first() : null;
+        @endphp
+        @if ($mostrarRdTi)
+            @php
+                $rdTiNum = $rdTiUltima?->datos['numero_rd'] ?? null;
+                [$rdTiClase, $rdTiIcono, $rdTiTexto, $rdTiBoton] = match (true) {
+                    ! $rdTiUltima => ['', 'fa-gavel', 'Luego de exponer tu TI, solicita la R.D. institucional que formaliza su aprobación.', 'Solicitar R.D. de TI'],
+                    $rdTiUltima->estado === 'recibida' => ['is-info', 'fa-inbox', 'Tu solicitud de R.D. de aprobación de TI está en revisión: la recibirás el lunes de la semana próxima.', 'Ver mi solicitud'],
+                    $rdTiUltima->estado === 'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de R.D. de aprobación de TI fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    $rdTiUltima->estado === 'atendida' && $rdTiNum => ['is-ok', 'fa-gavel', 'R.D. de aprobación de TI registrada: '.$rdTiNum.'.', 'Ver detalle'],
+                    default => ['is-ok', 'fa-check-circle', 'Tu solicitud de R.D. de aprobación de TI fue atendida.', 'Ver detalle'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.rd-ti') }}" class="mt-carta {{ $rdTiClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $rdTiIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">R.D. de aprobación de TI</span>
+                    <span>{{ $rdTiTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $rdTiBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Qué hacer ahora: solo los trámites del tramo en curso ── --}}
         @unless ($ptiVencido)
             @include('titulacion._tramites_ayuda', ['bloque' => \App\Services\Titulacion\GuiaTramites::actual($avance), 'clavePersona' => 's'.$seguimiento->id])

@@ -173,6 +173,14 @@
                         'observada' => ['Fecha de exposición de TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de fecha de exposición fue observada: revísala y envíala de nuevo'],
                         default => ['Fecha de exposición de TI', 'fa-calendar-check', 'bg-success', 'Se asignó fecha de exposición de tu TI'.(! empty($n->data['fecha_exposicion']) ? ': '.\Carbon\Carbon::parse($n->data['fecha_exposicion'])->format('d/m/Y') : '')],
                     },
+                    \App\Notifications\TitulacionRdTiSolicitada::class => [
+                        'R.D. de aprobación de TI', 'fa-gavel', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita la R.D. de aprobación de su Trabajo de Investigación',
+                    ],
+                    \App\Notifications\TitulacionRdTiAtendida::class => match ($n->data['estado'] ?? '') {
+                        'observada' => ['R.D. de aprobación de TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de R.D. de aprobación de TI fue observada: revísala y envíala de nuevo'],
+                        default => ['R.D. de aprobación de TI', 'fa-gavel', 'bg-success', 'Tu solicitud de R.D. de aprobación de TI fue atendida'.(! empty($n->data['numero_rd']) ? ' (R.D. '.$n->data['numero_rd'].')' : '')],
+                    },
                     \App\Notifications\TitulacionPtiHabilitada::class => [
                         'Titulación', 'fa-user-check', 'bg-success',
                         'Secretaría te habilitó para solicitar la aprobación de tu PTI: ya puedes enviarla desde tu intranet',

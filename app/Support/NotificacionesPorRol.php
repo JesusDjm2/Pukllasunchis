@@ -24,6 +24,7 @@ class NotificacionesPorRol
         \App\Notifications\TitulacionAmpliacionSolicitada::class,
         \App\Notifications\TitulacionRevisionTiSolicitada::class,
         \App\Notifications\TitulacionFechaExposicionSolicitada::class,
+        \App\Notifications\TitulacionRdTiSolicitada::class,
     ];
 
     /** Rol de área con filtro => tipos de aviso que ve. */
