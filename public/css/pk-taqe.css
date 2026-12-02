@@ -341,3 +341,30 @@
     }
     .tq-investigacion-editar:hover { border-color: var(--al-oro); color: var(--al-texto); }
     .tq-resumen-meta .tq-meta-grupo { font-weight: 600; color: var(--al-suave); }
+
+
+/* ── Valoración 1–5 y Selección para Repositorio ───────────────────────────── */
+.tq-kpi.is-repo { background: rgba(16, 185, 129, .14); color: #047857; border-color: rgba(16, 185, 129, .35); }
+.tq-valoracion { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--al-borde); border-radius: 12px; background: var(--al-fondo); }
+.tq-val-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; }
+.tq-val-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-weight: 800; font-size: .88rem; color: var(--al-texto); }
+.tq-val-titulo > i { color: var(--al-oro); }
+.tq-val-lista { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .75rem; }
+.tq-val-item { padding: .5rem .7rem; border-radius: 8px; background: var(--al-superficie, #fff); border: 1px solid var(--al-borde); }
+.tq-val-item-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .8rem; color: var(--al-texto); }
+.tq-val-rol { font-size: .7rem; font-weight: 700; text-transform: uppercase; padding: .1rem .45rem; border-radius: 999px; background: rgba(51, 68, 90, .1); color: var(--al-petroleo); }
+.tq-val-estrellas { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; }
+.tq-val-estrellas .is-on { color: #d97706; }
+.tq-val-estrellas .is-off { color: var(--al-borde); }
+.tq-val-estrellas small { color: var(--al-suave); }
+.tq-val-comentario { margin: .3rem 0 0; font-size: .78rem; color: var(--al-suave); }
+.tq-val-form { display: flex; flex-direction: column; gap: .6rem; padding-top: .65rem; border-top: 1px dashed var(--al-borde); }
+.tq-val-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .4rem; }
+.tq-val-opcion { display: flex; align-items: flex-start; gap: .4rem; margin: 0; padding: .45rem .55rem; border: 1px solid var(--al-borde); border-radius: 8px; background: var(--al-superficie, #fff); cursor: pointer; transition: border-color .15s, background .15s; }
+.tq-val-opcion:has(input:checked) { border-color: var(--al-oro); background: rgba(205, 146, 68, .1); }
+.tq-val-opcion input { margin-top: .2rem; accent-color: var(--al-oro); }
+.tq-val-opcion span { display: flex; flex-direction: column; line-height: 1.2; }
+.tq-val-opcion strong { font-size: .8rem; color: var(--al-texto); }
+.tq-val-opcion small { font-size: .7rem; color: var(--al-suave); margin-top: .15rem; }
+.tq-val-acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.tq-val-acciones .form-control { flex: 1; min-width: 220px; }

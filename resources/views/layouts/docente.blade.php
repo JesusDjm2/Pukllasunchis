@@ -406,6 +406,14 @@
                             <span class="pk-sb-texto">Investigaciones — Seguimiento</span>
                         </a>
                     </li>
+                    @if (Route::has('proyectos.index'))
+                        <li class="nav-item">
+                            <a class="nav-link pk-sb-link {{ request()->routeIs('proyectos.*') ? 'is-activo' : '' }}" href="{{ route('proyectos.index') }}" title="Proyectos integradores">
+                                <span class="pk-sb-icono"><i class="fas fa-project-diagram"></i></span>
+                                <span class="pk-sb-texto">Proyectos integradores</span>
+                            </a>
+                        </li>
+                    @endif
                 @endif
                 @foreach ($proyectosSb as $pi)
                     <li class="nav-item">

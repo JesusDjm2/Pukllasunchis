@@ -62,6 +62,7 @@
                 'grupo' => $grupo,
                 'rutaVer' => 'taqe.proyecto.trabajos.ver',
                 'rutaZip' => 'taqe.proyecto.descargar',
+                'rutaValorar' => (in_array($rol, ['encargado', 'organizador'], true) || auth()->user()?->hasRole('super-admin')) ? 'taqe.proyecto.valorar' : null,
             ])
         @empty
             <div class="al-card"><div class="al-vacio"><i class="fas fa-flask"></i>Aún no hay grupos de Investigaciones en este Proyecto Integrador.</div></div>

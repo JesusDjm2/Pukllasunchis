@@ -11,6 +11,10 @@
         <button type="button" class="tq-pill" data-tq-estado="en_proceso">En proceso</button>
         <button type="button" class="tq-pill" data-tq-estado="finalizado">Finalizados</button>
         <button type="button" class="tq-pill" data-tq-estado="sin_entrega">Sin entrega</button>
+        <button type="button" class="tq-pill" data-tq-estado="destacados">4–5 ★</button>
+        <button type="button" class="tq-pill" data-tq-estado="baja">1–2 ★</button>
+        <button type="button" class="tq-pill" data-tq-estado="sin_valorar">Sin valorar</button>
+        <button type="button" class="tq-pill" data-tq-estado="repositorio">Repositorio</button>
     </div>
     <div class="tq-barra-acciones">
         <span class="al-badge is-muted" data-tq-contador>{{ $total }} de {{ $total }}</span>

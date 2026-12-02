@@ -44,6 +44,8 @@
                 'rutaVer' => 'admin.taqe.trabajos.ver',
                 'rutaEliminar' => 'admin.taqe.trabajos.destroy',
                 'rutaZip' => 'admin.taqe.descargar',
+                'rutaValorar' => 'admin.taqe.valorar',
+                'rutaRepositorio' => 'admin.taqe.repositorio',
                 'superAdmin' => true,
                 'compacto' => true,
             ])

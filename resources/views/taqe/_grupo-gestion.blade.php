@@ -22,6 +22,7 @@
     $nEvid = $grupo->evidencias->count();
     $nFinal = $grupo->finales->count();
     $entregado = $grupo->estaEntregado();
+    $promedioValoracion = $grupo->promedioValoracion();
     $programasIntegrantes = $integrantes->map(fn ($i) => optional($i->programa)->nombre)->filter()->unique()->values();
     $textoBusqueda = $compacto
         ? mb_strtolower(implode(' ', array_filter([
@@ -40,7 +41,10 @@
 
 @if ($compacto)
 <details class="al-card tq-grupo tq-grupo-compacto" data-tono="{{ $grupo->proyecto_id ? $grupo->proyecto_id % 6 : '' }}"
-    data-tq-grupo data-estado="{{ $grupo->estado }}" data-entregado="{{ $entregado ? '1' : '0' }}" data-buscar="{{ $textoBusqueda }}">
+    data-tq-grupo data-estado="{{ $grupo->estado }}" data-entregado="{{ $entregado ? '1' : '0' }}"
+    data-promedio="{{ $promedioValoracion !== null ? $promedioValoracion : '' }}"
+    data-repositorio="{{ $grupo->seleccionado_repositorio ? '1' : '0' }}"
+    data-buscar="{{ $textoBusqueda }}">
     <summary class="tq-grupo-resumen">
         <span class="tq-resumen-icono"><i class="fas fa-flask"></i></span>
         <div class="tq-resumen-main">
@@ -71,6 +75,16 @@
             <span class="tq-kpi {{ $entregado ? 'is-ok' : ($nFinal > 0 ? 'is-warn' : '') }}" title="Trabajo final">
                 <i class="fas fa-flag-checkered"></i> {{ $entregado ? 'Entregado' : ($nFinal > 0 ? $nFinal.' borrador' : 'Pendiente') }}
             </span>
+            @if ($promedioValoracion !== null)
+                <span class="tq-kpi is-warn" title="Valoración promedio ({{ $grupo->valoraciones->count() }})">
+                    <i class="fas fa-star"></i> {{ number_format($promedioValoracion, 1) }}
+                </span>
+            @endif
+            @if ($grupo->seleccionado_repositorio)
+                <span class="tq-kpi is-repo" title="Seleccionado para Repositorio / Tesis">
+                    <i class="fas fa-bookmark"></i> <span class="d-none d-lg-inline">Repositorio</span>
+                </span>
+            @endif
         </div>
         <span class="al-badge {{ $grupo->estado === 'finalizado' ? 'is-ok' : 'is-info' }} tq-resumen-estado">
             <i class="fas {{ $grupo->estado === 'finalizado' ? 'fa-flag-checkered' : 'fa-spinner' }}"></i>
@@ -170,6 +184,15 @@
 
     {{-- Evidencias (izquierda) | Trabajo final (derecha) --}}
     @include('taqe._archivos', ['grupo' => $grupo, 'rutaVer' => $rutaVer ?? null, 'rutaEliminar' => $rutaEliminar ?? null])
+
+    {{-- Valoración 1–5 (Encargados/Organizadores/Super Admin) y Selección para Repositorio --}}
+    @if (! $soloLectura)
+        @include('taqe._valoracion', [
+            'grupo' => $grupo,
+            'rutaValorar' => $rutaValorar ?? null,
+            'rutaRepositorio' => $rutaRepositorio ?? null,
+        ])
+    @endif
 @if ($compacto)
     </div>
 </details>

@@ -1,4 +1,7 @@
-﻿@php $layout = auth()->user()?->hasRole('super-admin') ? 'layouts.superadmin' : 'layouts.admin'; @endphp
+﻿@php
+    $u = auth()->user();
+    $layout = $u?->hasRole('super-admin') ? 'layouts.superadmin' : ($u?->hasRole('admin') ? 'layouts.admin' : 'layouts.docente');
+@endphp
 @extends($layout)
 
 @section('titulo', 'Proyectos Integradores')

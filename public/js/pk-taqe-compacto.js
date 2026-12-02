@@ -26,6 +26,11 @@ document.addEventListener('DOMContentLoaded', function () {
         if (estado === 'en_proceso') return el.dataset.estado !== 'finalizado';
         if (estado === 'finalizado') return el.dataset.estado === 'finalizado';
         if (estado === 'sin_entrega') return el.dataset.entregado !== '1';
+        var prom = el.dataset.promedio !== '' ? parseFloat(el.dataset.promedio) : null;
+        if (estado === 'destacados') return prom !== null && prom >= 4;
+        if (estado === 'baja') return prom !== null && prom <= 2.5;
+        if (estado === 'sin_valorar') return prom === null;
+        if (estado === 'repositorio') return el.dataset.repositorio === '1';
         return true;
     }
 

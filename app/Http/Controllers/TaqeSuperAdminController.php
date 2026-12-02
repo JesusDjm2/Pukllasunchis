@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ArchivosTaqe;
 use App\Http\Controllers\Concerns\GestionaGruposTaqe;
+use App\Http\Controllers\Concerns\ValoraGruposTaqe;
 use App\Models\Alumno;
 use App\Models\Ciclo;
 use App\Models\Curso;
@@ -30,11 +31,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class TaqeSuperAdminController extends Controller
 {
-    use ArchivosTaqe, GestionaGruposTaqe;
+    use ArchivosTaqe, GestionaGruposTaqe, ValoraGruposTaqe;
 
     public function index(Request $request)
     {
-        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor']);
+        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor', 'valoraciones.evaluador', 'seleccionadoPor']);
 
         if ($request->filled('periodo_actual_id')) {
             $query->where('periodo_actual_id', $request->input('periodo_actual_id'));
@@ -194,6 +195,16 @@ class TaqeSuperAdminController extends Controller
     public function descargarZip(TaqeGrupo $grupo, string $que)
     {
         return $this->descargarZipGrupo($grupo, $que);
+    }
+
+    public function valorar(Request $request, TaqeGrupo $grupo)
+    {
+        return $this->guardarValoracionGrupo($request, $grupo, 'super-admin');
+    }
+
+    public function toggleRepositorio(TaqeGrupo $grupo)
+    {
+        return $this->alternarRepositorioGrupo($grupo);
     }
 
     /** Borra un archivo de cualquier grupo (también de Drive); si era el trabajo final, el grupo vuelve a En Proceso. */

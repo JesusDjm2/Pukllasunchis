@@ -47,6 +47,7 @@
                 'grupo' => $grupo,
                 'rutaVer' => 'taqe.investigador.trabajos.ver',
                 'rutaZip' => 'taqe.investigador.descargar',
+                'rutaRepositorio' => 'taqe.investigador.repositorio',
                 'compacto' => true,
             ])
         @empty

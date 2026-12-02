@@ -303,6 +303,7 @@ Route::middleware('auth')->group(function () {
     // ── Investigaciones — encargados/organizadores de un Proyecto Integrador (proyecto_docente) ────
     Route::middleware('role:docente|admin|super-admin')->prefix('proyectos-integradores')->name('taqe.proyecto.')->group(function () {
         Route::get('/{proyecto}/taqe', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'index'])->name('index');
+        Route::post('/taqe/{grupo}/valorar', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'valorar'])->name('valorar');
         Route::get('/taqe/trabajos/{trabajo}/ver', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'verTrabajo'])->name('trabajos.ver');
         Route::get('/taqe/{grupo}/descargar/{que}', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'descargarZip'])->whereIn('que', ['evidencias', 'final', 'todo'])->name('descargar');
     });
@@ -310,6 +311,7 @@ Route::middleware('auth')->group(function () {
     // ── Investigaciones — seguimiento institucional del Investigador ──────
     Route::middleware('role:investigador')->prefix('taqe-investigador')->group(function () {
         Route::get('/', [App\Http\Controllers\TaqeInvestigadorController::class, 'index'])->name('taqe.investigador.index');
+        Route::post('/{grupo}/repositorio', [App\Http\Controllers\TaqeInvestigadorController::class, 'toggleRepositorio'])->name('taqe.investigador.repositorio');
         Route::post('/solicitudes/{solicitud}/atender', [App\Http\Controllers\TaqeInvestigadorController::class, 'marcarAtendida'])->name('taqe.investigador.solicitudes.atender');
         Route::get('/trabajos/{trabajo}/ver', [App\Http\Controllers\TaqeInvestigadorController::class, 'verTrabajo'])->name('taqe.investigador.trabajos.ver');
         Route::get('/{grupo}/descargar/{que}', [App\Http\Controllers\TaqeInvestigadorController::class, 'descargarZip'])->whereIn('que', ['evidencias', 'final', 'todo'])->name('taqe.investigador.descargar');
@@ -318,6 +320,8 @@ Route::middleware('auth')->group(function () {
     // ── Investigaciones — gestión institucional del Super Admin (control total sobre cualquier grupo) ──
     Route::middleware('role:super-admin')->prefix('admin/taqe')->name('admin.taqe.')->group(function () {
         Route::get('/', [App\Http\Controllers\TaqeSuperAdminController::class, 'index'])->name('index');
+        Route::post('/{grupo}/valorar', [App\Http\Controllers\TaqeSuperAdminController::class, 'valorar'])->name('valorar');
+        Route::post('/{grupo}/repositorio', [App\Http\Controllers\TaqeSuperAdminController::class, 'toggleRepositorio'])->name('repositorio');
         Route::get('/{grupo}/alumnos-disponibles', [App\Http\Controllers\TaqeSuperAdminController::class, 'alumnosDisponibles'])->name('alumnosDisponibles');
         Route::post('/{grupo}/integrantes', [App\Http\Controllers\TaqeSuperAdminController::class, 'agregarIntegrantes'])->name('integrantes.agregar');
         Route::delete('/{grupo}/integrantes/{integrante}', [App\Http\Controllers\TaqeSuperAdminController::class, 'retirarIntegrante'])->name('integrantes.retirar');
@@ -399,7 +403,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('capacidades', CapacidadesController::class)->names('capacidades');
     Route::resource('enfoques', EnfoquesController::class)->names('enfoques');
     // Proyectos Integradores: solo admin y super-admin (antes bastaba con iniciar sesión).
-    Route::resource('proyectos', ProyectoController::class)->names('proyectos')->middleware('role:admin|super-admin');
+    Route::resource('proyectos', ProyectoController::class)->names('proyectos')->middleware('role:admin|super-admin|investigador');
     Route::resource('estandares', EstandaresController::class)->names('estandares');
 
     // ── Períodos ──────────────────────────────────────────────
