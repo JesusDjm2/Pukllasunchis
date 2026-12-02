@@ -21,9 +21,9 @@
     <section class="al-hero cr-hero">
         <div class="al-hero-fila">
             <div class="al-hero-texto">
-                <span class="al-kicker">Proceso de titulación · Trabajo de Investigación</span>
+                <span class="al-kicker">Proceso de titulación · Repositorio Institucional</span>
                 <h1>Registro en el Repositorio Institucional Digital</h1>
-                <p class="al-hero-sub">Depósito oficial de tu Trabajo de Investigación en el Repositorio Digital de Acceso Abierto de la EESPP Pukllasunchis. Al no registrar observaciones, recibirás el identificador permanente (URL Handle) en un plazo de hasta 30 días hábiles.</p>
+                <p class="al-hero-sub">Señor: <strong>Richard Suárez Sánchez</strong> — Director de la Escuela de Educación Superior Pedagógica Pukllasunchis. Recibirás en tu correo institucional la notificación cuando tu trabajo sea subido al repositorio (plazo máximo: 30 días hábiles, si no hay observaciones). <a href="https://drive.google.com/drive/folders/1WkmdneXA1U4EAyaWvWm5DRWzctmM5aoO" target="_blank" rel="noopener" style="color:#ffd98e;text-decoration:underline;">Ver videos guía</a>.</p>
             </div>
             @if ($ultima)
                 @php [$cl, $ic, $tx] = match ($estado) {
@@ -121,22 +121,66 @@
                         </div>
                         @error('modalidad')<div class="cr-error">{{ $message }}</div>@enderror
                     </fieldset>
+                    <fieldset class="cr-grupo-opc mt-3">
+                        <legend>En mi condición de <span class="cr-req">*</span></legend>
+                        <div class="cr-opciones">
+                            @foreach (['Egresado' => 'Egresado', 'Bachiller' => 'Bachiller'] as $clave => $etiqueta)
+                                <label class="cr-opcion">
+                                    <input type="radio" name="condicion" value="{{ $clave }}" @checked($v('condicion') === $clave) required>
+                                    <span><i class="fas fa-user-graduate"></i><span>{{ $etiqueta }}</span></span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('condicion')<div class="cr-error">{{ $message }}</div>@enderror
+                    </fieldset>
                 </div>
             </div>
 
-            {{-- 2. Trabajo de Investigación --}}
+            {{-- 2. Trabajo de Investigación o Tesis --}}
             <div class="al-card">
-                <div class="al-card-cab"><span class="cr-num">2</span><div><h2>Versión definitiva del Trabajo de Investigación</h2><p>Ingresa el título completo y el enlace o archivo Word de la versión definitiva de tu TI.</p></div></div>
+                <div class="al-card-cab"><span class="cr-num">2</span><div><h2>Trabajo de Investigación o Tesis</h2><p>Con el debido respeto me presento y solicito el registro en el Repositorio Institucional de:</p></div></div>
                 <div class="al-card-cuerpo">
+                    <fieldset class="cr-grupo-opc mb-3">
+                        <legend>Tipo de trabajo <span class="cr-req">*</span></legend>
+                        <div class="cr-opciones">
+                            <label class="cr-opcion">
+                                <input type="radio" name="etapa" value="ti" @checked($v('etapa') === 'ti') required>
+                                <span><i class="fas fa-book"></i><span>Trabajo de Investigación para optar al grado de Bachiller</span></span>
+                            </label>
+                            <label class="cr-opcion">
+                                <input type="radio" name="etapa" value="tesis" @checked($v('etapa') === 'tesis') required>
+                                <span><i class="fas fa-graduation-cap"></i><span>Tesis para optar al título de Licenciado</span></span>
+                            </label>
+                        </div>
+                        @error('etapa')<div class="cr-error">{{ $message }}</div>@enderror
+                    </fieldset>
                     <div class="al-form-grid">
                         <label class="al-form-ancho">
-                            Título completo del Trabajo de Investigación <span class="cr-req">*</span>
+                            Título completo de tu Trabajo de Investigación o Tesis <span class="cr-req">*</span>
                             <textarea name="titulo" rows="3" class="al-campo @error('titulo') is-invalid @enderror" required maxlength="1000">{{ $v('titulo') }}</textarea>
                         </label>
+                        <label>
+                            Área de Investigación <span class="cr-req">*</span>
+                            <select name="area" id="repoArea" class="al-campo @error('area') is-invalid @enderror" required>
+                                <option value="">Selecciona un área…</option>
+                                @foreach (Solicitud::AREAS as $clave => $nombre)
+                                    <option value="{{ $clave }}" @selected($v('area') === $clave)>{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                        </label>
+                        <label>
+                            Línea de Investigación <span class="cr-req">*</span>
+                            <select name="linea" id="repoLinea" class="al-campo @error('linea') is-invalid @enderror" required>
+                                <option value="">Selecciona una línea…</option>
+                                @foreach (Solicitud::LINEAS as $clave => $nombre)
+                                    <option value="{{ $clave }}" data-area="{{ substr($clave, 0, 2) }}" @selected($v('linea') === $clave)>{{ $nombre }}</option>
+                                @endforeach
+                            </select>
+                        </label>
                         <label class="al-form-ancho">
-                            Enlace de la versión definitiva del TI en Word (Google Docs / Drive)
-                            <input type="url" name="link_ti_final" class="al-campo @error('link_ti_final') is-invalid @enderror" value="{{ $v('link_ti_final') }}" maxlength="1000" placeholder="https://docs.google.com/document/d/...">
-                            <span class="cr-ayuda">Asegúrate de habilitar el permiso de lectura para cualquier usuario con el enlace (o adjunta el archivo Word abajo).</span>
+                            Anexo 1: Enlace de Google Docs de la versión final del TI o Tesis <span class="cr-req">*</span>
+                            <input type="url" name="link_ti_final" class="al-campo @error('link_ti_final') is-invalid @enderror" value="{{ $v('link_ti_final') }}" required maxlength="1000" placeholder="https://docs.google.com/document/d/...">
+                            <span class="cr-ayuda">Si estás tramitando Bachillerato, adjunta solo el TI; si es Licenciatura, solo la Tesis. Asegúrate de abrir el permiso de lectura.</span>
                         </label>
                     </div>
 
@@ -144,7 +188,7 @@
                         <label class="cr-archivo js-repo-archivo @error('ti_word') is-invalid @enderror" data-max="20">
                             <input type="file" name="ti_word" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
                             <span class="cr-archivo-icono"><i class="fas fa-file-word"></i></span>
-                            <span class="cr-archivo-texto"><strong>Archivo de la versión definitiva del TI en Word (.doc o .docx)</strong><small class="js-repo-nombre">Opcional si ya pegaste el enlace arriba (máx. 20 MB).</small></span>
+                            <span class="cr-archivo-texto"><strong>Archivo Word de la versión final (opcional)</strong><small class="js-repo-nombre">Si deseas, además del enlace puedes adjuntar el archivo .doc o .docx (máx. 20 MB).</small></span>
                         </label>
                         @error('ti_word')<div class="cr-error">{{ $message }}</div>@enderror
                     </div>
@@ -157,21 +201,23 @@
                 <div class="al-card-cuerpo">
                     <div class="d-flex flex-wrap mb-3" style="gap:.5rem;">
                         <a href="{{ asset('pdf/Autorizacion-Puklla.docx') }}" target="_blank" class="al-btn al-btn-borde al-btn-sm"><i class="fas fa-download"></i> Autorización de Repositorio (.docx)</a>
+                        <a href="https://docs.google.com/document/d/11tirZJ5viv9eYTVJM4waDp3lL421F716/edit?usp=drive_link&ouid=109591190794430336480&rtpof=true&sd=true" target="_blank" rel="noopener" class="al-btn al-btn-borde al-btn-sm"><i class="fas fa-external-link-alt"></i> Declaración de Autenticidad (Google Docs)</a>
                         <a href="{{ asset('pdf/Declaración-jurada-de-autenticidad.docx') }}" target="_blank" class="al-btn al-btn-borde al-btn-sm"><i class="fas fa-download"></i> Declaración de Autenticidad (.docx)</a>
                     </div>
 
-                    <label class="cr-archivo js-repo-archivo @error('autorizacion') is-invalid @enderror" data-max="10">
-                        <input type="file" name="autorizacion" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+                    <label class="cr-archivo js-repo-archivo @error('autorizaciones') is-invalid @enderror @error('autorizaciones.*') is-invalid @enderror" data-max="10" data-varios="5">
+                        <input type="file" name="autorizaciones[]" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required>
                         <span class="cr-archivo-icono"><i class="fas fa-file-signature"></i></span>
-                        <span class="cr-archivo-texto"><strong>Autorización de depósito en repositorio firmada <span class="cr-req">*</span></strong><small class="js-repo-nombre">PDF o Word (.doc, .docx) · máx. 10 MB.</small></span>
+                        <span class="cr-archivo-texto"><strong>Anexo 2: Formato de autorización de depósito en repositorio <span class="cr-req">*</span></strong><small class="js-repo-nombre">Deben subir una autorización por cada tesista (hasta 5 archivos Word o PDF · máx. 10 MB c/u).</small></span>
                     </label>
-                    @error('autorizacion')<div class="cr-error">{{ $message }}</div>@enderror
+                    @error('autorizaciones')<div class="cr-error">{{ $message }}</div>@enderror
+                    @error('autorizaciones.*')<div class="cr-error">{{ $message }}</div>@enderror
 
                     <div class="mt-3">
                         <label class="cr-archivo js-repo-archivo @error('declaracion_autenticidad') is-invalid @enderror" data-max="10">
                             <input type="file" name="declaracion_autenticidad" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
                             <span class="cr-archivo-icono"><i class="fas fa-file-alt"></i></span>
-                            <span class="cr-archivo-texto"><strong>Declaración jurada de autenticidad firmada <span class="cr-req">*</span></strong><small class="js-repo-nombre">PDF o Word (.doc, .docx) · máx. 10 MB.</small></span>
+                            <span class="cr-archivo-texto"><strong>Anexo 3: Declaración jurada de autenticidad en formato WORD/PDF <span class="cr-req">*</span></strong><small class="js-repo-nombre">Completa la información reemplazando lo que está en color rojo y sube el archivo (máx. 10 MB).</small></span>
                         </label>
                         @error('declaracion_autenticidad')<div class="cr-error">{{ $message }}</div>@enderror
                     </div>
@@ -200,6 +246,7 @@
                         <span><strong>Declaración de veracidad.</strong> Declaro bajo juramento que la información y documentos adjuntos expresan la verdad.</span>
                     </label>
                     @error('declaracion')<div class="cr-error">{{ $message }}</div>@enderror
+                    <div class="cr-ayuda mt-2"><i class="fas fa-info-circle mr-1"></i>Tu solicitud será atendida siempre que los documentos cumplan el formato establecido. En caso de observación, no se contabilizan los días hábiles hasta que se reenvíe subsanada.</div>
                 </div>
                 <div class="al-form-pie">
                     <a href="{{ $volver }}#titulacion" class="al-btn al-btn-borde">Cancelar</a>
@@ -249,6 +296,18 @@
 (function () {
     var form = document.getElementById('repoTiForm');
     if (!form) return;
+    var selArea = document.getElementById('repoArea'), selLinea = document.getElementById('repoLinea');
+    function filtrarLineas() {
+        if (!selArea || !selLinea) return;
+        var area = selArea.value;
+        Array.prototype.forEach.call(selLinea.options, function (opt) {
+            if (!opt.value) return;
+            var ok = !area || opt.dataset.area === area;
+            opt.hidden = !ok; opt.disabled = !ok;
+            if (!ok && opt.selected) selLinea.value = '';
+        });
+    }
+    if (selArea) { selArea.addEventListener('change', filtrarLineas); filtrarLineas(); }
     document.querySelectorAll('.js-repo-archivo').forEach(function (caja) {
         var input = caja.querySelector('input'), nombre = caja.querySelector('.js-repo-nombre'), inicial = nombre.innerHTML;
         var max = +caja.dataset.max, varios = +(caja.dataset.varios || 1);

@@ -34,13 +34,19 @@ class MiSolicitudRepositorioTiController extends Controller
         $ultima = $historial->first();
 
         $programa = (string) MiSolicitudPtiController::programaDe($user);
+        $avance = $seguimiento->avance();
+        $etapaSugerida = $avance->hitos['tesis_aprobada']['logrado'] || $avance->hitos['bachiller']['logrado'] ? 'tesis' : 'ti';
 
         $valores = [
             'celulares' => (string) (($user->alumno ?? $user->alumnoB)?->numero ?: $user->telefono),
             'programa_estudios' => in_array($programa, Solicitud::PROGRAMAS_ESTUDIOS, true) ? $programa : '',
             'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
+            'condicion' => $etapaSugerida === 'tesis' ? 'Bachiller' : 'Egresado',
+            'etapa' => $etapaSugerida,
+            'area' => (string) ($seguimiento->pti?->area ?? ''),
+            'linea' => (string) ($seguimiento->pti?->linea ?? ''),
             'titulo' => (string) ($seguimiento->tesis?->titulo ?: $seguimiento->pti?->titulo),
-            'link_ti_final' => (string) $seguimiento->tesis?->link_ti,
+            'link_ti_final' => (string) ($etapaSugerida === 'tesis' ? $seguimiento->tesis?->link_tesis : $seguimiento->tesis?->link_ti),
             'numero_boleta' => '',
         ];
 
@@ -49,6 +55,10 @@ class MiSolicitudRepositorioTiController extends Controller
                 'celulares' => $ultima->celulares,
                 'programa_estudios' => $ultima->programa_estudios ?: $valores['programa_estudios'],
                 'modalidad' => $ultima->datos['modalidad'] ?? $valores['modalidad'],
+                'condicion' => $ultima->datos['condicion'] ?? $valores['condicion'],
+                'etapa' => $ultima->datos['etapa'] ?? $valores['etapa'],
+                'area' => $ultima->datos['area'] ?? $valores['area'],
+                'linea' => $ultima->datos['linea'] ?? $valores['linea'],
                 'titulo' => $ultima->titulo ?: $valores['titulo'],
                 'link_ti_final' => $ultima->datos['link_ti_final'] ?? $valores['link_ti_final'],
                 'numero_boleta' => (string) $ultima->numero_boleta,
@@ -91,24 +101,29 @@ class MiSolicitudRepositorioTiController extends Controller
             'celulares' => 'required|string|min:9|max:200',
             'programa_estudios' => 'required|in:'.implode(',', Solicitud::PROGRAMAS_ESTUDIOS),
             'modalidad' => 'required|in:'.implode(',', array_keys(Solicitud::MODALIDADES_FORMACION)),
+            'condicion' => 'required|in:Egresado,Bachiller',
+            'etapa' => 'required|in:ti,tesis',
+            'area' => 'required|in:'.implode(',', array_keys(Solicitud::AREAS)),
+            'linea' => 'required|in:'.implode(',', array_keys(Solicitud::LINEAS)),
             'titulo' => 'required|string|min:10|max:1000',
-            'link_ti_final' => 'nullable|url|max:1000|required_without:ti_word',
-            'ti_word' => 'nullable|file|mimes:doc,docx|max:20480|required_without:link_ti_final',
-            'autorizacion' => 'required|file|mimes:pdf,doc,docx|max:10240',
+            'link_ti_final' => 'required|url|max:1000',
+            'ti_word' => 'nullable|file|mimes:doc,docx|max:20480',
+            'autorizaciones' => 'required|array|min:1|max:5',
+            'autorizaciones.*' => 'file|mimes:pdf,doc,docx|max:10240',
             'declaracion_autenticidad' => 'required|file|mimes:pdf,doc,docx|max:10240',
             'numero_boleta' => 'required|string|min:4|max:60',
             'comprobantes' => 'required|array|min:1|max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
-            'link_ti_final.required_without' => 'Ingresa el enlace o adjunta el archivo Word de la versión definitiva de tu TI.',
-            'link_ti_final.url' => 'El enlace de la versión definitiva del TI debe ser una URL válida (https://...).',
-            'ti_word.required_without' => 'Adjunta el archivo Word (.doc o .docx) o ingresa el enlace de la versión definitiva de tu TI.',
-            'ti_word.mimes' => 'La versión definitiva del TI debe ser un archivo Word (.doc o .docx).',
-            'ti_word.max' => 'El archivo Word del TI no debe pesar más de 20 MB.',
-            'autorizacion.required' => 'Adjunta la Autorización de depósito en repositorio firmada.',
-            'autorizacion.mimes' => 'La Autorización de depósito debe ser PDF o Word (.doc, .docx).',
-            'declaracion_autenticidad.required' => 'Adjunta la Declaración jurada de autenticidad firmada.',
+            'link_ti_final.required' => 'Ingresa el enlace de Google Docs de la versión final de tu Trabajo de Investigación o Tesis.',
+            'link_ti_final.url' => 'El enlace de la versión final debe ser una URL válida (https://...).',
+            'ti_word.mimes' => 'El archivo opcional debe ser Word (.doc o .docx).',
+            'ti_word.max' => 'El archivo Word no debe pesar más de 20 MB.',
+            'autorizaciones.required' => 'Adjunta la Autorización de depósito en repositorio (una por cada tesista).',
+            'autorizaciones.max' => 'Puedes adjuntar hasta 5 archivos de autorización.',
+            'autorizaciones.*.mimes' => 'Cada autorización debe ser PDF o Word (.doc, .docx).',
+            'declaracion_autenticidad.required' => 'Adjunta la Declaración jurada de autenticidad.',
             'declaracion_autenticidad.mimes' => 'La Declaración jurada debe ser PDF o Word (.doc, .docx).',
             'numero_boleta.required' => 'Ingresa el número de tu boleta electrónica oficial.',
             'comprobantes.required' => 'Adjunta tu boleta electrónica oficial emitida por la EESPP.',
@@ -118,10 +133,17 @@ class MiSolicitudRepositorioTiController extends Controller
             'celulares' => 'número de celular',
             'programa_estudios' => 'programa de estudios',
             'modalidad' => 'modalidad de formación',
-            'titulo' => 'título del Trabajo de Investigación',
-            'link_ti_final' => 'enlace del TI en Word',
+            'condicion' => 'condición',
+            'etapa' => 'tipo de trabajo',
+            'area' => 'área de investigación',
+            'linea' => 'línea de investigación',
+            'titulo' => 'título del trabajo',
+            'link_ti_final' => 'enlace de Google Docs',
             'numero_boleta' => 'número de boleta electrónica',
         ]);
+        if (! str_starts_with($data['linea'], $data['area'].'-')) {
+            return back()->withInput()->withErrors(['linea' => 'La línea elegida no pertenece al área de investigación elegida.']);
+        }
 
         $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
         $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
@@ -153,8 +175,12 @@ class MiSolicitudRepositorioTiController extends Controller
             'titulo' => trim($data['titulo'], " \"“”"),
             'datos' => array_filter([
                 'modalidad' => $data['modalidad'],
-                'link_ti_final' => filled($data['link_ti_final'] ?? null) ? trim($data['link_ti_final']) : null,
-                'autorizacion' => $guardar($request->file('autorizacion')),
+                'condicion' => $data['condicion'],
+                'etapa' => $data['etapa'],
+                'area' => $data['area'],
+                'linea' => $data['linea'],
+                'link_ti_final' => trim($data['link_ti_final']),
+                'autorizacion' => collect($request->file('autorizaciones'))->map($guardar)->implode(','),
                 'declaracion_autenticidad' => $guardar($request->file('declaracion_autenticidad')),
             ]),
             'archivo' => $request->hasFile('ti_word') ? $guardar($request->file('ti_word')) : null,

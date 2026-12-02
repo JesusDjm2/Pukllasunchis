@@ -115,12 +115,13 @@ class SolicitudRepositorioTiController extends Controller
     private function registrarRepositorio(Solicitud $s, ?string $urlRepo): int
     {
         $ids = array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]));
+        $campo = ($s->datos['etapa'] ?? 'ti') === 'tesis' ? 'url_repositorio' : 'url_repositorio_ti';
         $n = 0;
         foreach (SeguimientoTitulacion::with('tesis')->whereIn('user_id', $ids)->get() as $seg) {
             $tesis = $seg->tesis ?: Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
             $update = [];
-            if ($urlRepo && blank($tesis->url_repositorio_ti)) {
-                $update['url_repositorio_ti'] = $urlRepo;
+            if ($urlRepo && blank($tesis->{$campo})) {
+                $update[$campo] = $urlRepo;
             }
             if (blank($tesis->titulo) && filled($s->titulo)) {
                 $update['titulo'] = $s->titulo;

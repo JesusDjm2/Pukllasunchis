@@ -156,7 +156,9 @@
                                             @if ($s)<div><dt>Envió</dt><dd>{{ trim($s->apellidos.', '.$s->name) }}<br><small class="text-muted">DNI {{ $s->dni ?: '—' }}</small></dd></div>@endif
                                             @if ($r->celulares)<div><dt>Celular</dt><dd>{{ $r->celulares }}</dd></div>@endif
                                             @if ($r->correo)<div><dt>Correo</dt><dd>{{ $r->correo }}</dd></div>@endif
-                                            <div><dt>Programa · Modalidad</dt><dd>{{ collect([$r->programa_estudios, Solicitud::MODALIDADES_FORMACION[$r->datos['modalidad'] ?? ''] ?? ($r->datos['modalidad'] ?? null)])->filter()->implode(' · ') }}</dd></div>
+                                            <div><dt>Programa · Modalidad</dt><dd>{{ collect([$r->programa_estudios, Solicitud::MODALIDADES_FORMACION[$r->datos['modalidad'] ?? ''] ?? ($r->datos['modalidad'] ?? null), $r->datos['condicion'] ?? null])->filter()->implode(' · ') }}</dd></div>
+                                            @if ($r->datos['etapa'] ?? null)<div><dt>Tipo de trámite</dt><dd>{{ $r->datos['etapa'] === 'tesis' ? 'Tesis (Licenciado)' : 'Trabajo de Investigación (Bachiller)' }}</dd></div>@endif
+                                            @if ($r->area())<div class="tp-carta-ancho"><dt>Área / Línea</dt><dd>{{ $r->area() }}@if ($r->linea())<br><small class="text-muted">{{ $r->linea() }}</small>@endif</dd></div>@endif
                                             @if ($r->numero_boleta)<div><dt>N° de Boleta</dt><dd><strong>{{ $r->numero_boleta }}</strong></dd></div>@endif
                                             @if ($urlRepo)<div class="tp-carta-ancho"><dt>URL Handle</dt><dd><a href="{{ $urlRepo }}" target="_blank" rel="noopener">{{ $urlRepo }}</a></dd></div>@endif
                                             @if ($r->observacion)<div class="tp-carta-ancho"><dt>{{ $r->estado === 'observada' ? 'Observación' : 'Mensaje de atención' }}</dt><dd class="tp-carta-mensaje">{{ $r->observacion }}</dd></div>@endif
