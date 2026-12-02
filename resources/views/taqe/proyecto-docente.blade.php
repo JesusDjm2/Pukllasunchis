@@ -13,6 +13,7 @@
     {{-- Mismo diseño que la vista del alumno (memoria: feedback_diseno_unificado). Solo lectura. --}}
     @include('alumnos.partials.ui')
     @include('taqe._estilos')
+    @include('partials.flash-swal')
 
     <div class="container-fluid docente-ui-page al-ui">
         <section class="al-hero">
@@ -57,16 +58,27 @@
                 <div><div class="al-stat-valor">{{ $finalizados }}</div><div class="al-stat-etiqueta">Entregados</div></div></div>
         </div>
 
+        @if ($grupos->isNotEmpty())
+            @include('taqe._barra-compacta', ['total' => $grupos->count()])
+        @endif
+
         @forelse ($grupos as $grupo)
             @include('taqe._grupo-gestion', [
                 'grupo' => $grupo,
                 'rutaVer' => 'taqe.proyecto.trabajos.ver',
                 'rutaZip' => 'taqe.proyecto.descargar',
                 'rutaValorar' => (in_array($rol, ['encargado', 'organizador'], true) || auth()->user()?->hasRole('super-admin')) ? 'taqe.proyecto.valorar' : null,
+                'compacto' => true,
             ])
         @empty
             <div class="al-card"><div class="al-vacio"><i class="fas fa-flask"></i>Aún no hay grupos de Investigaciones en este Proyecto Integrador.</div></div>
         @endforelse
+
+        @if ($grupos->isNotEmpty())
+            <div class="al-card d-none" data-tq-sin-resultados>
+                <div class="al-vacio"><i class="fas fa-search"></i>No hay grupos que coincidan con tu búsqueda.</div>
+            </div>
+        @endif
     </div>
 
     @include('taqe._visor')
