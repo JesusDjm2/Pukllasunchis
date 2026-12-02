@@ -79,7 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
     // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
     Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
         ->name('mi-titulacion.revision-ti');
@@ -95,6 +95,11 @@ Route::middleware('auth')->group(function () {
         ->name('mi-titulacion.rd-ti');
     Route::post('/mi-titulacion/rd-ti', [App\Http\Controllers\Titulacion\MiSolicitudRdTiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.rd-ti.enviar');
+    // Solicitud de registro en el Repositorio Institucional Digital (cód. 19).
+    Route::get('/mi-titulacion/repositorio-ti', [App\Http\Controllers\Titulacion\MiSolicitudRepositorioTiController::class, 'crear'])
+        ->name('mi-titulacion.repositorio-ti');
+    Route::post('/mi-titulacion/repositorio-ti', [App\Http\Controllers\Titulacion\MiSolicitudRepositorioTiController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.repositorio-ti.enviar');
     // Revisión de originalidad (Turnitin) del TI o de la Tesis, con el proceso ya iniciado.
     Route::get('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'crear'])
         ->name('mi-titulacion.originalidad');
@@ -739,6 +744,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-rd-ti', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'index'])->name('solicitudes-rd-ti.index');
             Route::post('/solicitudes-rd-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'atender'])->name('solicitudes-rd-ti.atender');
             Route::post('/solicitudes-rd-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'observar'])->name('solicitudes-rd-ti.observar');
+            // Solicitudes de registro en el Repositorio Institucional Digital (cód. 19).
+            Route::get('/solicitudes-repositorio-ti', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'index'])->name('solicitudes-repositorio-ti.index');
+            Route::post('/solicitudes-repositorio-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'atender'])->name('solicitudes-repositorio-ti.atender');
+            Route::post('/solicitudes-repositorio-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'observar'])->name('solicitudes-repositorio-ti.observar');
             Route::get('/solicitudes-ampliacion', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'index'])->name('solicitudes-ampliacion.index');
             Route::post('/solicitudes-ampliacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'atender'])->name('solicitudes-ampliacion.atender');
             Route::post('/solicitudes-ampliacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'observar'])->name('solicitudes-ampliacion.observar');

@@ -64,6 +64,12 @@ class Solicitud extends Model
     /** Pago en Caja Cusco de la R.D. de aprobación del TI: [código, monto, concepto]. */
     public const PAGO_RD_TI = [17, 50.00, 'RD DE APROBACIÓN DE TI'];
 
+    /** Solicitud de registro en el Repositorio Institucional Digital (cód. 19). */
+    public const REPOSITORIO_TI = 'repositorio_ti';
+
+    /** Pago en Caja Cusco del registro en Repositorio: [código, monto, concepto]. */
+    public const PAGO_REPOSITORIO_TI = [19, 50.00, 'REGISTRO DEL TI AL REPOSITORIO'];
+
     /** Grados académicos a optar en la exposición del TI. */
     public const GRADOS_BACHILLER = [
         'Bachiller en Educación Inicial',
@@ -238,13 +244,13 @@ class Solicitud extends Model
      * Campos con archivos: 'archivo' y 'comprobante' (columnas); en datos, 'reporte' (Turnitin que sube quien
      * atiende), en la revisión del TI 'originalidad', 'fotos' e 'informe', y en fecha de exposición 'diapositivas'.
      */
-    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti'];
+    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad'];
 
     public function valorArchivo(string $campo): ?string
     {
         return match ($campo) {
             'archivo', 'comprobante' => $this->{$campo},
-            'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti' => $this->datos[$campo] ?? null,
+            'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad' => $this->datos[$campo] ?? null,
             default => null,
         };
     }

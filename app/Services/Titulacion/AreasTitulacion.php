@@ -84,6 +84,8 @@ class AreasTitulacion
         'solicitudes-fecha-exposicion.importar.aplicar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-rd-ti.atender' => self::AMBAS,
         'solicitudes-rd-ti.observar' => self::AMBAS,
+        'solicitudes-repositorio-ti.atender' => self::AMBAS,
+        'solicitudes-repositorio-ti.observar' => self::AMBAS,
         'solicitudes-revision-ti.importar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-revision-ti.importar.previa' => self::SOLO_SUPER_ADMIN,
         'solicitudes-revision-ti.importar.vista' => self::SOLO_SUPER_ADMIN,

@@ -456,10 +456,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Al no registrar observaciones, recibirás el identificador permanente (URL Handle) de registro oficial en el repositorio.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Registrar en Repositorio
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRepositorioTiController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.repositorio-ti') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-archive"></i> Registrar en Repositorio en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta" data-bs-toggle="modal" data-bs-target="#modalRepositorioTiIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -714,4 +720,5 @@
     @include('tramites.titulacion._modal_revision_ti')
     @include('tramites.titulacion._modal_fecha_exposicion')
     @include('tramites.titulacion._modal_rd_ti')
+    @include('tramites.titulacion._modal_repositorio_ti')
 @endsection

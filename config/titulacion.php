@@ -36,6 +36,11 @@ return [
      */
     'rd_ti_alumnos' => (bool) env('TITULACION_RD_TI_ALUMNOS', true),
 
+    /*
+     * Solicitud de registro en el Repositorio Institucional Digital (cód. 19) desde la intranet del alumno.
+     */
+    'repositorio_ti_alumnos' => (bool) env('TITULACION_REPOSITORIO_TI_ALUMNOS', true),
+
     'guias' => [
         'pti' => env('TITULACION_GUIA_PTI'),
         'ti' => env('TITULACION_GUIA_TI'),
@@ -203,7 +208,9 @@ return [
                 ['Autorización de registro en repositorio (.docx)', 'pdf/Autorizacion-Puklla.docx'],
                 ['Declaración jurada de autenticidad (.docx)', 'pdf/Declaración-jurada-de-autenticidad.docx'],
             ],
-            'formulario' => ['Formulario de registro en repositorio', 'https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform'],
+            'formulario' => env('TITULACION_REPOSITORIO_TI_ALUMNOS', true)
+                ? ['Formulario de registro en repositorio', 'mi-titulacion.repositorio-ti']
+                : ['Formulario de registro en repositorio', 'https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform'],
             'adjuntar' => [
                 'Enlace a la versión final del TI en Word',
                 'Autorización de depósito en repositorio en Word',

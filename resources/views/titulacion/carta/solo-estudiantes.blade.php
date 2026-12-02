@@ -58,6 +58,17 @@
             'ruta' => route('titulacion.solicitudes-rd-ti.index'),
             'boton' => 'Ver solicitudes de R.D. de TI',
         ],
+        'repositorio-ti' => [
+            'titulo' => 'Repositorio Institucional Digital',
+            'kicker' => 'Proceso de titulación · Trabajo de Investigación',
+            'h1' => 'Solicitud de registro en el Repositorio Institucional Digital',
+            'sub' => 'Formulario con el que los tesistas, tras obtener su R.D. de aprobación de TI, solicitan el depósito oficial de su Trabajo de Investigación en el Repositorio Institucional.',
+            'cuando' => 'cuando ya cuentan con la R.D. de aprobación de su Trabajo de Investigación.',
+            'bandeja' => 'Solicitudes de Repositorio Institucional',
+            'area' => 'Secretaría y el Área de Investigación',
+            'ruta' => route('titulacion.solicitudes-repositorio-ti.index'),
+            'boton' => 'Ver solicitudes de Repositorio',
+        ],
         'ampliacion' => [
             'titulo' => 'Extensión de plazo de investigación',
             'kicker' => 'Proceso de titulación · Plan de Trabajo de Investigación',

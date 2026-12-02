@@ -181,6 +181,14 @@
                         'observada' => ['R.D. de aprobación de TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de R.D. de aprobación de TI fue observada: revísala y envíala de nuevo'],
                         default => ['R.D. de aprobación de TI', 'fa-gavel', 'bg-success', 'Tu solicitud de R.D. de aprobación de TI fue atendida'.(! empty($n->data['numero_rd']) ? ' (R.D. '.$n->data['numero_rd'].')' : '')],
                     },
+                    \App\Notifications\TitulacionRepositorioTiSolicitada::class => [
+                        'Repositorio Institucional', 'fa-archive', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita el registro de su TI en el Repositorio Institucional Digital',
+                    ],
+                    \App\Notifications\TitulacionRepositorioTiAtendida::class => match ($n->data['estado'] ?? '') {
+                        'observada' => ['Repositorio Institucional', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de Repositorio Institucional fue observada: revísala y envíala de nuevo'],
+                        default => ['Repositorio Institucional', 'fa-archive', 'bg-success', 'Tu Trabajo de Investigación fue registrado en el Repositorio Institucional'.(! empty($n->data['url_repositorio']) ? ' (URL Handle disponible)' : '')],
+                    },
                     \App\Notifications\TitulacionPtiHabilitada::class => [
                         'Titulación', 'fa-user-check', 'bg-success',
                         'Secretaría te habilitó para solicitar la aprobación de tu PTI: ya puedes enviarla desde tu intranet',

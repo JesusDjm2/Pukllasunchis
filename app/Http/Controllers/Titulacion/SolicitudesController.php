@@ -27,6 +27,7 @@ class SolicitudesController extends Controller
         Solicitud::REVISION_TI => 'titulacion.solicitudes-revision-ti.index',
         Solicitud::FECHA_EXPOSICION => 'titulacion.solicitudes-fecha-exposicion.index',
         Solicitud::RD_TI => 'titulacion.solicitudes-rd-ti.index',
+        Solicitud::REPOSITORIO_TI => 'titulacion.solicitudes-repositorio-ti.index',
     ];
 
     /** Integrantes que se pueden registrar en una solicitud. */

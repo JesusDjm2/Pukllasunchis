@@ -275,6 +275,32 @@
             </a>
         @endif
 
+        {{-- ── Solicitud de registro en Repositorio Institucional Digital: con RD de TI aprobada y hasta registrar Handle o Bachiller. ── --}}
+        @php
+            $mostrarRepoTi = ! $ptiVencido && config('titulacion.repositorio_ti_alumnos') && $avance->hitos['ti_aprobado']['logrado'] && ! $avance->hitos['ti_repositorio']['logrado'];
+            $repoTiUltima = $mostrarRepoTi ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::REPOSITORIO_TI, $persona)->first() : null;
+        @endphp
+        @if ($mostrarRepoTi)
+            @php
+                $repoUrl = $repoTiUltima?->datos['url_repositorio'] ?? null;
+                [$repoClase, $repoIcono, $repoTexto, $repoBoton] = match (true) {
+                    ! $repoTiUltima => ['', 'fa-archive', 'Con tu R.D. de aprobación de TI, solicita el depósito de tu Trabajo de Investigación en el Repositorio Institucional Digital.', 'Registrar en Repositorio'],
+                    $repoTiUltima->estado === 'recibida' => ['is-info', 'fa-inbox', 'Tu solicitud de registro en el Repositorio Institucional está en revisión (hasta 30 días hábiles).', 'Ver mi solicitud'],
+                    $repoTiUltima->estado === 'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de Repositorio Institucional fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    $repoTiUltima->estado === 'atendida' && $repoUrl => ['is-ok', 'fa-archive', 'Trabajo registrado en el Repositorio Institucional.', 'Ver enlace Handle'],
+                    default => ['is-ok', 'fa-check-circle', 'Tu solicitud de Repositorio Institucional fue atendida.', 'Ver detalle'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.repositorio-ti') }}" class="mt-carta {{ $repoClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $repoIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">Repositorio Institucional Digital</span>
+                    <span>{{ $repoTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $repoBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Qué hacer ahora: solo los trámites del tramo en curso ── --}}
         @unless ($ptiVencido)
             @include('titulacion._tramites_ayuda', ['bloque' => \App\Services\Titulacion\GuiaTramites::actual($avance), 'clavePersona' => 's'.$seguimiento->id])
