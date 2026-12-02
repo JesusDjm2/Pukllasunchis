@@ -18,7 +18,7 @@
         <header class="tl-hero">
             <div class="tl-hero__texto">
                 <div class="tl-hero__kicker"><i class="fas fa-stamp"></i> Titulación · Solicitudes · Secretaría</div>
-                <h1 class="tl-hero__titulo">Cartas de aceptación</h1>
+                <h1 class="tl-hero__titulo">Cartas de presentación</h1>
                 <p class="tl-hero__sub">Solicitudes de los estudiantes para la Institución Educativa donde harán su investigación. Revise los datos y el comprobante y envíe la respuesta de aprobación (plazo: {{ CartaAceptacion::DIAS_RESPUESTA }} días hábiles).</p>
             </div>
             <div class="tl-hero__acciones">

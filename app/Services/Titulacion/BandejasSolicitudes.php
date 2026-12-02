@@ -17,7 +17,7 @@ class BandejasSolicitudes
     /** clave => [título, icono, ruta, patrón de ruta activa, área que lo atiende]. En el orden del proceso. */
     public const PESTANAS = [
         'pti' => ['Aprobación de PTI', 'fa-file-signature', 'titulacion.solicitudes-pti.index', 'titulacion.solicitudes-pti.*', 'Investigación'],
-        'cartas' => ['Carta de aceptación', 'fa-envelope-open-text', 'titulacion.cartas.index', 'titulacion.cartas.*', 'Secretaría'],
+        'cartas' => ['Carta de presentación', 'fa-envelope-open-text', 'titulacion.cartas.index', 'titulacion.cartas.*', 'Secretaría'],
         'originalidad' => ['Revisión de originalidad', 'fa-spell-check', 'titulacion.solicitudes-originalidad.index', 'titulacion.solicitudes-originalidad.*', 'Investigación'],
         'revision-ti' => ['Revisión del TI', 'fa-user-check', 'titulacion.solicitudes-revision-ti.index', 'titulacion.solicitudes-revision-ti.*', 'Investigación'],
         'fecha-exposicion' => ['Fecha de exposición de TI', 'fa-calendar-check', 'titulacion.solicitudes-fecha-exposicion.index', 'titulacion.solicitudes-fecha-exposicion.*', 'Investigación'],

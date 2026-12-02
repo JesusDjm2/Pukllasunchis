@@ -20,7 +20,7 @@
     <div class="container-fluid tl">
         <header class="tl-hero">
             <div class="tl-hero__texto">
-                <div class="tl-hero__kicker"><i class="fas fa-file-import"></i> Secretaría · Cartas de aceptación</div>
+                <div class="tl-hero__kicker"><i class="fas fa-file-import"></i> Secretaría · Cartas de presentación</div>
                 <h1 class="tl-hero__titulo">Importar del formulario de Google</h1>
                 <p class="tl-hero__sub">Las solicitudes de Carta de Presentación hechas antes con los formularios de Google (Excel «Formularios de Titulación (Respuestas)», hojas «Carta de Presentación» y «Carta Presentación») se registran como <strong>aprobadas</strong>, con su fecha original y <strong>sin enviar correos</strong>. Se importan todas, también las repetidas, como historial.</p>
             </div>
