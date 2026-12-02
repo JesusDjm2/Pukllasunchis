@@ -149,7 +149,7 @@
                     <h6 class="collapse-header mt-2">Control del sistema</h6>
                     <a class="collapse-item {{ $activo('bitacora.*') }}" href="{{ route('bitacora.index') }}">Bitácora de accesos</a>
                     @if (Route::has('admin.taqe.index'))
-                        <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones — Gestión</a>
+                        <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones</a>
                     @endif
                     @if (Route::has('pukllabot.reindexar'))
                         {{-- Tras editar storage/app/pukllabot (enlaces, FAQ): el chat responde con lo nuevo. --}}
