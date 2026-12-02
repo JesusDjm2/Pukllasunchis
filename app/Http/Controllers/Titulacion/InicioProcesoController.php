@@ -103,7 +103,7 @@ class InicioProcesoController extends Controller
         return response()->json($grupo !== '' ? $lista : $lista->take(30));
     }
 
-    private const MOTIVO_YA_TIENE_PTI = 'ya tiene un PTI registrado';
+    public const MOTIVO_YA_TIENE_PTI = 'ya tiene un PTI registrado';
 
     private const SIN_PROMOCION = 'Egresados (sin promoción)';
 

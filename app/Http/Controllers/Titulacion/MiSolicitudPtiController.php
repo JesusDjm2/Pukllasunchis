@@ -186,7 +186,8 @@ class MiSolicitudPtiController extends Controller
                 'puedeRegistros' => $user->hasAnyRole(['super-admin', 'secretaria', 'gestor-titulacion']),
             ]);
         }
-        if ($motivo = InicioProcesoController::motivoNoPuede($user)) {
+        $motivo = InicioProcesoController::motivoNoPuede($user);
+        if ($motivo && $motivo !== InicioProcesoController::MOTIVO_YA_TIENE_PTI) {
             return view('titulacion.solicitud-pti.solicitar', [
                 'user' => $user, 'ultima' => null, 'valores' => [], 'fijos' => [], 'bloqueo' => $motivo,
                 'layout' => self::layout($user), 'alumno' => $user->alumno ?? $user->alumnoB, 'volver' => PanelDeUsuario::url($user),
