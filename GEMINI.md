@@ -51,3 +51,15 @@ Convención fija para todo formulario nuevo del módulo de Proceso de Titulació
 - **Qué hacer cuando esté lista la versión corregida (o si se descarta definitivamente)**:
   1. Si se desea volver a publicar, subir el archivo corregido sin firmas en `public/pdf/Plan-Anual-de-trabajo-2025.pdf` (local y producción por FTP).
   2. Eliminar este recordatorio de `GEMINI.md`.
+
+### 3. Desplegar a producción (FTP) y migrar cambios de TAQE / Proyectos Integradores (2026-12-01)
+- **Estado**: Pendiente de despliegue a producción (subido a GitHub `main` en commits `e4364c1` y `2a29dec` el 2026-12-01 por la noche; pendiente hacer `git pull` y subir por FTP desde la máquina del trabajo).
+- **Qué incluye**:
+  - Valoraciones 1–5 (`taqe_valoraciones`, `TaqeValoracion`, `ValoraGruposTaqe`) por Encargados/Organizadores y Super Admin + marca `seleccionado_repositorio` en `taqe_grupos` (Investigador y Super Admin) + filtros en barra compacta.
+  - Acceso CRUD completo a **Proyectos Integradores** para `super-admin|investigador` (sin `admin`) + selector mejorado de docentes con chips y limpieza automática de búsqueda.
+  - Migración nueva: `database/migrations/2026_12_01_000003_create_taqe_valoraciones_table.php`.
+- **Qué hacer al iniciar en la máquina del trabajo**:
+  1. Hacer `git pull origin main`.
+  2. Subir todos los archivos modificados/nuevos de estos commits a producción por FTP.
+  3. Ejecutar `php artisan migrate` en producción (para crear `taqe_valoraciones` y las columnas en `taqe_grupos`).
+  4. Eliminar este recordatorio de `GEMINI.md` una vez desplegado y verificado.
