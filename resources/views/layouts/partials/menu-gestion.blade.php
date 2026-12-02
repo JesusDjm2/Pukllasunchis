@@ -46,7 +46,9 @@
                 <a class="collapse-item {{ $activo('capacidades.*') }}" href="{{ route('capacidades.index') }}">Capacidades</a>
                 <a class="collapse-item {{ $activo('estandares.*') }}" href="{{ route('estandares.index') }}">Estándares</a>
                 <a class="collapse-item {{ $activo('enfoques.*') }}" href="{{ route('enfoques.index') }}">Enfoques</a>
-                <a class="collapse-item {{ $activo('proyectos.*') }}" href="{{ route('proyectos.index') }}">Proyectos integradores</a>
+                @if ($esSA)
+                    <a class="collapse-item {{ $activo('proyectos.*') }}" href="{{ route('proyectos.index') }}">Proyectos integradores</a>
+                @endif
             </div>
         </div>
     </li>

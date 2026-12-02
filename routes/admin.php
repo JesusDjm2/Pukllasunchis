@@ -403,7 +403,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('capacidades', CapacidadesController::class)->names('capacidades');
     Route::resource('enfoques', EnfoquesController::class)->names('enfoques');
     // Proyectos Integradores: solo admin y super-admin (antes bastaba con iniciar sesión).
-    Route::resource('proyectos', ProyectoController::class)->names('proyectos')->middleware('role:admin|super-admin|investigador');
+    Route::resource('proyectos', ProyectoController::class)->names('proyectos')->middleware('role:super-admin|investigador');
     Route::resource('estandares', EstandaresController::class)->names('estandares');
 
     // ── Períodos ──────────────────────────────────────────────
