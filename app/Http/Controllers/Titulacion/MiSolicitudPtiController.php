@@ -174,9 +174,11 @@ class MiSolicitudPtiController extends Controller
      */
     private function noCorresponde(User $user)
     {
-        $ptiActual = $user->seguimientoTitulacion?->pti;
-        if ($ptiActual && ! $ptiActual->estaVencido()) {
-            return redirect(PanelDeUsuario::url($user).'#titulacion')->with('info', 'Tu proceso de titulación ya está iniciado: tu PTI está registrado.');
+        $seguimiento = $user->seguimientoTitulacion;
+        $ptiActual = $seguimiento?->pti;
+        $ptiAprobado = (bool) $seguimiento?->avance()->hitos['pti_aprobado']['logrado'];
+        if ($ptiAprobado && ! $ptiActual?->estaVencido()) {
+            return redirect(PanelDeUsuario::url($user).'#titulacion')->with('info', 'Tu proceso de titulación ya está iniciado: tu PTI está aprobado.');
         }
         if (PanelDeUsuario::esPersonal($user)) {
             return view('titulacion.carta.solo-estudiantes', [
