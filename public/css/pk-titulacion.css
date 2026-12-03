@@ -932,14 +932,24 @@ body.tl-sin-scroll { overflow: hidden; }
 .tl .as-fila.is-inactivo .tit-c-nombre, .tl .as-fila.is-inactivo .as-c-inst { color: var(--t-tenue); }
 .tl .as-editar { width: auto; padding: 0 .6rem; gap: .35rem; font-size: .8rem; font-weight: 700; background: transparent; cursor: pointer; }
 .tl .as-tabla tr[hidden] { display: none; }
-.tl .as-tabla .as-detalle > td { background-color: var(--t-fondo-2) !important; padding: 1rem 1.1rem 1.1rem; }
-.tl .as-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .8rem 1rem; }
+.tl .as-tabla .as-detalle > td { background-color: var(--t-fondo-2) !important; padding: .95rem 1.15rem 1.1rem; }
+.tl .as-tabla .as-detalle form.al-form { background: #fff; border: 1px solid var(--t-borde); border-left: 3px solid var(--t-azul); border-radius: 12px; padding: 1.1rem 1.25rem; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
+.tl .as-campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem 1rem; }
+.tl .as-campo--ancho { grid-column: span 2; }
 .tl .as-campo label { display: block; margin-bottom: .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--t-suave); }
+.tl .as-campo .al-campo { width: 100%; }
 .tl .as-req { color: var(--t-rojo); }
-.tl .as-switch { margin-top: .9rem; }
-.tl .as-switch label { font-size: .86rem; color: var(--t-texto); }
+.tl .as-switch { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--t-borde); }
+.tl .as-switch label { font-size: .86rem; color: var(--t-texto); font-weight: 600; }
 .tl .as-switch small { display: block; font-size: .76rem; color: var(--t-suave); }
-.tl .as-acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.tl .as-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--t-borde); }
+@media (max-width: 991.98px) {
+    .tl .as-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+    .tl .as-campos { grid-template-columns: 1fr; }
+    .tl .as-campo--ancho { grid-column: span 1; }
+}
 .tl #as-alta[hidden] { display: none; }
 
 @media (max-width: 767.98px) {

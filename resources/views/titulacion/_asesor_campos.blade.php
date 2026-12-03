@@ -16,18 +16,18 @@
         <input type="text" id="{{ $prefijo }}-dni" name="dni" class="al-campo" maxlength="15" inputmode="numeric" value="{{ $valor('dni') }}">
     </div>
     <div class="as-campo">
-        <label for="{{ $prefijo }}-telefono">Teléfono</label>
-        <input type="tel" id="{{ $prefijo }}-telefono" name="telefono" class="al-campo" maxlength="30" value="{{ $valor('telefono') }}">
-    </div>
-    <div class="as-campo">
         <label for="{{ $prefijo }}-orcid">Código ORCID</label>
         <input type="text" id="{{ $prefijo }}-orcid" name="orcid" class="al-campo" maxlength="50" placeholder="0000-0000-0000-0000" value="{{ $valor('orcid') }}">
+    </div>
+    <div class="as-campo">
+        <label for="{{ $prefijo }}-telefono">Teléfono</label>
+        <input type="tel" id="{{ $prefijo }}-telefono" name="telefono" class="al-campo" maxlength="30" value="{{ $valor('telefono') }}">
     </div>
     <div class="as-campo">
         <label for="{{ $prefijo }}-email">Correo</label>
         <input type="email" id="{{ $prefijo }}-email" name="email" class="al-campo" maxlength="150" value="{{ $valor('email') }}">
     </div>
-    <div class="as-campo">
+    <div class="as-campo as-campo--ancho">
         <label for="{{ $prefijo }}-institucion">Institución</label>
         <input type="text" id="{{ $prefijo }}-institucion" name="institucion" class="al-campo" maxlength="150" placeholder="Si es externo" value="{{ $valor('institucion') }}">
     </div>
