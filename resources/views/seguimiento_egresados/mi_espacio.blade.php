@@ -6,7 +6,7 @@
 @if($esEntrevista)
 <x-seguimiento.encabezado seccion="entrevistas" :titulo="'Entrevista · ' . $titular->name . ' ' . $titular->apellidos"
     subtitulo="Preguntas de la campaña, ya llenadas con lo que se sabe de su perfil. Al guardar se actualiza su ficha de egresado.">
-    <a href="{{ route('seguimiento.entrevista.buscar') }}" class="al-btn al-btn-claro"><i class="fas fa-id-card"></i> Buscar otro DNI</a>
+    <a href="{{ route('seguimiento-egresados.mis-asignaciones', array_filter(['campana_id' => $campanaId, 'grupo_formacion' => $grupoFormacion ?? null])) }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Volver a Mis entrevistas</a>
 </x-seguimiento.encabezado>
 @else
 <x-seguimiento.encabezado seccion="mi" titulo="Mi seguimiento"
@@ -43,6 +43,20 @@
 </p>
 @if($borrador)<button type="button" id="restaurar">Continuar mi borrador guardado</button>@endif
 </header>
+
+{{-- Respuestas enviadas sin sesión (formulario con DNI) que esperan confirmación --}}
+@if($respuestaEnUso)
+    <div class="al-aviso is-info" role="status"><i class="fas fa-inbox"></i><div>
+        Cargamos en el formulario las respuestas enviadas sin iniciar sesión. Revísalas y guarda para {{ $esEntrevista ? 'validarlas' : 'confirmarlas' }}; hasta entonces no cambian la ficha.
+    </div></div>
+@elseif($pendientesPublicas->isNotEmpty())
+    <div class="al-aviso is-warn" role="status"><i class="fas fa-inbox"></i><div>
+        <strong>{{ $esEntrevista ? 'Este egresado tiene' : 'Tienes' }} {{ $pendientesPublicas->count() === 1 ? 'una respuesta enviada' : $pendientesPublicas->count().' respuestas enviadas' }} sin iniciar sesión, por verificar.</strong>
+        @foreach($pendientesPublicas as $pp)
+            <div class="mt-1"><a href="{{ request()->fullUrlWithQuery(['usar_respuesta' => $pp->id]) }}">Revisar la del {{ \Carbon\Carbon::parse($pp->created_at)->format('d/m/Y H:i') }} y {{ $esEntrevista ? 'validarla' : 'confirmarla' }} →</a></div>
+        @endforeach
+    </div></div>
+@endif
 
 @if(!empty($esPiloto))
     <div id="banner-piloto-beta" style="background: linear-gradient(135deg, var(--al-petroleo, #1e3a8a) 0%, var(--al-petroleo, #1e40af) 100%); color: #fff; padding: 18px 22px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);">
@@ -153,101 +167,7 @@
 @endif
 </section>
 
-<form id="perfil-form">
-<section>
-    <div class="d-flex flex-wrap justify-content-between align-items-center">
-        <h2>1 · Contacto y residencia</h2>
-        <span class="seg-origen-chip {{ $ultima ? 'seg-origen-confirmado' : 'seg-origen-verificar' }}">
-            {{ $ultima ? 'Precargado desde última confirmación' : 'Precargado desde ficha / encuesta (por confirmar)' }}
-        </span>
-    </div>
-    <div class="grid" id="contacto"></div>
-    <div id="residencia"></div>
-    <details class="mt-2">
-        <summary>¿Algún dato oficial de programa, año de egreso o titulación presenta discrepancia?</summary>
-        <p><small>Reporta aquí cualquier diferencia respecto a tu expediente oficial para que Coordinación y Secretaría Académica lo verifiquen sin alterar directamente las actas.</small></p>
-        <div id="discrepancia"></div>
-    </details>
-    @unless($esEntrevista)
-        <details><summary>Contacto alternativo para campañas (opcional)</summary><p>Un contacto de emergencia no se usa para campañas sin tu autorización específica.</p><div id="alterno"></div></details>
-    @endunless
-</section>
-
-<section>
-    <div class="d-flex flex-wrap justify-content-between align-items-center">
-        <h2>2 · Trabajo y trayectoria laboral</h2>
-        <span class="seg-origen-chip seg-origen-confirmado">Episodios longitudinales activos e históricos</span>
-    </div>
-    @if(!empty($antecedentesHistoricos))
-        <details class="mb-3">
-            <summary>Antecedentes declarados en encuestas y cortes previos ({{ count($antecedentesHistoricos) }}) — Referencia para contraste</summary>
-            @foreach($antecedentesHistoricos as $ant)
-                <div class="job">
-                    <p class="mb-1"><strong>{{ $ant['fuente_nombre'] }}</strong> · Corte: {{ $ant['fecha_corte'] }} · Fecha de observación: {{ $ant['observada_en'] }}
-                        <span class="seg-origen-chip seg-origen-confirmado">{{ $ant['naturaleza'] }} ({{ $ant['calidad'] }}) · Vínculo: {{ $ant['trayectoria_tipo'] }}</span>
-                    </p>
-                    <p class="mb-1">Situación declarada en ese corte: <strong>{{ $ant['situacion_laboral_declarada'] }}</strong>
-                        @if($ant['insercion_educativa_declarada']) · {{ $ant['insercion_educativa_declarada'] }}@endif
-                        @if($ant['sector_declarado']) · Sector: {{ $ant['sector_declarado'] }}@endif
-                        @if($ant['cargo_declarado']) · Cargo/función: {{ $ant['cargo_declarado'] }}@endif
-                        @if($ant['lugar_trabajo_texto_origen']) · Lugar (texto origen): {{ $ant['lugar_trabajo_texto_origen'] }}@endif
-                    </p>
-                    @if($ant['satisfaccion_historica_archivo'])<p class="mb-0"><small>Satisfacción histórica (archivo previo): {{ $ant['satisfaccion_historica_archivo'] }}</small></p>@endif
-                </div>
-            @endforeach
-        </details>
-    @endif
-    <div id="situacion"></div>
-    <p>Conservamos tus empleos anteriores. Para concluir un empleo, registra su fecha de fin; puedes tener varios empleos actuales.</p>
-    <div id="trabajos"></div>
-    <button type="button" id="agregar">Añadir un empleo</button>
-</section>
-
-<section>
-    <h2>3 · Formación y acompañamiento</h2>
-    @if(!empty($antecedentesHistoricos) && collect($antecedentesHistoricos)->contains(fn($a) => !empty($a['aporte_formacion_original']) || !empty($a['necesidades_formacion_original'])))
-        <details class="mb-3">
-            <summary>Expectativas formativas declaradas en cortes anteriores</summary>
-            @foreach($antecedentesHistoricos as $ant)
-                @if($ant['aporte_formacion_original'] || $ant['necesidades_formacion_original'])
-                    <div class="job">
-                        <p class="mb-1"><strong>{{ $ant['fuente_nombre'] }} ({{ $ant['fecha_corte'] }})</strong></p>
-                        @if($ant['aporte_formacion_original'])<p class="mb-1"><small>Aporte de formación declarado: {{ $ant['aporte_formacion_original'] }}</small></p>@endif
-                        @if($ant['necesidades_formacion_original'])<p class="mb-0"><small>Necesidades formativas declaradas: {{ $ant['necesidades_formacion_original'] }}</small></p>@endif
-                    </div>
-                @endif
-            @endforeach
-        </details>
-    @endif
-    <div id="formacion"></div>
-    @unless($esEntrevista)
-        <fieldset><legend>¿Hay algo en lo que te gustaría recibir apoyo de Pukllasunchis? (opcional)</legend><div id="apoyo"></div></fieldset>
-        @if (config('seguimiento.modulos_extra') && Route::has('ayllu.perfil'))
-            <p><a href="{{ route('ayllu.perfil') }}">Editar mi presentación en Ayllu Puklla y regalar una frase o saludo →</a></p>
-        @endif
-    @endunless
-</section>
-
-<details><summary>4 · Mi vínculo con las comunidades (opcional)</summary><p>Queremos conocer los caminos que has construido con las comunidades, hayas permanecido, regresado o llegado a una comunidad distinta de la tuya.</p><div id="comunidad"></div></details>
-<details><summary>5 · Encuentros y talleres (opcional)</summary><div id="encuentros"></div></details>
-
-@if($esEntrevista)
-    <section>
-        <label><input type="checkbox" id="confirmacion-verbal" required>El egresado confirmó verbalmente los datos registrados en esta entrevista.</label>
-        <p>Las observaciones del docente se registran en la llamada, separadas de las respuestas del egresado.</p>
-    </section>
-@endif
-
-<div class="sticky">
-    <button type="submit">{{ $esEntrevista ? 'Confirmar actualización de campaña' : 'Confirmar y guardar mi perfil' }}</button>
-    @unless($esEntrevista)
-        <button type="button" class="secondary" id="borrador">Guardar y continuar después</button>
-    @else
-        <a class="button secondary" href="{{ route('seguimiento-egresados.mis-asignaciones', array_filter(['campana_id' => $campanaId, 'grupo_formacion' => $grupoFormacion ?? null])) }}">Volver a Mis entrevistas</a>
-    @endunless
-    <p id="estado" role="status" aria-live="polite"></p>
-</div>
-</form>
+@include('seguimiento_egresados.partials.formulario_perfil', ['esPublico' => false])
 
 @unless($esEntrevista)
     <section>
@@ -306,7 +226,7 @@
 @endsection
 @push('scripts')
 <script>
-window.PUKLLA_PERFIL = {datos: @json($datos), borrador: @json($borrador), esEntrevista: @json($esEntrevista), campanaId: @json($campanaId), guardar: @json($esEntrevista ? route('seguimiento.panel.entrevista.guardar', ['egresado'=>$titular->id]) : route('seguimiento.mi-espacio.guardar')), draft: @json(route('seguimiento.mi-espacio.borrador')), divisiones: @json(route('seguimiento.divisiones')), lugares: @json(route('seguimiento.lugares'))};
+window.PUKLLA_PERFIL = {respuestaPublicaId: @json($respuestaEnUso), datos: @json($datos), borrador: @json($borrador), esEntrevista: @json($esEntrevista), campanaId: @json($campanaId), guardar: @json($esEntrevista ? route('seguimiento.panel.entrevista.guardar', ['egresado'=>$titular->id]) : route('seguimiento.mi-espacio.guardar')), draft: @json(route('seguimiento.mi-espacio.borrador')), divisiones: @json(route('seguimiento.divisiones')), lugares: @json(route('seguimiento.lugares'))};
 
 const btnConfirmarSinCambios = document.getElementById('btn-confirmar-sin-cambios');
 if (btnConfirmarSinCambios) {

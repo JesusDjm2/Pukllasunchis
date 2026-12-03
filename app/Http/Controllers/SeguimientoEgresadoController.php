@@ -1049,27 +1049,4 @@ class SeguimientoEgresadoController extends Controller
         ]);
     }
 
-    /**
-     * Enlace público de campaña (para WhatsApp / Magic Link).
-     */
-    public function campanaPublica(Request $request)
-    {
-        $token = $request->route('token') ?? $request->query('token');
-        $invitacion = null;
-        $egresado = null;
-        $episodioActivo = null;
-
-        if ($token) {
-            $invitacion = InvitacionCampana::validos()->where('token', $token)->first();
-            if ($invitacion && $invitacion->user) {
-                $egresado = $invitacion->user;
-                $episodioActivo = EpisodioLaboral::where('user_id', $egresado->id)
-                    ->where('es_actual', true)
-                    ->latest()
-                    ->first();
-            }
-        }
-
-        return view('seguimiento_egresados.campana_publica', compact('token', 'invitacion', 'egresado', 'episodioActivo'));
-    }
 }

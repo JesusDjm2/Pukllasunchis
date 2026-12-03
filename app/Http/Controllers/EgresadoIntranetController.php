@@ -80,6 +80,10 @@ class EgresadoIntranetController extends Controller
             'avance' => $servicio->avance($servicio->actual($user->id)),
             'ultima_confirmacion' => $ultima ? \Carbon\Carbon::parse($ultima) : null,
             'campana' => $campana,
+            // Última respuesta enviada sin sesión que espera su confirmación.
+            'pendiente_id' => \Illuminate\Support\Facades\Schema::hasTable('egresado_respuestas_publicas')
+                ? \Illuminate\Support\Facades\DB::table('egresado_respuestas_publicas')->where('user_id', $user->id)->where('estado', 'por_verificar')->max('id')
+                : null,
         ];
     }
 

@@ -92,7 +92,9 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
     padding: 0; margin: 0; display: block; text-align: center; text-decoration: none;
 }
 
-.seguimiento-panel .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 18px; }
+/* .seg-grid y no .grid: el sitio público aplica un script de mosaico a todo .grid (le fija height: 0). */
+.seguimiento-panel .grid,
+.seguimiento-panel .seg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 18px; }
 .seguimiento-panel progress { width: 100%; height: 18px; accent-color: var(--al-oro); }
 .seguimiento-panel small { color: var(--pk-seg-muted); }
 .seguimiento-panel .job { border-left: 4px solid var(--al-oro); padding: 12px 14px; margin: 14px 0; background: var(--al-warn-f); border-radius: 10px; }
@@ -154,6 +156,8 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
     .seguimiento-panel #mapa { height: 380px; min-height: 320px; }
     .puklla-grupo-formacion select { width: 100% !important; min-width: 0 !important; }
     .pk-seg :where(.d-flex) { flex-wrap: wrap; }
+    .pk-seg .al-card-cab { flex-wrap: wrap; }
+    .pk-seg .al-card-cab-extra { margin-left: 0; width: 100%; }
     .pk-seg .card-header > div:last-child:not(:first-child) { width: 100%; }
     .pk-seg .card-header > div:last-child:not(:first-child) > :is(.btn, button, a) { flex: 1 1 auto; justify-content: center; }
 }

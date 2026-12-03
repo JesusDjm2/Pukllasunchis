@@ -133,15 +133,23 @@ class PerfilTerritorialService
         return $place;
     }
 
-    public function guardar(int $userId, array $input, ?int $campanaId = null): array
+    /** Canales de una versión del perfil: quién la registró. */
+    public const CANALES = ['egresado' => 'El egresado (su cuenta)', 'entrevista' => 'Entrevista', 'formulario_publico' => 'Formulario sin sesión'];
+
+    /**
+     * Guarda una versión del perfil. $canal: egresado | entrevista | formulario_publico (por defecto se deduce:
+     * el propio egresado o, si lo registra otra persona, una entrevista).
+     */
+    public function guardar(int $userId, array $input, ?int $campanaId = null, ?string $canal = null): array
     {
         $data = $this->validar($input);
+        $canal ??= (int) auth()->id() === $userId ? 'egresado' : 'entrevista';
         if (!$campanaId && (int)auth()->id()===$userId) {
             $vigentes=\App\Models\SeguimientoEgresado\AsignacionCampana::activos()->where('egresado_user_id',$userId)->whereHas('campana',fn($q)=>$q->whereIn('estado',['activa','activo'])->where(fn($d)=>$d->whereNull('fecha_inicio')->orWhere('fecha_inicio','<=',now()->toDateString()))->where(fn($d)=>$d->whereNull('fecha_fin')->orWhere('fecha_fin','>=',now()->toDateString())))->pluck('campana_id')->unique();
             // No adivinar atribución cuando concurren varias campañas.
             if($vigentes->count()===1) $campanaId=(int)$vigentes->first();
         }
-        return DB::transaction(function () use ($userId, $data, $campanaId) {
+        return DB::transaction(function () use ($userId, $data, $campanaId, $canal) {
             if ($campanaId) {
                 $c=\App\Models\SeguimientoEgresado\Campana::lockForUpdate()->findOrFail($campanaId);
                 abort_unless(in_array(strtolower($c->estado),['activo','activa']) && (!$c->fecha_inicio || $c->fecha_inicio<=now()->toDateString()) && (!$c->fecha_fin || $c->fecha_fin>=now()->toDateString()),422,'La campaña ya no está vigente.');
@@ -169,7 +177,7 @@ class PerfilTerritorialService
                     'trab_departamento' => $job['lugar']['departamento'] ?? null,
                     'trab_provincia' => $job['lugar']['provincia'] ?? null,
                     'trab_distrito' => $job['lugar']['distrito'] ?? null,
-                    'fecha_captura' => now(), 'canal_registro' => 'mi_espacio',
+                    'fecha_captura' => now(), 'canal_registro' => $canal === 'egresado' ? 'mi_espacio' : $canal,
                 ])->save();
                 $job['episodio_id'] = $episode->id;
                 $profile['trabajos'][$i] = $job;
@@ -182,7 +190,8 @@ class PerfilTerritorialService
                 'campana_id' => $campanaId, 'es_ensayo' => $campanaId ? $c->es_ensayo : false,
                 'periodo_campana' => now()->year.'-'.(now()->month <= 6 ? 'I' : 'II'),
                 'tipo_registro' => 'respuesta_campana', 'estado_verificacion' => 'verificado',
-                'procedencia' => (int) auth()->id() === $userId ? 'intranet_autogestion' : 'entrevista_docente', 'canal' => (int) auth()->id() === $userId ? 'mi_espacio' : 'llamada_docente',
+                'procedencia' => ['egresado' => 'intranet_autogestion', 'entrevista' => 'entrevista_docente', 'formulario_publico' => 'formulario_publico'][$canal],
+                'canal' => ['egresado' => 'mi_espacio', 'entrevista' => 'llamada_docente', 'formulario_publico' => 'formulario_publico'][$canal],
                 'fecha_ultima_confirmacion' => now(), 'es_confirmacion_sin_cambios' => false,
                 'programa' => $profile['contacto']['programa'] ?? $last?->programa,
                 'cohorte_egreso' => $profile['contacto']['egreso'] ?? $last?->cohorte_egreso,
@@ -196,11 +205,12 @@ class PerfilTerritorialService
                 'puedo_compartir' => $profile['formacion']['compartir'] ?? null,
             ])->save();
             // Omitir un empleo en el formulario no lo cierra ni lo borra: requiere fecha de fin explícita.
-            DB::table('egresado_perfil_versiones')->insert([
+            DB::table('egresado_perfil_versiones')->insert(array_filter([
                 'user_id' => $userId, 'registrado_por' => auth()->id(),
+                'canal' => \Illuminate\Support\Facades\Schema::hasColumn('egresado_perfil_versiones', 'canal') ? $canal : null,
                 'datos' => json_encode($profile, JSON_UNESCAPED_UNICODE),
                 'confirmado_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-            ]);
+            ], fn ($v) => $v !== null));
             $support = $data['apoyo'] ?? [];
             if (!empty($support['solicitar']) && !empty($support['tema']) && $support !== ($previous['apoyo'] ?? [])) {
                 $user = User::findOrFail($userId);
@@ -211,7 +221,7 @@ class PerfilTerritorialService
                     'fecha_gestion' => now()->addDays(7)->toDateString(), 'estado' => 'Por revisar',
                     'proposito' => $support['detalle'] ?? 'Solicita conversar.',
                     'es_confidencial_bienestar' => in_array($support['tema'], ['bienestar','privado']),
-                    'origen' => 'Mi espacio',
+                    'origen' => $canal === 'formulario_publico' ? 'Formulario sin sesión' : 'Mi espacio',
                 ]);
             }
             $discrepancia = $data['discrepancia'] ?? [];
@@ -225,7 +235,7 @@ class PerfilTerritorialService
                     'fecha_gestion' => now()->addDays(5)->toDateString(), 'estado' => 'Por revisar',
                     'proposito' => 'Diferencia reportada en ficha/entrevista (sin alterar expediente oficial): ' . $discrepancia['detalle'],
                     'es_confidencial_bienestar' => false,
-                    'origen' => (int) auth()->id() === $userId ? 'Mi espacio (egresado)' : 'Entrevista de campaña',
+                    'origen' => ['egresado' => 'Mi espacio (egresado)', 'entrevista' => 'Entrevista de campaña', 'formulario_publico' => 'Formulario sin sesión'][$canal],
                 ]);
             }
             if ($campanaId) {
@@ -238,6 +248,92 @@ class PerfilTerritorialService
             if ((int) auth()->id() === $userId) DB::table('egresado_perfil_borradores')->where('user_id', $userId)->delete();
             return $profile;
         });
+    }
+
+    /** Marca una respuesta sin sesión como confirmada (el egresado) o validada (el personal) tras guardarla en el perfil. */
+    public function marcarRespuestaPublica(?int $respuestaId, int $userId, string $estado): void
+    {
+        if (! $respuestaId || ! \Illuminate\Support\Facades\Schema::hasTable('egresado_respuestas_publicas')) return;
+        DB::table('egresado_respuestas_publicas')->where('id', $respuestaId)->where('user_id', $userId)->where('estado', 'por_verificar')
+            ->update(['estado' => $estado, 'revisado_por' => auth()->id(), 'revisado_at' => now(), 'updated_at' => now()]);
+    }
+
+    /** Quita lo que no se respondió (vacíos, «no marcado» y listas vacías) para no borrar datos previos al aplicar. */
+    public function soloRespondido(array $datos): array
+    {
+        $limpio = [];
+        foreach ($datos as $k => $v) {
+            if (is_array($v)) {
+                $v = $this->soloRespondido($v);
+                if ($v === []) continue;
+                if (array_is_list($datos[$k])) $v = array_values($v);
+            } elseif ($v === null || $v === '' || $v === false) {
+                continue;
+            }
+            $limpio[$k] = $v;
+        }
+
+        return $limpio;
+    }
+
+    /** Campaña vigente si hay exactamente una (sin adivinar cuando concurren varias). */
+    public function campanaVigenteUnica(): ?int
+    {
+        $ids = \App\Models\SeguimientoEgresado\Campana::query()
+            ->whereIn('estado', ['activo', 'activa', 'Activo', 'Activa'])
+            ->where(fn ($q) => $q->whereNull('fecha_inicio')->orWhere('fecha_inicio', '<=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', now()->toDateString()))
+            ->pluck('id');
+
+        return $ids->count() === 1 ? (int) $ids->first() : null;
+    }
+
+    /**
+     * Respuesta del formulario sin sesión (identificado por DNI): se valida igual que el perfil y queda
+     * «por verificar». No toca el perfil oficial hasta que Coordinación la valida o el egresado la confirma.
+     */
+    public function guardarRespuestaPublica(int $userId, array $input): int
+    {
+        $datos = $this->soloRespondido($this->validar($input));
+        if ($datos === []) {
+            throw ValidationException::withMessages(['formulario' => 'Responde al menos una pregunta antes de enviar.']);
+        }
+
+        return DB::table('egresado_respuestas_publicas')->insertGetId([
+            'user_id' => $userId, 'campana_id' => $this->campanaVigenteUnica(),
+            'datos' => json_encode($datos, JSON_UNESCAPED_UNICODE), 'estado' => 'por_verificar',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    /**
+     * Pasa una respuesta «por verificar» al perfil oficial (solo lo que respondió; lo demás se conserva).
+     * $estado: «validada» (Coordinación) o «confirmada» (el propio egresado al entrar a su cuenta).
+     */
+    public function aplicarRespuestaPublica(int $respuestaId, string $estado = 'validada'): array
+    {
+        $r = DB::table('egresado_respuestas_publicas')->where('id', $respuestaId)->where('estado', 'por_verificar')->first();
+        abort_unless($r, 404, 'La respuesta ya fue revisada.');
+        $campana = $r->campana_id && \App\Models\SeguimientoEgresado\Campana::whereKey($r->campana_id)
+            ->whereIn('estado', ['activo', 'activa', 'Activo', 'Activa'])
+            ->where(fn ($q) => $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', now()->toDateString()))->exists()
+            ? (int) $r->campana_id : null;
+        $datos = json_decode($r->datos, true);
+        // Los empleos declarados sin sesión se suman a los que ya tenía (no reemplazan la lista).
+        if (! empty($datos['trabajos'])) {
+            $previos = array_map(function ($job) {
+                // Campos internos del lugar que calcula el sistema (igual que hace el formulario antes de enviar).
+                if (isset($job['lugar']) && is_array($job['lugar'])) unset($job['lugar']['precision'], $job['lugar']['fuente'], $job['lugar']['fecha_fuente']);
+                return $job;
+            }, $this->actual((int) $r->user_id)['trabajos'] ?? []);
+            $datos['trabajos'] = array_merge($previos, $datos['trabajos']);
+        }
+        $perfil = $this->guardar((int) $r->user_id, $datos, $campana, 'formulario_publico');
+        DB::table('egresado_respuestas_publicas')->where('id', $respuestaId)->update([
+            'estado' => $estado, 'revisado_por' => auth()->id(), 'revisado_at' => now(), 'updated_at' => now(),
+        ]);
+
+        return $perfil;
     }
 
     public function desdeActualizacion(Actualizacion $actualizacion): void

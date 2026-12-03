@@ -13,6 +13,11 @@
             <div class="al-card-cab-extra"><a href="{{ route('seguimiento.mi-espacio') }}" class="al-btn al-btn-oro al-btn-sm"><i class="fas fa-pen"></i> {{ $completaSeg ? 'Revisar mis datos' : 'Completar mis datos' }}</a></div>
         </div>
         <div class="al-card-cuerpo">
+            @if (! empty($seguimientoEgresado['pendiente_id']))
+                <div class="al-aviso is-warn"><i class="fas fa-inbox"></i><div>
+                    Enviaste respuestas sin iniciar sesión. <a href="{{ route('seguimiento.mi-espacio', ['usar_respuesta' => $seguimientoEgresado['pendiente_id']]) }}">Revísalas y confírmalas</a> para que pasen a tu ficha.
+                </div></div>
+            @endif
             @if ($seguimientoEgresado['campana'])
                 <div class="al-aviso is-info"><i class="fas fa-bullhorn"></i><div>
                     <strong>{{ $seguimientoEgresado['campana']->nombre }}</strong> está en curso

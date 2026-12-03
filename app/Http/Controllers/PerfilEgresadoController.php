@@ -152,6 +152,22 @@ class PerfilEgresadoController extends Controller
                 'lugar' => $extras->get($e->id)['lugar'] ?? ['departamento' => $e->trab_departamento, 'provincia' => $e->trab_provincia, 'distrito' => $e->trab_distrito],
             ]);
         })->all();
+        // Respuestas enviadas sin sesión (formulario con DNI) que esperan confirmación. Con ?usar_respuesta=ID se cargan
+        // en el formulario: al guardar quedan confirmadas (el egresado) o validadas (el personal).
+        $pendientesPublicas = Schema::hasTable('egresado_respuestas_publicas')
+            ? DB::table('egresado_respuestas_publicas')->where('user_id', $id)->where('estado', 'por_verificar')->orderByDesc('id')->get(['id', 'created_at', 'datos'])
+            : collect();
+        $respuestaEnUso = null;
+        if ($usar = (int) request()->query('usar_respuesta')) {
+            if ($r = $pendientesPublicas->firstWhere('id', $usar)) {
+                $respondido = json_decode($r->datos, true);
+                $nuevosEmpleos = $respondido['trabajos'] ?? [];
+                unset($respondido['trabajos']);
+                $datos = array_replace_recursive($datos, $respondido);
+                if ($nuevosEmpleos) $datos['trabajos'] = array_merge($datos['trabajos'] ?? [], $nuevosEmpleos);
+                $respuestaEnUso = (int) $r->id;
+            }
+        }
         $draft = DB::table('egresado_perfil_borradores')->where('user_id', $id)->first();
         $borrador = !$esEntrevista && $draft ? json_decode($draft->datos, true) : null;
         $ultimaRow = DB::table('egresado_perfil_versiones')->where('user_id', $id)->latest('id')->first(['id','confirmado_at']);
@@ -163,7 +179,7 @@ class PerfilEgresadoController extends Controller
         $hitosOficiales = $conciliacionSvc->obtenerHitosOficialesSeparados($titular);
         $antecedentesHistoricos = $conciliacionSvc->obtenerAntecedentesPersona($id, auth()->user());
         if ($esEntrevista) { unset($datos['apoyo'],$datos['contacto_alterno']); $casos=collect(); }
-        return view('seguimiento_egresados.mi_espacio', compact('datos','borrador','ultima','versionActualId','casos','clasificacion','esEntrevista','titular','campanaId','campana','grupoFormacion','hitosOficiales','antecedentesHistoricos','esPiloto','codigoPiloto'));
+        return view('seguimiento_egresados.mi_espacio', compact('pendientesPublicas','respuestaEnUso','datos','borrador','ultima','versionActualId','casos','clasificacion','esEntrevista','titular','campanaId','campana','grupoFormacion','hitosOficiales','antecedentesHistoricos','esPiloto','codigoPiloto'));
     }
 
     public function guardar(Request $request)
@@ -173,6 +189,7 @@ class PerfilEgresadoController extends Controller
         $campanaId = $request->input('campana_id') ? (int) $request->input('campana_id') : null;
         // Nunca aceptar user_id del cliente: este espacio es exclusivamente del titular.
         $datos = $this->perfil->guardar($id, $request->all(), $campanaId);
+        $this->perfil->marcarRespuestaPublica((int) $request->input('respuesta_publica_id'), $id, 'confirmada');
         return response()->json([
             'success' => true,
             'datos' => $datos,
@@ -309,6 +326,7 @@ class PerfilEgresadoController extends Controller
         $campanaId=$this->campanaEntrevista($request,$egresado);
         $input=$request->except(['apoyo','contacto_alterno','confirmacion_verbal','campana_id']);
         $datos=$this->perfil->guardar($egresado,$input,$campanaId);
+        $this->perfil->marcarRespuestaPublica((int) $request->input('respuesta_publica_id'), $egresado, 'validada');
         unset($datos['apoyo'],$datos['contacto_alterno']);
         return response()->json(['success'=>true,'datos'=>$datos,'avance'=>$this->perfil->avance($datos),'confirmado_at'=>now()->toIso8601String()]);
     }

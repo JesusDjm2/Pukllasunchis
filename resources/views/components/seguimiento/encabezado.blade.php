@@ -4,7 +4,7 @@
     para moverse entre ellas sin perderse. Las acciones propias de cada pantalla van en el slot (botones .al-btn).
 
     Uso: <x-seguimiento.encabezado seccion="laboratorio" titulo="…" subtitulo="…"> …acciones… </x-seguimiento.encabezado>
-    seccion: panel | campanas | entrevistas | laboratorio | observatorio | conciliacion | bolsa
+    seccion: panel | campanas | respuestas | entrevistas | laboratorio | observatorio | conciliacion | bolsa
 --}}
 @props(['seccion', 'titulo', 'subtitulo' => null])
 @php
@@ -19,6 +19,7 @@
     $pestanasEnc = array_filter([
         'panel' => $gestionEnc ? ['Coordinación', 'fa-th-large', route('seguimiento.panel.coordinacion', $filtroEnc)] : null,
         'campanas' => $gestionEnc ? ['Campañas y asignaciones', 'fa-bullhorn', route('seguimiento.campanas.gestion', $filtroEnc)] : null,
+        'respuestas' => $gestionEnc ? ['Respuestas', 'fa-clipboard-list', route('seguimiento.respuestas', $filtroEnc)] : null,
         'entrevistas' => $entrevistaEnc ? ['Mis entrevistas', 'fa-phone', route('seguimiento-egresados.mis-asignaciones', $filtroEnc)] : null,
         'laboratorio' => $labEnc ? ['Cruces y exportaciones', 'fa-chart-bar', route('seguimiento.laboratorio', $filtroEnc)] : null,
         'observatorio' => $labEnc ? ['Visor territorial', 'fa-map-marked-alt', route('seguimiento.observatorio-conectado', $filtroEnc)] : null,

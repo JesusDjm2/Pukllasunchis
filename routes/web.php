@@ -151,23 +151,23 @@ Route::post('/alumno-login-inline', [App\Http\Controllers\AlumnoAuthController::
 // SEGUIMIENTO DE EGRESADOS (Sistema Sostenible EESP Pukllasunchis - Fase 1C)
 // ══════════════════════════════════════════════════════════════════
 
-// 1. Rutas públicas de campaña (WhatsApp / Magic Link / Acceso Abierto)
+// 1. Encuesta de seguimiento SIN iniciar sesión: DNI → verificación de egresado → las mismas preguntas del perfil.
+//    Las respuestas quedan «por verificar» (EncuestaPublicaController).
+Route::prefix('egresados/encuesta')->name('seguimiento.encuesta')->group(function () {
+    Route::get('/', [App\Http\Controllers\EncuestaPublicaController::class, 'mostrar'])->middleware('throttle:60,1');
+    Route::post('/verificar', [App\Http\Controllers\EncuestaPublicaController::class, 'verificar'])->middleware('throttle:10,1')->name('.verificar');
+    Route::post('/enviar', [App\Http\Controllers\EncuestaPublicaController::class, 'guardar'])->middleware('throttle:10,1')->name('.guardar');
+    Route::post('/salir', [App\Http\Controllers\EncuestaPublicaController::class, 'salir'])->name('.salir');
+    Route::get('/divisiones', [App\Http\Controllers\EncuestaPublicaController::class, 'divisiones'])->middleware('throttle:120,1')->name('.divisiones');
+    Route::get('/lugares', [App\Http\Controllers\EncuestaPublicaController::class, 'lugares'])->middleware('throttle:60,1')->name('.lugares');
+});
+
+// Enlaces de la campaña antigua (WhatsApp): llevan a la encuesta nueva; el enlace personal evita pedir el DNI.
 Route::prefix('seguimiento-egresados')->group(function () {
-    Route::get('/campana-publica', [App\Http\Controllers\SeguimientoEgresadoController::class, 'campanaPublica'])
-        ->middleware('throttle:60,1')
-        ->name('seguimiento-egresados.campana-publica');
-
-    Route::get('/campana/{token}', [App\Http\Controllers\SeguimientoEgresadoController::class, 'campanaPublica'])
-        ->middleware('throttle:60,1')
-        ->name('seguimiento-egresados.campana-token');
-
-    Route::post('/campana-publica/actualizar', [App\Http\Controllers\SeguimientoEgresadoController::class, 'guardarActualizacion'])
-        ->middleware('throttle:30,1')
-        ->name('seguimiento-egresados.campana-publica.actualizar');
-
-    Route::get('/visualizador', function () {
-        return response()->file(public_path('visualizador_diseno_puklla.html'));
-    })->name('seguimiento-egresados.visualizador');
+    Route::get('/campana-publica', [App\Http\Controllers\EncuestaPublicaController::class, 'enlace'])
+        ->middleware('throttle:60,1')->name('seguimiento-egresados.campana-publica');
+    Route::get('/campana/{token}', [App\Http\Controllers\EncuestaPublicaController::class, 'enlace'])
+        ->middleware('throttle:60,1')->name('seguimiento-egresados.campana-token');
 });
 
 // 2. Ruta híbrida de actualización (Autenticada con control de roles o pública con token/cuarentena)
@@ -262,10 +262,12 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
     Route::get('/mis-asignaciones-alias', [App\Http\Controllers\SeguimientoCampanaController::class, 'misAsignaciones'])
         ->name('seguimiento.docente.mis-asignaciones');
 
-    // Nueva entrevista: primero el DNI, luego la ficha para confirmar y después el formulario.
-    Route::get('/entrevista', [App\Http\Controllers\SeguimientoEntrevistaController::class, 'buscar'])
-        ->middleware('throttle:30,1')
-        ->name('seguimiento.entrevista.buscar');
+    // Bandeja de respuestas de la encuesta (Coordinación): por verificar (sin sesión) y registradas en perfiles.
+    Route::get('/respuestas', [App\Http\Controllers\SeguimientoRespuestasController::class, 'index'])->name('seguimiento.respuestas');
+    Route::post('/respuestas/{respuesta}/validar', [App\Http\Controllers\SeguimientoRespuestasController::class, 'validar'])
+        ->whereNumber('respuesta')->middleware('throttle:60,1')->name('seguimiento.respuestas.validar');
+    Route::post('/respuestas/{respuesta}/descartar', [App\Http\Controllers\SeguimientoRespuestasController::class, 'descartar'])
+        ->whereNumber('respuesta')->middleware('throttle:60,1')->name('seguimiento.respuestas.descartar');
 });
 
 /*

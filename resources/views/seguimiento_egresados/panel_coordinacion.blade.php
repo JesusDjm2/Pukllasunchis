@@ -2,9 +2,7 @@
 @section('titulo','Coordinación de egresados')
 @section('contenido')
 <x-seguimiento.encabezado seccion="panel" titulo="Coordinación de egresados"
-    subtitulo="Seguimiento, acompañamiento y decisiones con información actualizada.">
-    <a href="{{ route('seguimiento.entrevista.buscar') }}" class="al-btn al-btn-oro"><i class="fas fa-id-card"></i> Nueva entrevista por DNI</a>
-</x-seguimiento.encabezado>
+    subtitulo="Seguimiento, acompañamiento y decisiones con información actualizada." />
 @include('seguimiento_egresados.partials.grupo_formacion')
 <section class="card p-3 mb-3"><h2 class="h4">Campañas de seguimiento</h2><details><summary>Crear una campaña</summary><form method="post" action="{{ route('seguimiento.panel.campana') }}">@csrf<div class="row">@foreach(['nombre'=>'Nombre','codigo'=>'Código único','descripcion'=>'Propósito y población'] as $key=>$label)<label class="col-md-4">{{ $label }}<input class="form-control" name="{{ $key }}" required maxlength="{{ $key==='descripcion'?2000:($key==='codigo'?30:100) }}"></label>@endforeach</div><label>Inicio <input type="date" name="fecha_inicio" required></label> <label>Fin <input type="date" name="fecha_fin" required></label> <label><input type="checkbox" name="es_ensayo" value="1">Campaña de ensayo</label><button class="btn btn-primary">Crear campaña</button></form></details>
 @foreach($campanas as $c)<details class="border rounded p-2 my-2"><summary>{{ $c->nombre }} · {{ $c->fecha_inicio }} — {{ $c->fecha_fin }} · {{ $c->estado }} {{ $c->es_ensayo?'(ensayo)':'' }}</summary><p>{{ $c->descripcion }}</p><a href="{{ route('seguimiento.campanas.monitoreo',['campanaId'=>$c->id,'grupo_formacion'=>$grupoFormacion]) }}">Ver avance y reasignar</a>
