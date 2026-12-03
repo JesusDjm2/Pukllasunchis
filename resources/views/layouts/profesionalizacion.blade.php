@@ -42,19 +42,6 @@
             </a>
             @php $esEgresado = auth()->user()?->condicion === 'Egresado'; @endphp
             <hr class="sidebar-divider">
-            @include('layouts.partials.menu-red-puklla')
-            @if (Route::has('ayllu.inicio'))
-                <div class="sidebar-heading">
-                    Ayllu Puklla · Comunidad
-                </div>
-                <li class="nav-item {{ request()->routeIs('ayllu.*') ? 'active' : '' }}">
-                    <a class="nav-link collapsed" href="{{ route('ayllu.inicio') }}" style="background: rgba(205, 146, 68, 0.18); border-left: 3px solid #cd9244;">
-                        <i class="fas fa-fw fa-home" style="color: #f6d39c;"></i>
-                        <span class="font-weight-bold">Inicio <small class="d-block" style="font-size:0.68rem; opacity:0.88;">Ayllu Puklla</small></span>
-                    </a>
-                </li>
-                <hr class="sidebar-divider my-2">
-            @endif
             <div class="sidebar-heading">
                 {{ $esEgresado ? 'Egresado(a) · PPD' : 'Profesionalización Docente' }}
             </div>
@@ -63,7 +50,7 @@
                 <li class="nav-item {{ request()->routeIs('egresado.intranet') ? 'active' : '' }}">
                     <a class="nav-link collapsed" href="{{ route('egresado.intranet') }}">
                         <i class="fas fa-fw fa-user-graduate"></i>
-                        <span>Mi trayectoria y titulación</span>
+                        <span>Mi cuenta de egresado</span>
                     </a>
                 </li>
                 <li class="nav-item {{ request()->routeIs('postulante.index') ? 'active' : '' }}">
@@ -78,14 +65,7 @@
                         <span>Comunicados</span>
                     </a>
                 </li>
-                @if (Route::has('seguimiento.mi-espacio'))
-                    <li class="nav-item {{ request()->routeIs('seguimiento.mi-espacio') ? 'active' : '' }}">
-                        <a class="nav-link collapsed" href="{{ route('seguimiento.mi-espacio') }}">
-                            <i class="fas fa-fw fa-user-check"></i>
-                            <span>Actualizar mis datos y solicitar apoyo</span>
-                        </a>
-                    </li>
-                @endif
+                @include('layouts.partials.menu-seguimiento-egresados', ['estilo' => 'sb'])
             @else
             <li class="nav-item {{ request()->routeIs('ppd.index', 'ppd.edit') ? 'active' : '' }}">
                 <a class="nav-link collapsed" href="{{ route('ppd.index') }}">

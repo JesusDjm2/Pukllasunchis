@@ -80,17 +80,36 @@
                                     @auth
                                         @php
                                             $user = auth()->user();
-                                            $etiquetaIntranet = match (true) {
-                                                $user->hasAnyRole(['super-admin', 'admin']) => 'Administrador',
-                                                $user->esEgresado() => 'Mi trayectoria y titulación',
-                                                default => 'Intranet',
-                                            };
                                         @endphp
-                                        <li>
-                                            <a href="{{ $user->rutaIntranet() }}">
-                                                <i class="fa fa-download"></i> {{ $etiquetaIntranet }}
-                                            </a>
-                                        </li>
+                                        @if ($user->hasRole('admin'))
+                                            <li>
+                                                <a href="{{ route('admin') }}">
+                                                    <i class="fa fa-download"></i> Administrador
+                                                </a>
+                                            </li>
+                                        @elseif ($user->hasRole('docente'))
+                                            <li><a href="{{ route('vistaDocente', ['docente' => $user->docente->id]) }}">
+                                                    <i class="fa fa-download"></i> Intranet</a>
+                                            </li>
+                                        @elseif ($user->hasRole('tutor'))
+                                            <li><a href="{{ route('tutor.dashboard') }}"> <i class="fa fa-download"></i>
+                                                    Intranet</a>
+                                            </li>
+                                        @elseif ($user->hasRole('adminB'))
+                                            <li><a href="{{ route('trabajo.index') }}"> <i class="fa fa-download"></i>
+                                                    Intranet</a>
+                                            </li>
+                                        @elseif ($user->hasRole('alumnoB'))
+                                            <li><a href="{{ route('ppd.index') }}"> <i class="fa fa-download"></i>
+                                                    Intranet</a>
+                                            </li>
+                                        @elseif ($user->hasRole('alumno'))
+                                            <li><a href="{{ route('alumnos.index') }}"> <i class="fa fa-download"></i>
+                                                    Matrícula</a></li>
+                                        @else
+                                            <li><a href="{{ route('login') }}"> <i class="fa fa-download"></i> Intranet</a>
+                                            </li>
+                                        @endif
                                     @else
                                         <li><a href="{{ route('login') }}"> <i class="fa fa-download"></i> Intranet</a>
                                         </li>

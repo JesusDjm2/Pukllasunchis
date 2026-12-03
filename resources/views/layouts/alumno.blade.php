@@ -64,48 +64,18 @@
                         <span>Comunicados</span>
                     </a>
                 </li>
+                @include('layouts.partials.menu-seguimiento-egresados', ['estilo' => 'sb'])
             @else
             <div class="sidebar-heading">
-                Ayllu Puklla · Comunidad
+                Dashboard Alumno
             </div>
-            @include('layouts.partials.menu-red-puklla')
-            @if (Route::has('ayllu.inicio'))
-                <li class="nav-item {{ request()->routeIs('ayllu.*') ? 'active' : '' }}">
-                    <a class="nav-link collapsed" href="{{ route('ayllu.inicio') }}" style="background: rgba(205, 146, 68, 0.18); border-left: 3px solid #cd9244;">
-                        <i class="fas fa-fw fa-home" style="color: #f6d39c;"></i>
-                        <span class="font-weight-bold">Inicio <small class="d-block" style="font-size:0.68rem; opacity:0.88;">Ayllu Puklla</small></span>
-                    </a>
-                </li>
-            @endif
-            @php $esEgresado = (bool) auth()->user()?->esEgresado(); @endphp
-            <hr class="sidebar-divider my-2">
-            <div class="sidebar-heading">
-                {{ $esEgresado ? 'Egresado(a) · FID' : 'Dashboard Alumno' }}
-            </div>
-            @if ($esEgresado)
-                <li class="nav-item {{ request()->routeIs('egresado.intranet') ? 'active' : '' }}">
-                    <a class="nav-link collapsed" href="{{ route('egresado.intranet') }}">
-                        <i class="fas fa-fw fa-user-graduate"></i>
-                        <span>Mi trayectoria y titulación</span>
-                    </a>
-                </li>
-                @if (Route::has('seguimiento.mi-espacio'))
-                    <li class="nav-item {{ request()->routeIs('seguimiento.mi-espacio') ? 'active' : '' }}">
-                        <a class="nav-link collapsed" href="{{ route('seguimiento.mi-espacio') }}">
-                            <i class="fas fa-fw fa-user-check"></i>
-                            <span>Actualizar mis datos y solicitar apoyo</span>
-                        </a>
-                    </li>
-                @endif
-            @else
-                <li class="nav-item {{ request()->routeIs('alumnos.index', 'alumnos.editarDatos') ? 'active' : '' }}">
-                    <a class="nav-link collapsed" href="{{ route('alumnos.index') }}">
-                        <i class="fas fa-fw fa-id-card"></i>
-                        <span>Ficha técnica</span>
-                    </a>
-                </li>
-            @endif
-            @if (! $esEgresado && isset($alumno) && $alumno)
+            <li class="nav-item {{ request()->routeIs('alumnos.index', 'alumnos.editarDatos') ? 'active' : '' }}">
+                <a class="nav-link collapsed" href="{{ route('alumnos.index') }}">
+                    <i class="fas fa-fw fa-id-card"></i>
+                    <span>Ficha técnica</span>
+                </a>
+            </li>
+            @if (isset($alumno) && $alumno)
                 <li class="nav-item {{ request()->routeIs('calificaciones') ? 'active' : '' }}">
                     <a class="nav-link collapsed" href="{{ route('calificaciones', $alumno->id) }}">
                         <i class="fas fa-fw fa-clipboard-list"></i>

@@ -62,15 +62,6 @@
     --pk-sb-fondo: var(--pk-petroleo-2);
 }
 
-.pk-rol-alumno,
-.pk-rol-egresado,
-body.alumno-app {
-    --pk-acento: var(--pk-petroleo);
-    --pk-sb-fondo: var(--pk-petroleo);
-    --pk-sb-marca: var(--pk-oro);
-    --pk-sb-resalte: var(--pk-crema);
-}
-
 /* ── Temas (ganan sobre el rol) ── */
 body.dark-mode {
     --pk-sb-fondo: #161b22;

@@ -333,7 +333,8 @@
             $esInvestigadorSb = $usuarioSb?->hasRole('investigador') && Route::has('taqe.investigador.index');
             $esTitulacionSb = $usuarioSb?->hasAnyRole(['gestor-titulacion', 'secretaria']) && Route::has('titulacion.index');
             $esBolsaSb = $usuarioSb?->hasRole('adminB');
-            $esSeguimientoSb = ($usuarioSb?->hasRole('seguimiento-egresados') || $usuarioSb?->can('seguimiento-egresados.ver-dashboard') || app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esPersonalGestion($usuarioSb) || app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esDocenteOEntrevistador($usuarioSb)) && Route::has('seguimiento-egresados.index');
+            $segAutSb = app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class);
+            $esSeguimientoSb = Route::has('seguimiento.panel.coordinacion') && ($segAutSb->esPersonalGestion($usuarioSb) || $segAutSb->esDocenteOEntrevistador($usuarioSb));
             $tieneFuncionesSb = $esTutorSb || $esInvestigadorSb || $esTitulacionSb || $esBolsaSb || $esSeguimientoSb || $proyectosSb->isNotEmpty();
         @endphp
         <ul class="navbar-nav sidebar sidebar-dark accordion pk-sb" id="accordionSidebar">
@@ -353,23 +354,7 @@
                 </a>
             @endif
 
-            {{-- ── Ayllu Puklla (Menú inicial provisional «Inicio») ── --}}
-            @if (Route::has('ayllu.inicio'))
-                <div class="pk-sb-titulo">Comunidad</div>
-                <li class="nav-item">
-                    <a class="nav-link pk-sb-link {{ request()->routeIs('ayllu.*') ? 'is-activo' : '' }}"
-                        href="{{ route('ayllu.inicio') }}" title="Inicio — Ayllu Puklla">
-                        <span class="pk-sb-icono"><i class="fas fa-home"></i></span>
-                        <span class="pk-sb-texto">
-                            Inicio
-                            <small>Ayllu Puklla · Comunidad</small>
-                        </span>
-                    </a>
-                </li>
-            @endif
-
             {{-- ── Docencia ── --}}
-            @if ($docente)
             <div class="pk-sb-titulo">Docencia</div>
             <li class="nav-item">
                 <a class="nav-link pk-sb-link {{ request()->routeIs('vistaDocente', 'competencias.calificar*', 'docente.curso.*', 'calificaciones.*', 'docente.asistencia.*') ? 'is-activo' : '' }}"
@@ -404,10 +389,8 @@
                     <span class="pk-sb-texto">Repositorio de sílabos</span>
                 </a>
             </li>
-            @endif
 
             {{-- ── Funciones adicionales según los roles de la cuenta ── --}}
-            @include('layouts.partials.menu-red-puklla')
             @if ($tieneFuncionesSb)
                 <div class="pk-sb-titulo">Mis funciones</div>
                 @if ($esTutorSb)
@@ -474,7 +457,9 @@
                         </div>
                     </li>
                 @endif
-                @include('layouts.partials.menu-seguimiento')
+                @if ($esSeguimientoSb)
+                    @include('layouts.partials.menu-seguimiento-egresados', ['estilo' => 'pk'])
+                @endif
             @endif
 
             {{-- ── Recursos ── --}}
@@ -568,11 +553,9 @@
                             </a>
                             <div class="dropdown-menu dropdown-menu-right shadow animated--grow-in"
                                 aria-labelledby="userDropdown">
-                                @if ($docente)
-                                    <a class="dropdown-item" href="{{ route('docente.show', $docente->id) }}">
-                                        <i class="fas fa-id-card fa-sm fa-fw mr-2 text-gray-400"></i> Mi perfil
-                                    </a>
-                                @endif
+                                <a class="dropdown-item" href="{{ route('docente.show', $docente->id) }}">
+                                    <i class="fas fa-id-card fa-sm fa-fw mr-2 text-gray-400"></i> Mi perfil
+                                </a>
                                 <div class="dropdown-divider"></div>
                                 <a class="dropdown-item" href="{{ route('logout') }}"
                                     onclick="event.preventDefault(); document.getElementById('logout-form-docente').submit();">

@@ -16,7 +16,7 @@
     // Patrones de ruta de cada submenú: si la página actual coincide, el submenú se abre.
     $grupos = [
         'mgAcademico' => ['programa.*', 'ciclo.*', 'curso.*', 'periodoactual.*', 'periodos.*', 'competencias.*', 'capacidades.*', 'estandares.*', 'enfoques.*', 'proyectos.*'],
-        'mgSeguimiento' => ['admin.asistencias.*', 'expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*', 'admin.taqe.*'],
+        'mgSeguimiento' => ['admin.asistencias.*', 'expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*', 'admin.taqe.*', 'seguimiento.*', 'seguimiento-egresados.*', 'red.*'],
         'mgAdmision' => ['admin-fids.*', 'regulares.*', 'postulantes.ppd.*'],
         'mgComunicacion' => ['bolsa-trabajo.*', 'admin.comunicados.*', 'admin.minkarikuy.*', 'trabajo.*', 'listaPostulantes', 'bitacora.*', 'admin.reclamos.*'],
     ];
@@ -80,8 +80,10 @@
         </a>
         <div id="mgSeguimiento" class="collapse {{ $abierto('mgSeguimiento') ? 'show' : '' }}" data-parent="#accordionSidebar">
             <div class="py-2 collapse-inner rounded">
-                <a class="collapse-item {{ $activo('admin.asistencias.*') }}" href="{{ route('admin.asistencias.index') }}"
-                   title="Control institucional de asistencias por curso, becas (Amantani, Pronabec) y licencias">Control de asistencia</a>
+                @if (Route::has('admin.asistencias.index'))
+                    <a class="collapse-item {{ $activo('admin.asistencias.*') }}" href="{{ route('admin.asistencias.index') }}"
+                       title="Control institucional de asistencias por curso, becas (Amantani, Pronabec) y licencias">Control de asistencia</a>
+                @endif
                 <a class="collapse-item {{ $activo('expediente.panel*') }}" href="{{ route('expediente.panel') }}"
                    title="Licencias, retiros, reincorporaciones, desaprobados y repitencia">Alertas académicas</a>
                 <a class="collapse-item {{ $activo('admin.seguimiento*') }}" href="{{ route('admin.seguimiento') }}"
@@ -93,6 +95,7 @@
                 @if ($esSA && Route::has('admin.taqe.index'))
                     <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones</a>
                 @endif
+                @include('layouts.partials.menu-seguimiento-egresados', ['estilo' => 'collapse'])
             </div>
         </div>
     </li>
