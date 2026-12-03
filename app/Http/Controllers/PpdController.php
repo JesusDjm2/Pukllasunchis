@@ -701,7 +701,7 @@ class PpdController extends Controller
                 if ($request->filled('apellidos')) $user->apellidos = $request->input('apellidos');
                 if ($request->filled('dni')) $user->dni = $request->input('dni');
                 if ($request->filled('email')) $user->email = $request->input('email');
-                if ($request->has('condicion')) $user->condicion = $request->input('condicion');
+                if ($request->filled('condicion')) $user->condicion = $request->input('condicion');
                 if ($request->has('beca')) $user->beca = (int) $request->input('beca');
                 if ($request->filled('programa_id')) $user->programa_id = (int) $request->input('programa_id');
                 if ($request->filled('ciclo_id')) $user->ciclo_id = (int) $request->input('ciclo_id');
@@ -715,15 +715,17 @@ class PpdController extends Controller
                 $user->save();
             }
 
-            // 2. Actualizar modelo ppd
+            // 2. Actualizar modelo ppd (las columnas NOT NULL de ppds no aceptan null cuando llegan vacías)
             $campos = [
                 'numero', 'numero_referencia', 'fecha_nacimiento', 'genero',
-                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion'
+                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion',
             ];
+            $noNulos = ['numero', 'numero_referencia', 'fecha_nacimiento', 'trabajas', 'direccion'];
             $alumnoData = [];
             foreach ($campos as $c) {
                 if ($request->has($c)) {
-                    $alumnoData[$c] = $request->input($c);
+                    $val = $request->input($c);
+                    $alumnoData[$c] = in_array($c, $noNulos, true) ? ($val ?? $alumno->{$c} ?? '') : $val;
                 }
             }
             if ($request->has('num_hijos')) {
