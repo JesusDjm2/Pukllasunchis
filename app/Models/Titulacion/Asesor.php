@@ -14,7 +14,7 @@ class Asesor extends Model
 {
     protected $table = 'titulacion_asesores';
 
-    protected $fillable = ['nombres', 'apellidos', 'dni', 'email', 'telefono', 'institucion', 'activo', 'created_by', 'updated_by'];
+    protected $fillable = ['nombres', 'apellidos', 'dni', 'orcid', 'email', 'telefono', 'institucion', 'activo', 'created_by', 'updated_by'];
 
     protected $casts = ['activo' => 'boolean'];
 

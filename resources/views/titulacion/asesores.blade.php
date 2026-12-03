@@ -98,7 +98,8 @@
                                 $abierto = $editando === $a->id;
                                 $part = $participaciones[$a->id] ?? null;
                                 $iniciales = mb_strtoupper(mb_substr($a->apellidos, 0, 1).mb_substr($a->nombres, 0, 1));
-                                $buscable = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(implode(' ', [$a->apellidos, $a->nombres, $a->dni, $a->email, $a->telefono, $a->institucion, $part['texto'] ?? ''])));
+                                $orcidCodigo = $a->orcid ? preg_replace('#^https?://(?:www\.)?orcid\.org/#i', '', trim($a->orcid)) : null;
+                                $buscable = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(implode(' ', [$a->apellidos, $a->nombres, $a->dni, $a->orcid, $a->email, $a->telefono, $a->institucion, $part['texto'] ?? ''])));
                             @endphp
                             <tr class="as-fila {{ $a->activo ? '' : 'is-inactivo' }}" data-as-texto="{{ $buscable }}"
                                 data-as-estado="{{ $a->activo ? 'activo' : 'inactivo' }}" data-as-sin-correo="{{ $a->activo && blank($a->email) ? '1' : '0' }}">
@@ -109,6 +110,9 @@
                                             <span class="tl-persona__linea">
                                                 <span class="tit-c-nombre">{{ $a->apellidos }}, {{ $a->nombres }}</span>
                                                 @if ($a->dni)<span class="tl-persona__dni" title="DNI">{{ $a->dni }}</span>@endif
+                                                @if ($orcidCodigo)
+                                                    <a href="https://orcid.org/{{ $orcidCodigo }}" target="_blank" rel="noopener noreferrer" class="tl-persona__dni" title="Código ORCID (abrir perfil)">ORCID: {{ $orcidCodigo }}</a>
+                                                @endif
                                             </span>
                                             @if ($a->telefono || $a->email)
                                                 <span class="tl-contacto">

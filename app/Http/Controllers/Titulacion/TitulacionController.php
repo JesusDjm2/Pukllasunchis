@@ -1729,6 +1729,7 @@ class TitulacionController extends Controller
             'nombres' => 'required|string|max:120',
             'apellidos' => 'required|string|max:120',
             'dni' => 'nullable|string|max:15',
+            'orcid' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:150',
             'telefono' => 'nullable|string|max:30',
             'institucion' => 'nullable|string|max:150',
