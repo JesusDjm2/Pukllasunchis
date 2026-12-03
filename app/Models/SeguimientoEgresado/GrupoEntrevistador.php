@@ -30,6 +30,30 @@ class GrupoEntrevistador extends Model
     }
 
     /**
+     * ¿La persona entrevista en al menos un grupo activo de una campaña vigente? Equivale a una asignación:
+     * con esto un docente o tutor entra como entrevistador sin necesitar un rol adicional.
+     */
+    public static function tieneGrupoActivo(int $interviewerId): bool
+    {
+        $hoy = now()->toDateString();
+
+        return self::with('campana')->where('estado', 'activo')->get()->contains(function ($grupo) use ($interviewerId, $hoy) {
+            $campana = $grupo->campana_id ? $grupo->campana : null;
+            if ($campana && (! in_array(strtolower((string) $campana->estado), ['activo', 'activa'], true)
+                || ($campana->fecha_inicio && $campana->fecha_inicio > $hoy)
+                || ($campana->fecha_fin && $campana->fecha_fin < $hoy))) {
+                return false;
+            }
+
+            return collect($grupo->entrevistadores ?? [])->contains(function ($ent) use ($interviewerId) {
+                $id = is_array($ent) ? ($ent['id'] ?? null) : (is_object($ent) ? ($ent->id ?? null) : $ent);
+
+                return (int) $id === $interviewerId;
+            });
+        });
+    }
+
+    /**
      * Verifica en el servidor si un encuestador tiene asignado a un egresado
      * en al menos un grupo activo de seguimiento y dentro de una campaña institucional vigente.
      */

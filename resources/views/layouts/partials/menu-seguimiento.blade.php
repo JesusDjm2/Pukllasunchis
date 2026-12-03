@@ -2,7 +2,7 @@
 $permisosSeguimiento = app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class);
 $coordSeguimiento = $permisosSeguimiento->esPersonalGestion();
 $entrevistaSeguimiento = $permisosSeguimiento->esDocenteOEntrevistador();
-$esEgresadoSb = auth()->user()->condicion === 'Egresado' || auth()->user()->hasRole('egresado');
+$esEgresadoSb = auth()->user()->esEgresado();
 $enPanelCoord = request()->routeIs('seguimiento.panel.*', 'seguimiento.campanas.*', 'seguimiento.observatorio-conectado*', 'seguimiento.laboratorio*');
 $enEntrevistas = request()->routeIs('seguimiento-egresados.mis-asignaciones*', 'seguimiento.docente.mis-asignaciones*');
 @endphp

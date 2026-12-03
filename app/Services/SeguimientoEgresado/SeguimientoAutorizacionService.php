@@ -8,6 +8,13 @@ use App\Models\User;
 
 class SeguimientoAutorizacionService
 {
+    /** Único rol propio del módulo: Coordinación de Seguimiento y Empleabilidad. */
+    public const ROL_COORDINACION = 'seguimiento-egresados';
+
+    /**
+     * Permisos que administración puede delegar persona por persona (ficha de usuario), sin crear roles:
+     * p. ej. Dirección con solo analítica, o Bienestar con los casos confidenciales.
+     */
     public const PERMISOS_DELEGABLES = [
         'seguimiento-egresados.ver-dashboard',
         'seguimiento-egresados.ver-perfiles-autorizados',
@@ -19,6 +26,7 @@ class SeguimientoAutorizacionService
         'seguimiento-egresados.exportar-analitica',
         'seguimiento-egresados.gestionar-casos',
         'seguimiento-egresados.ver-contactos-autorizados',
+        'seguimiento-egresados.atender-bienestar',
     ];
 
     /**
@@ -42,7 +50,7 @@ class SeguimientoAutorizacionService
         $user = $user ?: auth()->user();
         if (!$user) return false;
 
-        return $user->hasRole('bienestar');
+        return $user->can('seguimiento-egresados.atender-bienestar');
     }
 
     /**
@@ -53,7 +61,7 @@ class SeguimientoAutorizacionService
         $user = $user ?: auth()->user();
         if (!$user) return false;
 
-        return $user->condicion === 'Egresado' || $user->hasAnyRole(['egresado', 'alumno', 'alumnoB']);
+        return $user->esEgresado() || $user->hasAnyRole(['alumno', 'alumnoB']);
     }
 
     /**
@@ -64,11 +72,12 @@ class SeguimientoAutorizacionService
         $user = $user ?: auth()->user();
         if (!$user) return false;
 
-        return $user->hasRole('seguimiento-egresados')
+        // Entrevistar no es un rol: un docente o tutor lo hace mientras tenga asignación activa en una campaña.
+        return $user->hasRole(self::ROL_COORDINACION)
             || $user->can('seguimiento-egresados.ver-perfiles-autorizados')
-            || ($user->hasAnyRole(['docente', 'tutor', 'encuestador-seguimiento', 'encuestador'])
-                && method_exists(AsignacionCampana::class, 'scopeActivos')
-                && AsignacionCampana::activos()->where('docente_user_id', $user->id)->exists());
+            || ($user->hasAnyRole(['docente', 'tutor'])
+                && (AsignacionCampana::activos()->where('docente_user_id', $user->id)->exists()
+                    || GrupoEntrevistador::tieneGrupoActivo($user->id)));
     }
 
     /**
@@ -208,7 +217,7 @@ class SeguimientoAutorizacionService
         $user = $user ?: auth()->user();
         if (!$user) return false;
 
-        return $this->esPersonalGestion($user) || $user->hasRole('seguimiento-egresados')
+        return $this->esPersonalGestion($user) || $user->hasRole(self::ROL_COORDINACION)
             || $user->can('seguimiento-egresados.ver-dashboard');
     }
 }

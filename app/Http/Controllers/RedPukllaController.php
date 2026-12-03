@@ -22,7 +22,7 @@ class RedPukllaController extends Controller {
  private function avisarGrupo(AylluGrupo $g,string $mensaje):void{foreach($g->miembros()->wherePivot('estado_red','aceptado')->wherePivot('avisos_red',true)->pluck('users.id') as $id)$this->aviso($id,$mensaje,'grupo',$g->id);}
  private function enlace(?string $url):?string{try{return ContenidoRed::enlace($url)['url']??null;}catch(\InvalidArgumentException $e){throw ValidationException::withMessages(['enlace_externo'=>$e->getMessage()]);}}
  private function etiqueta(?User $u):string{
-  if(!$u)return 'Comunidad';if($u->condicion==='Egresado'||$u->hasRole('egresado')){$u->loadMissing(GrupoFormacionService::RELACIONES);return app(GrupoFormacionService::class)->resolver($u)['etiqueta'];}return $u->hasRole('docente')?'Docente':'Equipo EESP';
+  if(!$u)return 'Comunidad';if($u->esEgresado()){$u->loadMissing(GrupoFormacionService::RELACIONES);return app(GrupoFormacionService::class)->resolver($u)['etiqueta'];}return $u->hasRole('docente')?'Docente':'Equipo EESP';
  }
  private function etiquetar($posts):void{foreach($posts as $p)$p->setAttribute('etiqueta_autor_red',$this->etiqueta($p->autor));}
  private function base(array $datos=[]):array{
@@ -121,7 +121,7 @@ class RedPukllaController extends Controller {
  public function espacio(){
   $guardados=DB::table('red_puklla_guardados')->where('user_id',auth()->id())->latest()->get()->map(function($g){$obj=$g->tipo==='publicacion'?AylluPublicacion::deRedPuklla()->find($g->referencia_id):BolsaTrabajoOferta::deRedPuklla()->find($g->referencia_id);$visible=$obj&&($g->tipo==='publicacion'?$this->acceso->publicacion(auth()->user(),$obj):$obj->estado_red==='visible');$g->disponible=$visible;$g->titulo=$visible?($obj->titulo??$obj->nombre):'Contenido ya no disponible para tu cuenta';return $g;});
   $avisos=auth()->user()->notifications()->where('type',RedPukllaAviso::class)->latest()->limit(30)->get();$misPublicaciones=AylluPublicacion::deRedPuklla()->where('user_id',auth()->id())->latest()->limit(20)->get();$misOfertas=BolsaTrabajoOferta::deRedPuklla()->where('autor_red_id',auth()->id())->latest()->limit(20)->get();$recibirAvisos=DB::table('red_puklla_preferencias')->where('user_id',auth()->id())->value('avisos')??true;
-  $avancePerfil=null;if((auth()->user()->condicion==='Egresado'||auth()->user()->hasRole('egresado'))&&Schema::hasTable('egresado_perfil_versiones')){$servicio=app(PerfilTerritorialService::class);$avancePerfil=$servicio->avance($servicio->actual(auth()->id()));}
+  $avancePerfil=null;if((auth()->user()->esEgresado())&&Schema::hasTable('egresado_perfil_versiones')){$servicio=app(PerfilTerritorialService::class);$avancePerfil=$servicio->avance($servicio->actual(auth()->id()));}
   return view('red_puklla.espacio',$this->base(compact('guardados','avisos','misPublicaciones','misOfertas','recibirAvisos','avancePerfil')));
  }
  public function avisos(Request $r){$v=$r->validate(['avisos'=>'required|boolean']);DB::table('red_puklla_preferencias')->updateOrInsert(['user_id'=>$r->user()->id],$v+['created_at'=>now(),'updated_at'=>now()]);return back()->with('success','Preferencia guardada.');}

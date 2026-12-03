@@ -23,7 +23,7 @@ class PerfilEgresadoController extends Controller
 
     private function titular(): int
     {
-        abort_unless(auth()->user()->condicion === 'Egresado' || auth()->user()->hasRole('egresado'), 403);
+        abort_unless(auth()->user()->esEgresado(), 403);
         abort_unless(Schema::hasTable('egresado_perfil_versiones'), 503, 'El perfil requiere ejecutar las migraciones pendientes.');
         return (int) auth()->id();
     }
@@ -46,7 +46,7 @@ class PerfilEgresadoController extends Controller
         }
 
         $user = auth()->user();
-        if ($user->condicion !== 'Egresado' && !$user->hasRole('egresado')) {
+        if (!$user->esEgresado()) {
             abort(403, 'Se requiere una cuenta de egresado habilitada para acceder a la participación del piloto de la Red Puklla.');
         }
 

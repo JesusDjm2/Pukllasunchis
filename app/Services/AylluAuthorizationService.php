@@ -23,7 +23,7 @@ class AylluAuthorizationService
      */
     public function esAutoridadInstitucional(User $user, array $ctx): bool
     {
-        return !empty($ctx['esAdmin']) || $user->hasAnyRole(['super-admin', 'admin', 'adminB', 'direccion']);
+        return !empty($ctx['esAdmin']) || $user->hasAnyRole(['super-admin', 'admin', 'adminB']);
     }
 
     /**

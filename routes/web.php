@@ -369,7 +369,6 @@ if (app()->isLocal()) {
                 'superadmin' => 'auditor.superadmin@puklla.test',
                 'empleabilidad' => 'auditor.coordinacion@puklla.test',
                 'docente-seguimiento' => 'auditor.docente.seguimiento@puklla.test',
-                'docente-entrevistador' => 'marcelbosch.iesp@pukllavirtual.edu.pe',
                 'docente-regular' => 'auditor.docente.regular@puklla.test',
                 'coordinacion' => 'auditor.coordinacion@puklla.test',
                 'direccion' => 'auditor.direccion@puklla.test',
@@ -393,9 +392,9 @@ if (app()->isLocal()) {
 
                 if ($user->hasRole('super-admin')) {
                     return redirect()->route('admin')->with('userData', $user);
-                } elseif ($user->hasRole('coordinacion-empleabilidad')) {
+                } elseif ($user->hasRole('seguimiento-egresados')) {
                     return redirect()->route('seguimiento-egresados.index');
-                } elseif ($user->hasRole('direccion')) {
+                } elseif ($user->roles->isEmpty() && $user->can('seguimiento-egresados.ver-analitica')) {
                     return redirect()->route('seguimiento.laboratorio');
                 } elseif ($user->hasRole('admin')) {
                     return redirect()->route('admin')->with('userData', $user);
@@ -444,7 +443,7 @@ if (app()->isLocal()) {
                 ?? \App\Models\Docente::whereHas('user')->first();
             $user = $docente?->user;
         } elseif ($rol === 'coordinacion') {
-            $user = \App\Models\User::role(['super-admin', 'admin', 'direccion'])->first();
+            $user = \App\Models\User::role(['super-admin', 'admin'])->first();
         }
 
         if (!$user) {

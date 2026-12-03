@@ -82,7 +82,7 @@
                                             $user = auth()->user();
                                             $etiquetaIntranet = match (true) {
                                                 $user->hasAnyRole(['super-admin', 'admin']) => 'Administrador',
-                                                $user->condicion === 'Egresado' || $user->hasRole('egresado') => 'Mi trayectoria y titulación',
+                                                $user->esEgresado() => 'Mi trayectoria y titulación',
                                                 default => 'Intranet',
                                             };
                                         @endphp

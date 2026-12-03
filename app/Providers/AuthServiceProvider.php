@@ -2,8 +2,9 @@
 
 namespace App\Providers;
 
-// use Illuminate\Support\Facades\Gate;
+use App\Models\User;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider as ServiceProvider;
+use Illuminate\Support\Facades\Gate;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -21,6 +22,15 @@ class AuthServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Seguimiento de Egresados: admin y super-admin tienen todas sus capacidades por su rol, sin escribir
+        // permisos en esos roles (los roles existentes del sistema no se modifican). Solo aplica a los permisos
+        // «seguimiento-egresados.*»; para cualquier otra habilidad devuelve null y decide Spatie como siempre.
+        Gate::before(function (User $user, string $ability) {
+            if (str_starts_with($ability, 'seguimiento-egresados.') && $user->hasAnyRole(['admin', 'super-admin'])) {
+                return true;
+            }
+
+            return null;
+        });
     }
 }

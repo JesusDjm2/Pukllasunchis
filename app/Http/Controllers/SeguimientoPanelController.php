@@ -59,7 +59,7 @@ class SeguimientoPanelController extends Controller
         abort_unless(!$c->es_confidencial_bienestar || $this->acceso->puedeVerNotasConfidencialesBienestar(),403);
         $v=$r->validate(['responsable'=>'required|integer|exists:users,id','fecha_gestion'=>'required|date','estado'=>'required|in:Por revisar,En atención,Derivado,Resuelto,Cerrado']);
         $u=User::findOrFail($v['responsable']);
-        abort_unless($u->hasAnyRole(['docente','admin','super-admin','bienestar']) || $u->can('seguimiento-egresados.gestionar-casos'),422);
+        abort_unless($u->hasAnyRole(['docente','admin','super-admin']) || $u->can('seguimiento-egresados.gestionar-casos') || $u->can('seguimiento-egresados.atender-bienestar'),422);
         DB::transaction(function()use($c,$u,$v){
             DB::table('egresado_panel_auditoria')->insert(['actor_id'=>auth()->id(),'tipo'=>'caso','referencia_id'=>$c->id,'datos'=>json_encode(['antes'=>$c->only(['responsable','fecha_gestion','estado']),'despues'=>$v]),'created_at'=>now()]);
             $c->update(['responsable'=>trim($u->name.' '.$u->apellidos),'fecha_gestion'=>$v['fecha_gestion'],'estado'=>$v['estado']]);

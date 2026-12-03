@@ -77,7 +77,7 @@
                     </a>
                 </li>
             @endif
-            @php $esEgresado = auth()->user()?->condicion === 'Egresado' || auth()->user()?->hasRole('egresado'); @endphp
+            @php $esEgresado = (bool) auth()->user()?->esEgresado(); @endphp
             <hr class="sidebar-divider my-2">
             <div class="sidebar-heading">
                 {{ $esEgresado ? 'Egresado(a) · FID' : 'Dashboard Alumno' }}

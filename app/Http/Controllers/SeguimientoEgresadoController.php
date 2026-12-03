@@ -54,7 +54,8 @@ class SeguimientoEgresadoController extends Controller
     {
         $user = $user ?: auth()->user();
         if (!$user) return false;
-        return $user->hasAnyRole(['encuestador-seguimiento', 'encuestador']);
+        // No hay rol de encuestador: entrevistar depende de la asignación activa en una campaña.
+        return $this->autorizacionService->esDocenteOEntrevistador($user);
     }
 
     /**
@@ -84,7 +85,7 @@ class SeguimientoEgresadoController extends Controller
         $filtro=$request->only('grupo_formacion');
         if ($this->autorizacionService->esPersonalGestion($u)) return redirect()->route('seguimiento.panel.coordinacion',$filtro);
         if ($this->autorizacionService->esDocenteOEntrevistador($u)) return redirect()->route('seguimiento-egresados.mis-asignaciones',$filtro);
-        if ($u->condicion==='Egresado' || $u->hasRole('egresado')) return redirect()->route('seguimiento.mi-espacio');
+        if ($u->esEgresado()) return redirect()->route('seguimiento.mi-espacio');
         if ($this->autorizacionService->puedeAccederLaboratorio($u)) return redirect()->route('seguimiento.laboratorio',$filtro);
         abort(403,'Sin función autorizada de seguimiento.');
     }
@@ -163,7 +164,12 @@ class SeguimientoEgresadoController extends Controller
                 $procedencia = 'intranet_entrevistador';
                 $registradoPor = $authUser->name;
             } else {
-                abort_unless($targetUserId && $this->autorizacionService->puedeModificarEgresado($targetUserId, $authUser), 403);
+                if (! $targetUserId || ! $this->autorizacionService->puedeModificarEgresado($targetUserId, $authUser)) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => 'No tienes autorización para modificar la ficha de este egresado.'
+                    ], 403);
+                }
                 $procedencia = 'intranet_gestion';
                 $registradoPor = $authUser->name;
             }

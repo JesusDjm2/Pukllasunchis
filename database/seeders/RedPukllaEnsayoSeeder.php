@@ -123,13 +123,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'gestor-titulacion',
             'adminB',
             'secretaria',
-            'coordinacion-empleabilidad',
             'seguimiento-egresados',
-            'encuestador-seguimiento',
-            'bienestar',
-            'formacion-continua',
-            'direccion',
-            'egresado',
             'alumno',
             'alumnoB',
             'inhabilitado',
@@ -150,30 +144,15 @@ class RedPukllaEnsayoSeeder extends Seeder
             'seguimiento-egresados.exportar-analitica',
             'seguimiento-egresados.gestionar-casos',
             'seguimiento-egresados.ver-contactos-autorizados',
+            'seguimiento-egresados.atender-bienestar',
         ];
 
         foreach ($permisosSeguimiento as $p) {
             Permission::firstOrCreate(['name' => $p, 'guard_name' => 'web']);
         }
 
-        $permisosOperativos = [
-            'seguimiento-egresados.ver-dashboard',
-            'seguimiento-egresados.ver-perfiles-autorizados',
-            'seguimiento-egresados.actualizar-perfiles-autorizados',
-            'seguimiento-egresados.registrar-entrevistas',
-            'seguimiento-egresados.ver-contactos-autorizados',
-        ];
-
-        Role::findByName('seguimiento-egresados', 'web')->syncPermissions($permisosOperativos);
-
-        foreach (['super-admin', 'admin', 'coordinacion-empleabilidad'] as $rGestion) {
-            Role::findByName($rGestion, 'web')->givePermissionTo($permisosSeguimiento);
-        }
-
-        Role::findByName('direccion', 'web')->givePermissionTo([
-            'seguimiento-egresados.ver-analitica',
-            'seguimiento-egresados.exportar-analitica',
-        ]);
+        // Único rol del módulo: Coordinación de Seguimiento y Empleabilidad (admin/super-admin entran por Gate::before).
+        Role::findByName('seguimiento-egresados', 'web')->syncPermissions(array_diff($permisosSeguimiento, ['seguimiento-egresados.atender-bienestar']));
 
         $permisosAyllu = [
             'ayllu.ver-inicio',
@@ -194,15 +173,15 @@ class RedPukllaEnsayoSeeder extends Seeder
             'ayllu.retroalimentar-formativo',
         ];
 
-        foreach (['super-admin', 'admin', 'adminB', 'docente', 'tutor', 'investigador', 'gestor-titulacion', 'coordinacion-empleabilidad', 'direccion'] as $rMuro) {
+        foreach (['super-admin', 'admin', 'adminB', 'docente', 'tutor', 'investigador', 'gestor-titulacion'] as $rMuro) {
             $rol = Role::findByName($rMuro, 'web');
             $rol->givePermissionTo($permisosDocenteAyllu);
-            if (!in_array($rMuro, ['super-admin', 'admin', 'coordinacion-empleabilidad'], true) && $rol->hasPermissionTo('ayllu.moderar')) {
+            if (!in_array($rMuro, ['super-admin', 'admin'], true) && $rol->hasPermissionTo('ayllu.moderar')) {
                 $rol->revokePermissionTo('ayllu.moderar');
             }
         }
 
-        foreach (['super-admin', 'admin', 'coordinacion-empleabilidad'] as $rMod) {
+        foreach (['super-admin', 'admin'] as $rMod) {
             Role::findByName($rMod, 'web')->givePermissionTo('ayllu.moderar');
         }
 
@@ -344,7 +323,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'dni' => '90000004',
             'condicion' => null,
             'password' => $passwordHash,
-        ], ['docente', 'coordinacion-empleabilidad']);
+        ], ['docente', 'seguimiento-egresados']);
 
         $docenteEntrevistador = $this->upsertUser('docente.entrevistador@example.test', [
             'name' => 'Willka',
@@ -352,7 +331,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'dni' => '90000005',
             'condicion' => null,
             'password' => $passwordHash,
-        ], ['docente', 'seguimiento-egresados']);
+        ], ['docente']); // Entrevista por su asignación en la campaña, sin rol adicional.
 
         $docenteCoordEntrev = $this->upsertUser('docente.coord.entrev@example.test', [
             'name' => 'Nayra',
@@ -360,7 +339,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'dni' => '90000006',
             'condicion' => null,
             'password' => $passwordHash,
-        ], ['docente', 'coordinacion-empleabilidad', 'seguimiento-egresados']);
+        ], ['docente', 'seguimiento-egresados']);
 
         $bienestar = $this->upsertUser('bienestar.demo@example.test', [
             'name' => 'Qori',
@@ -368,7 +347,8 @@ class RedPukllaEnsayoSeeder extends Seeder
             'dni' => '90000007',
             'condicion' => null,
             'password' => $passwordHash,
-        ], ['bienestar']);
+        ], []);
+        $bienestar->syncPermissions(['seguimiento-egresados.atender-bienestar']); // Permiso delegado, sin rol.
 
         // Vincular fichas Docente y curso activo para comprobar conservación del menú lateral docente
         foreach ([$docenteAula, $docenteCoordinador, $docenteEntrevistador, $docenteCoordEntrev] as $uDoc) {
@@ -629,7 +609,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'ciclo_id' => $estructura['ciclo_ppd_x']->id,
             'telefono' => '984300001',
             'password' => $passwordHash,
-        ], ['egresado']);
+        ], ['alumno']); // Egresado = condicion 'Egresado'
 
         $this->upsertFichaAlumno($egresadoDual, $estructura['prog_fid_inicial']->id, $estructura['ciclo_fid_inicial_x']->id, '984300001', '984399001');
         $this->upsertFichaPpd($egresadoDual, $estructura['prog_ppd_primaria_eib']->id, $estructura['ciclo_ppd_x']->id, '984300001', '984399001');
@@ -684,7 +664,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'ciclo_id' => null,
             'telefono' => '984300002',
             'password' => $passwordHash,
-        ], ['egresado']);
+        ], ['alumno']); // Egresado = condicion 'Egresado'
 
         $this->upsertFichaAlumno($egresadoPorVerificar, $estructura['prog_fid_primaria_eib']->id, $estructura['ciclo_fid_x']->id, '984300002', '984399002');
         $this->upsertFichaPpd($egresadoPorVerificar, $estructura['prog_ppd_inicial']->id, $estructura['ciclo_ppd_inicial_x']->id, '984300002', '984399002');
@@ -842,7 +822,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'ciclo_id' => $ciclo->id,
             'telefono' => sprintf('98411%04d', $idx),
             'password' => $passwordHash,
-        ], ['egresado']);
+        ], ['alumno']); // Egresado = condicion 'Egresado'
 
         // Contacto de emergencia en ficha académica (numero_referencia no debe usarse automáticamente como alterno de campaña)
         $this->upsertFichaAlumno($u, $programa->id, $ciclo->id, sprintf('98411%04d', $idx), sprintf('98419%04d', $idx));
@@ -894,7 +874,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'ciclo_id' => $ciclo->id,
             'telefono' => sprintf('98422%04d', $idx),
             'password' => $passwordHash,
-        ], ['egresado']);
+        ], ['alumno']); // Egresado = condicion 'Egresado'
 
         $this->upsertFichaPpd($u, $programa->id, $ciclo->id, sprintf('98422%04d', $idx), sprintf('98429%04d', $idx));
 

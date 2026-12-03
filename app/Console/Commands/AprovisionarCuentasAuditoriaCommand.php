@@ -24,6 +24,13 @@ class AprovisionarCuentasAuditoriaCommand extends Command
 
     public function handle(): int
     {
+        // Crea cuentas con una contraseña común conocida: jamás en producción.
+        if (! app()->environment(['local', 'testing'])) {
+            $this->error('Este comando solo se ejecuta en entornos local o testing (APP_ENV actual: '.app()->environment().').');
+
+            return self::FAILURE;
+        }
+
         $this->info('================================================================');
         $this->info('  PUKLLA EN RED — Aprovisionamiento de Cuentas para Auditoría  ');
         $this->info('================================================================');
@@ -31,22 +38,15 @@ class AprovisionarCuentasAuditoriaCommand extends Command
         $passwordComun = $this->option('password') ?: '12345678';
         $hashed = Hash::make($passwordComun);
 
-        // 1. Asegurar roles institucionales en Spatie
-        $rolesNecesarios = [
-            'super-admin', 'admin', 'docente', 'seguimiento-egresados',
-            'coordinacion-empleabilidad', 'direccion', 'egresado', 'bienestar', 'investigador'
-        ];
+        // 1. Asegurar roles institucionales en Spatie (solo los que existen en el sistema y el rol del módulo).
+        $rolesNecesarios = ['super-admin', 'admin', 'docente', 'alumno', 'seguimiento-egresados'];
         foreach ($rolesNecesarios as $r) {
             Role::firstOrCreate(['name' => $r, 'guard_name' => 'web']);
         }
 
-        // Permisos de analítica para dirección
+        // Permisos de analítica que se delegan a Dirección persona por persona (no hay rol «direccion»).
         $permAnalitica = Permission::firstOrCreate(['name' => 'seguimiento-egresados.ver-analitica', 'guard_name' => 'web']);
         $permExportar = Permission::firstOrCreate(['name' => 'seguimiento-egresados.exportar-analitica', 'guard_name' => 'web']);
-        $rolDireccion = Role::where('name', 'direccion')->first();
-        if ($rolDireccion) {
-            $rolDireccion->givePermissionTo([$permAnalitica, $permExportar]);
-        }
 
         $programa = Programa::first();
         $curso = Curso::first();
@@ -63,7 +63,7 @@ class AprovisionarCuentasAuditoriaCommand extends Command
         );
         $sa->syncRoles(['super-admin']);
 
-        // 3. Perfil 2: Docente con rol seguimiento-egresados
+        // 3. Perfil 2: Docente entrevistador (sin rol extra: entrevista por su asignación en la campaña)
         $docSegUser = User::updateOrCreate(
             ['email' => 'auditor.docente.seguimiento@puklla.test'],
             [
@@ -73,7 +73,7 @@ class AprovisionarCuentasAuditoriaCommand extends Command
                 'dni' => '00000002',
             ]
         );
-        $docSegUser->syncRoles(['docente', 'seguimiento-egresados']);
+        $docSegUser->syncRoles(['docente']);
         $docenteSeg = Docente::updateOrCreate(
             ['user_id' => $docSegUser->id],
             [
@@ -119,7 +119,7 @@ class AprovisionarCuentasAuditoriaCommand extends Command
                 'dni' => '00000004',
             ]
         );
-        $coordUser->syncRoles(['coordinacion-empleabilidad', 'admin']);
+        $coordUser->syncRoles(['seguimiento-egresados']);
 
         // 6. Perfil 5: Dirección General / Académica
         $dirUser = User::updateOrCreate(
@@ -131,8 +131,8 @@ class AprovisionarCuentasAuditoriaCommand extends Command
                 'dni' => '00000005',
             ]
         );
-        $dirUser->syncRoles(['direccion']);
-        $dirUser->givePermissionTo([$permAnalitica, $permExportar]);
+        $dirUser->syncRoles([]);
+        $dirUser->syncPermissions([$permAnalitica, $permExportar]);
 
         // 7. Perfil 6: Egresada Asignada
         $egresada = User::updateOrCreate(
@@ -146,7 +146,7 @@ class AprovisionarCuentasAuditoriaCommand extends Command
                 'programa_id' => $programa?->id,
             ]
         );
-        $egresada->syncRoles(['egresado']);
+        $egresada->syncRoles(['alumno']); // Egresado = condicion 'Egresado'; conserva su rol de alumno.
 
         // 8. Egresado No Asignado (para comprobar restricción 403)
         $egrNoAsig = User::updateOrCreate(
@@ -160,7 +160,7 @@ class AprovisionarCuentasAuditoriaCommand extends Command
                 'programa_id' => $programa?->id,
             ]
         );
-        $egrNoAsig->syncRoles(['egresado']);
+        $egrNoAsig->syncRoles(['alumno']);
 
         // 9. Campaña vigente institucional
         $campana = Campana::updateOrCreate(

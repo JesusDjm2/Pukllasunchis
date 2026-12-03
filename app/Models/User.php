@@ -161,6 +161,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Egresado(a) de la EESP. Fuente única: users.condicion = 'Egresado' (la misma que usan Titulación y el
+     * panel de egresado). No existe un rol «egresado»: un egresado conserva su rol alumno/alumnoB.
+     */
+    public function esEgresado(): bool
+    {
+        return $this->condicion === 'Egresado';
+    }
+
+    /**
      * Resuelve el destino canónico de entrada a la intranet según el rol y las capacidades de la cuenta.
      */
     public function rutaIntranet(): string
@@ -187,7 +196,7 @@ class User extends Authenticatable
         if ($segAuth->esDocenteOEntrevistador($this)) {
             return route('seguimiento-egresados.mis-asignaciones');
         }
-        if ($this->condicion === 'Egresado' || $this->hasRole('egresado')) {
+        if ($this->esEgresado()) {
             return route('egresado.intranet');
         }
         if ($this->hasRole('alumnoB') || $this->alumnoB) {
