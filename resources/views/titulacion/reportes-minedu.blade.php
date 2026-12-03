@@ -383,6 +383,7 @@
                                     <div class="rm-person__meta">
                                         <span class="rm-dni">{{ $f['celdas']['C'] ?: 'Sin DNI' }}</span>
                                         <span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['modalidad'] }}</span>
+                                        <span class="rm-badge {{ $f['celdas']['K'] === 'GRUPAL' ? 'rm-badge--ok' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['celdas']['K'] }}</span>
                                         <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
                                     </div>
                                 </td>

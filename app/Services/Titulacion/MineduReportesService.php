@@ -58,8 +58,9 @@ class MineduReportesService
             'pti.asesorExterno',
             'tesis.asesor',
             'tesis.asesorExterno',
+            'actas',
+            'resoluciones',
         ])
-            ->withCount('companerosDeGrupo')
             ->whereHas('user', function ($q) {
                 $q->where('perfil', 'Estudiante')
                     ->whereHas('ciclo', fn ($cq) => $cq->whereIn('nombre', self::CICLOS_PROYECTOS));
@@ -86,6 +87,8 @@ class MineduReportesService
                 return $this->obtenerModalidad($s->user) === $modUpper;
             })->values();
         }
+
+        $grupalesIds = $this->detectarSeguimientosGrupales($seguimientos);
 
         $filas = [];
         foreach ($seguimientos as $seg) {
@@ -114,7 +117,7 @@ class MineduReportesService
             }
 
             $titulo = trim((string) ($tesis?->titulo ?: $pti?->titulo ?: ''));
-            $grupal = ($seg->companeros_de_grupo_count > 0 || ! blank($seg->grupo_id)) ? 'GRUPAL' : 'INDIVIDUAL';
+            $grupal = isset($grupalesIds[$seg->id]) ? 'GRUPAL' : 'INDIVIDUAL';
             $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
             $tieneAsesor = $asesorNombre !== '' ? 'SI' : 'NO';
 
@@ -198,6 +201,119 @@ class MineduReportesService
         }
 
         return $filas;
+    }
+
+    /**
+     * Determina en lote qué seguimientos pertenecen a un grupo de titulación (2+ integrantes),
+     * sumando grupo_id, RDs compartidas, actas compartidas, RD/título de PTI compartido y solicitudes grupales.
+     *
+     * @return array<int, true>
+     */
+    private function detectarSeguimientosGrupales(Collection $seguimientos): array
+    {
+        if ($seguimientos->isEmpty()) {
+            return [];
+        }
+
+        $grupales = [];
+
+        // 1. Mismo grupo_id compartido por 2+ seguimientos en BD
+        $grupoIds = $seguimientos->pluck('grupo_id')->filter()->unique()->values();
+        if ($grupoIds->isNotEmpty()) {
+            $conteosGrupo = SeguimientoTitulacion::whereIn('grupo_id', $grupoIds)
+                ->selectRaw('grupo_id, COUNT(*) as total')
+                ->groupBy('grupo_id')
+                ->pluck('total', 'grupo_id');
+            foreach ($seguimientos as $s) {
+                if ($s->grupo_id && ($conteosGrupo[$s->grupo_id] ?? 0) > 1) {
+                    $grupales[$s->id] = true;
+                }
+            }
+        }
+
+        // 2. RDs grupales compartidas (mismo tipo + numero_rd normalizado en 2+ seguimientos)
+        $rds = \App\Models\Titulacion\Resolucion::whereIn('tipo', GrupoTitulacion::TIPOS_RD_GRUPALES)
+            ->where('agrupa', true)
+            ->whereNotNull('numero_rd')
+            ->get(['seguimiento_id', 'tipo', 'numero_rd']);
+        $porClaveRd = [];
+        foreach ($rds as $r) {
+            $clave = $r->tipo.'|'.GrupoTitulacion::claveRd($r->numero_rd);
+            $porClaveRd[$clave][$r->seguimiento_id] = true;
+        }
+        foreach ($porClaveRd as $segSet) {
+            if (count($segSet) > 1) {
+                foreach (array_keys($segSet) as $sid) {
+                    $grupales[$sid] = true;
+                }
+            }
+        }
+
+        // 3. Actas compartidas (mismo numero_acta en 2+ seguimientos)
+        $actas = \App\Models\Titulacion\Acta::whereNotNull('numero_acta')
+            ->where('numero_acta', '!=', '')
+            ->get(['seguimiento_id', 'numero_acta']);
+        $porActa = [];
+        foreach ($actas as $a) {
+            $clave = mb_strtolower(trim((string) $a->numero_acta), 'UTF-8');
+            $porActa[$clave][$a->seguimiento_id] = true;
+        }
+        foreach ($porActa as $segSet) {
+            if (count($segSet) > 1) {
+                foreach (array_keys($segSet) as $sid) {
+                    $grupales[$sid] = true;
+                }
+            }
+        }
+
+        // 4. PTI con misma RD o mismo título (normalizado) en 2+ seguimientos
+        $ptis = Pti::whereNotNull('seguimiento_id')->get(['seguimiento_id', 'rd_pti', 'titulo']);
+        $porRdPti = [];
+        $porTituloPti = [];
+        foreach ($ptis as $p) {
+            $rd = $this->extraerNumeroRd((string) $p->rd_pti);
+            if ($rd !== '') {
+                $porRdPti[mb_strtolower($rd, 'UTF-8')][$p->seguimiento_id] = true;
+            }
+            $tit = mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $p->titulo)), 'UTF-8');
+            if (mb_strlen($tit, 'UTF-8') >= 12) {
+                $porTituloPti[$tit][$p->seguimiento_id] = true;
+            }
+        }
+        foreach ([$porRdPti, $porTituloPti] as $mapa) {
+            foreach ($mapa as $segSet) {
+                if (count($segSet) > 1) {
+                    foreach (array_keys($segSet) as $sid) {
+                        $grupales[$sid] = true;
+                    }
+                }
+            }
+        }
+
+        // 5. Solicitudes de PTI con 2+ integrantes
+        $userIds = $seguimientos->pluck('user_id')->filter()->unique()->values();
+        if ($userIds->isNotEmpty()) {
+            $segPorUser = $seguimientos->pluck('id', 'user_id');
+            $solicitudesPti = \App\Models\Titulacion\Solicitud::deTipo(\App\Models\Titulacion\Solicitud::PTI)
+                ->where('estado', '!=', 'observada')
+                ->get(['solicitante_id', 'integrantes']);
+            foreach ($solicitudesPti as $sol) {
+                $integrantes = collect($sol->integrantes ?? [])->filter(fn ($i) => filled($i['nombre'] ?? null));
+                if ($integrantes->count() > 1) {
+                    if ($sol->solicitante_id && isset($segPorUser[$sol->solicitante_id])) {
+                        $grupales[$segPorUser[$sol->solicitante_id]] = true;
+                    }
+                    foreach ($integrantes as $int) {
+                        $uid = $int['user_id'] ?? null;
+                        if ($uid && isset($segPorUser[$uid])) {
+                            $grupales[$segPorUser[$uid]] = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        return $grupales;
     }
 
     /**
