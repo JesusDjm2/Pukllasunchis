@@ -162,15 +162,39 @@
                     </label>
                     @error('originalidad')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <label class="cr-archivo js-rt-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5">
-                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
+                    <label class="cr-archivo js-rt-archivo mt-3 @error('reporte_ia') is-invalid @enderror" data-max="10">
+                        <input type="file" name="reporte_ia" accept=".pdf,application/pdf" required>
+                        <span class="cr-archivo-icono"><i class="fas fa-robot"></i></span>
+                        <span class="cr-archivo-texto"><strong>Anexo 3: Reporte de IA <span class="cr-req">*</span></strong><small class="js-rt-nombre">Reporte de detección de inteligencia artificial en PDF de hasta 10 MB.</small></span>
+                    </label>
+                    @error('reporte_ia')<div class="cr-error">{{ $message }}</div>@enderror
+
+                    @php
+                        $urlsCompPrev = $comprobantePrimeraRevision?->urls('comprobante') ?? [];
+                        $tieneCompPrev = count($urlsCompPrev) > 0;
+                        $esSegundaInicial = $v('revision') === 'segunda' && $tieneCompPrev;
+                    @endphp
+                    @if ($tieneCompPrev)
+                        <div class="al-aviso is-ok mt-3" id="rtComprobantePrevio" @unless ($esSegundaInicial) hidden @endunless>
+                            <i class="fas fa-check-circle"></i>
+                            <div>
+                                <strong>Se enviará el comprobante de tu primera revisión</strong> (del {{ $comprobantePrimeraRevision->created_at->format('d/m/Y') }}):
+                                @foreach ($urlsCompPrev as $idx => $urlPrev)
+                                    <a href="{{ $urlPrev }}" target="_blank" rel="noopener" class="ml-1"><u>Ver comprobante{{ count($urlsCompPrev) > 1 ? ' '.($idx + 1) : '' }}</u></a>
+                                @endforeach
+                                <br><span class="cr-suave">No necesitas volver a subirlo; si deseas reemplazarlo, adjunta uno nuevo abajo.</span>
+                            </div>
+                        </div>
+                    @endif
+                    <label class="cr-archivo js-rt-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5" id="rtComprobanteCaja">
+                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple @unless ($esSegundaInicial) required @endunless>
                         <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 3: Comprobante de pago por derecho de revisión del TI <span class="cr-req">*</span></strong><small class="js-rt-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
+                        <span class="cr-archivo-texto"><strong>Anexo 4: Comprobante de pago por derecho de revisión del TI <span class="cr-req" id="rtComprobanteReq" @if ($esSegundaInicial) hidden @endif>*</span><span class="cr-suave font-weight-normal" id="rtComprobanteOpc" @unless ($esSegundaInicial) hidden @endunless>(opcional: se usará el de 1.ª revisión)</span></strong><small class="js-rt-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
                     </label>
                     @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
                     @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <div class="cr-subtitulo mt-4"><strong>Anexo 4: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Se tiene que ver el rostro y parte de los hombros. JPG o PNG de hasta 5 MB.</span></div>
+                    <div class="cr-subtitulo mt-4"><strong>Anexo 5: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Se tiene que ver el rostro y parte de los hombros. JPG o PNG de hasta 5 MB.</span></div>
                     <div class="rt-fotos-form">
                         @foreach ($tesistas as $t)
                             <label class="cr-archivo js-rt-archivo js-rt-foto @error('fotos.'.$t->id) is-invalid @enderror" data-max="5">
@@ -243,6 +267,23 @@
         });
     });
     setInterval(function () { fetch(@json(route('ping.sesion')), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(function () {}); }, 10 * 60 * 1000);
+    var avisoPrev = document.getElementById('rtComprobantePrevio');
+    var cajaComp = document.getElementById('rtComprobanteCaja');
+    if (avisoPrev && cajaComp) {
+        var inpComp = cajaComp.querySelector('input[type="file"]');
+        var reqComp = document.getElementById('rtComprobanteReq');
+        var opcComp = document.getElementById('rtComprobanteOpc');
+        var sincronizarComp = function () {
+            var sel = form.querySelector('input[name="revision"]:checked');
+            var usarPrev = sel && sel.value === 'segunda';
+            avisoPrev.hidden = !usarPrev;
+            if (inpComp) inpComp.required = !usarPrev;
+            if (reqComp) reqComp.hidden = usarPrev;
+            if (opcComp) opcComp.hidden = !usarPrev;
+        };
+        form.querySelectorAll('input[name="revision"]').forEach(function (r) { r.addEventListener('change', sincronizarComp); });
+        sincronizarComp();
+    }
     form.addEventListener('submit', function (e) {
         if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); return; }
         var b = document.getElementById('rtEnviar'); b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Enviando…';

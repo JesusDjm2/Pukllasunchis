@@ -244,13 +244,13 @@ class Solicitud extends Model
      * Campos con archivos: 'archivo' y 'comprobante' (columnas); en datos, 'reporte' (Turnitin que sube quien
      * atiende), en la revisión del TI 'originalidad', 'fotos' e 'informe', y en fecha de exposición 'diapositivas'.
      */
-    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad'];
+    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad'];
 
     public function valorArchivo(string $campo): ?string
     {
         return match ($campo) {
             'archivo', 'comprobante' => $this->{$campo},
-            'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad' => $this->datos[$campo] ?? null,
+            'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad' => $this->datos[$campo] ?? null,
             default => null,
         };
     }

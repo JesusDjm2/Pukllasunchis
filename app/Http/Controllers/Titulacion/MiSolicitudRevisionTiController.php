@@ -34,6 +34,8 @@ class MiSolicitudRevisionTiController extends Controller
         $seguimiento = $this->seguimiento($user);
         $historial = Solicitud::dePersona(Solicitud::REVISION_TI, $user)->get();
         $ultima = $historial->first();
+        $comprobantePrimeraRevision = $historial->first(fn (Solicitud $s) => ($s->datos['revision'] ?? 'primera') === 'primera' && filled($s->comprobante))
+            ?? $historial->first(fn (Solicitud $s) => filled($s->comprobante));
         $valores = [
             'titulo' => (string) $seguimiento->pti?->titulo,
             'celulares' => (string) (($user->alumno ?? $user->alumnoB)?->numero ?: $user->telefono),
@@ -48,6 +50,7 @@ class MiSolicitudRevisionTiController extends Controller
 
         return view('titulacion.solicitud-revision-ti.solicitar', [
             'user' => $user, 'seguimiento' => $seguimiento, 'ultima' => $ultima, 'historial' => $historial, 'valores' => $valores,
+            'comprobantePrimeraRevision' => $comprobantePrimeraRevision,
             'tesistas' => $this->tesistas($user, $seguimiento),
             'tiAbierto' => $seguimiento->avance()->hitos['pti_carta']['logrado'],
             'layout' => MiSolicitudPtiController::layout($user), 'alumno' => $user->alumno ?? $user->alumnoB, 'volver' => PanelDeUsuario::url($user),
@@ -64,10 +67,14 @@ class MiSolicitudRevisionTiController extends Controller
         if (! $seguimiento->avance()->hitos['pti_carta']['logrado']) {
             return redirect()->route('mi-titulacion.revision-ti')->with('error', 'Primero debe estar aprobada tu Carta de presentación para la Institución Educativa: con ella se abre el Trabajo de Investigación.');
         }
-        $ultima = Solicitud::dePersona(Solicitud::REVISION_TI, $user)->first();
+        $historial = Solicitud::dePersona(Solicitud::REVISION_TI, $user)->get();
+        $ultima = $historial->first();
         if ($ultima && $ultima->estado === 'recibida') {
             return redirect()->route('mi-titulacion.revision-ti')->with('error', 'Ya tienes una revisión en curso: espera la respuesta de tu asesor/a.');
         }
+        $comprobantePrimeraRevision = $historial->first(fn (Solicitud $s) => ($s->datos['revision'] ?? 'primera') === 'primera' && filled($s->comprobante))
+            ?? $historial->first(fn (Solicitud $s) => filled($s->comprobante));
+        $reutilizaComprobante = $request->input('revision') === 'segunda' && $comprobantePrimeraRevision && filled($comprobantePrimeraRevision->comprobante);
         $tesistas = $this->tesistas($user, $seguimiento);
 
         $data = $request->validate([
@@ -77,7 +84,8 @@ class MiSolicitudRevisionTiController extends Controller
             'revision' => 'required|in:'.implode(',', array_keys(Solicitud::REVISIONES)),
             'documento' => 'required|file|mimes:doc,docx|max:10240',
             'originalidad' => 'required|file|mimes:pdf|max:10240',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'reporte_ia' => 'required|file|mimes:pdf|max:10240',
+            'comprobantes' => ($reutilizaComprobante ? 'nullable' : 'required').'|array|'.($reutilizaComprobante ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'fotos' => 'required|array',
             'fotos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
@@ -88,6 +96,9 @@ class MiSolicitudRevisionTiController extends Controller
             'documento.max' => 'El Trabajo de Investigación no debe pesar más de 10 MB.',
             'originalidad.required' => 'Adjunta el reporte de originalidad (Turnitin) en PDF.',
             'originalidad.mimes' => 'El reporte de originalidad debe ser PDF.',
+            'reporte_ia.required' => 'Adjunta el reporte de IA en PDF.',
+            'reporte_ia.mimes' => 'El reporte de IA debe ser PDF.',
+            'reporte_ia.max' => 'El reporte de IA no debe pesar más de 10 MB.',
             'comprobantes.required' => 'Adjunta el comprobante de pago emitido por la EESPP.',
             'comprobantes.*.mimes' => 'El comprobante debe ser PDF o imagen (JPG o PNG).',
             'fotos.required' => 'Adjunta la fotografía de cada integrante.',
@@ -112,6 +123,11 @@ class MiSolicitudRevisionTiController extends Controller
         };
         $ppd = InicioProcesoController::esPpd($user);
 
+        $nuevosComprobantes = $request->hasFile('comprobantes')
+            ? collect($request->file('comprobantes'))->map($guardar)->implode(',')
+            : null;
+        $comprobanteFinal = $nuevosComprobantes ?: ($reutilizaComprobante ? $comprobantePrimeraRevision->comprobante : '');
+
         $solicitud = Solicitud::create([
             'tipo' => Solicitud::REVISION_TI, 'solicitante_id' => $user->id, 'seguimiento_id' => $seguimiento->id,
             'correo' => (string) $user->email,
@@ -124,11 +140,13 @@ class MiSolicitudRevisionTiController extends Controller
                 'modalidad' => $ppd ? 'PPD' : 'FID',
                 'domicilio' => trim($data['domicilio']),
                 'originalidad' => $guardar($request->file('originalidad')),
+                'reporte_ia' => $guardar($request->file('reporte_ia')),
+                'comprobante_reutilizado' => ! $nuevosComprobantes && $reutilizaComprobante,
                 'fotos' => $fotos->map($guardar)->implode(','),
                 'fotos_de' => $fotos->keys()->map(fn ($id) => (int) $id)->values()->all(),
             ],
             'archivo' => $guardar($request->file('documento')),
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $comprobanteFinal,
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
 

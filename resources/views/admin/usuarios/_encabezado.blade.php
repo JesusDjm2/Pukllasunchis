@@ -29,6 +29,14 @@
                 <span class="cu-kpi__val">{{ $becas['total'] }}<span class="cu-kpi__sub">{{ str_replace('.', ',', $pctBecas) }} %</span></span>
                 <span class="cu-kpi__lbl"><i class="fas fa-award"></i> Becados</span>
             </a>
+            @if (auth()->user()?->hasAnyRole(['super-admin', 'gestor-titulacion', 'secretaria']) && Route::has('titulacion.solicitudes.index'))
+                @php $solTitHero = \App\Services\Titulacion\BandejasSolicitudes::total(); @endphp
+                <a href="{{ route('titulacion.solicitudes.index') }}" class="cu-kpi cu-kpi--link"
+                   title="Ver todas las solicitudes pendientes del proceso de titulación">
+                    <span class="cu-kpi__val">{{ $solTitHero }}</span>
+                    <span class="cu-kpi__lbl"><i class="fas fa-inbox"></i> Solicitudes titulación</span>
+                </a>
+            @endif
         </div>
         <a href="{{ route('registerAdmin') }}" class="pg-hero-btn cu-hero__btn">
             <i class="fas fa-plus fa-xs"></i> Nuevo registro

@@ -428,12 +428,25 @@
                     </li>
                 @endforeach
                 @if ($esTitulacionSb)
+                    @php
+                        $enSolTitDoc = request()->routeIs('titulacion.solicitudes*', 'titulacion.cartas*', 'titulacion.habilitaciones*');
+                        $solTitDoc = Route::has('titulacion.solicitudes.index') ? \App\Services\Titulacion\BandejasSolicitudes::total() : 0;
+                    @endphp
                     <li class="nav-item">
-                        <a class="nav-link pk-sb-link {{ request()->routeIs('titulacion.*') ? 'is-activo' : '' }}" href="{{ route('titulacion.index') }}" title="Proceso de titulación">
+                        <a class="nav-link pk-sb-link {{ request()->routeIs('titulacion.*') && ! $enSolTitDoc ? 'is-activo' : '' }}" href="{{ route('titulacion.index') }}" title="Proceso de titulación">
                             <span class="pk-sb-icono"><i class="fas fa-award"></i></span>
                             <span class="pk-sb-texto">Proceso de titulación</span>
                         </a>
                     </li>
+                    @if (Route::has('titulacion.solicitudes.index'))
+                        <li class="nav-item">
+                            <a class="nav-link pk-sb-link {{ $enSolTitDoc ? 'is-activo' : '' }}" href="{{ route('titulacion.solicitudes.index') }}" title="Todas las solicitudes del proceso de titulación">
+                                <span class="pk-sb-icono"><i class="fas fa-inbox"></i></span>
+                                <span class="pk-sb-texto">Solicitudes de titulación</span>
+                                @if ($solTitDoc > 0)<span class="pk-sb-cuenta">{{ $solTitDoc }}</span>@endif
+                            </a>
+                        </li>
+                    @endif
                 @endif
                 @if ($esBolsaSb)
                     <li class="nav-item">

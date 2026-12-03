@@ -124,6 +124,7 @@
                                 $pendiente = $r->estado === 'recibida';
                                 $documentos = $r->urls('archivo');
                                 $originalidad = $r->urls('originalidad');
+                                $reportesIa = $r->urls('reporte_ia');
                                 $comprobantes = $r->urls('comprobante');
                                 $fotos = $r->urls('fotos');
                                 $informe = $r->urls('informe');
@@ -220,7 +221,8 @@
                                             <div class="ca-anexos">
                                                 @foreach ($documentos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-file-word"></i>TI en Word{{ count($documentos) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                                 @foreach ($originalidad as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-spell-check"></i>Originalidad{{ count($originalidad) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
-                                                @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @foreach ($reportesIa as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-robot"></i>Reporte IA{{ count($reportesIa) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}{{ !empty($r->datos['comprobante_reutilizado']) ? ' (1.ª rev.)' : '' }}</a>@endforeach
                                                 @foreach (Solicitud::enlaces($r->datos['tesis_word'] ?? null) as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo" title="Lo pedía el formulario antiguo"><i class="fas fa-file-word"></i>Tesis (antiguo)</a>@endforeach
                                                 @foreach (Solicitud::enlaces($r->datos['carta_ie'] ?? null) as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo" title="Lo pedía el formulario antiguo"><i class="fas fa-envelope-open-text"></i>Carta IE (antiguo)</a>@endforeach
                                             </div>

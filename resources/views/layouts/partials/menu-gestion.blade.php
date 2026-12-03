@@ -86,7 +86,17 @@
                    title="Incidencias reportadas, solicitudes de tutoría y sugerencias del buzón QR">Incidencias y tutorías</a>
                 <a class="collapse-item {{ $activo('alumnos.demograficos') }}" href="{{ route('alumnos.demograficos') }}">Datos demográficos</a>
                 @if ($esSA && Route::has('titulacion.index'))
-                    <a class="collapse-item {{ $activo('titulacion.*') }}" href="{{ route('titulacion.index') }}">Titulación</a>
+                    @php
+                        $enSolTit = request()->routeIs('titulacion.solicitudes*', 'titulacion.cartas*', 'titulacion.habilitaciones*');
+                        $solTitTotal = Route::has('titulacion.solicitudes.index') ? \App\Services\Titulacion\BandejasSolicitudes::total() : 0;
+                    @endphp
+                    <a class="collapse-item {{ request()->routeIs('titulacion.*') && ! $enSolTit ? 'active' : '' }}" href="{{ route('titulacion.index') }}">Titulación</a>
+                    @if (Route::has('titulacion.solicitudes.index'))
+                        <a class="collapse-item {{ $enSolTit ? 'active' : '' }}" href="{{ route('titulacion.solicitudes.index') }}">
+                            Solicitudes de titulación
+                            @if ($solTitTotal > 0)<span class="badge badge-warning ml-1">{{ $solTitTotal }}</span>@endif
+                        </a>
+                    @endif
                 @endif
                 @if ($esSA && Route::has('admin.taqe.index'))
                     <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones</a>
