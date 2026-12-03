@@ -91,7 +91,7 @@ class MiSolicitudFechaExposicionController extends Controller
         $seguimiento = $this->seguimiento($user);
         if (! $seguimiento->avance()->hitos['pti_carta']['logrado']) {
             return redirect()->route('mi-titulacion.fecha-exposicion')
-                ->with('error', 'Primero debe estar aprobada tu Carta de aceptación de la Institución Educativa.');
+                ->with('error', 'Primero debe estar aprobada tu Carta de presentación para la Institución Educativa.');
         }
 
         $ultima = Solicitud::dePersona(Solicitud::FECHA_EXPOSICION, $user)->first();

@@ -81,9 +81,9 @@
             'boton' => 'Ver solicitudes de ampliación',
         ],
         default => [
-            'titulo' => 'Carta de aceptación',
+            'titulo' => 'Carta de presentación',
             'kicker' => 'Proceso de titulación · Trabajo de Investigación',
-            'h1' => 'Carta de aceptación de la Institución Educativa',
+            'h1' => 'Carta de presentación para la Institución Educativa',
             'sub' => 'Formulario con el que los estudiantes, con su PTI aprobado, solicitan a Secretaría la carta para la Institución Educativa donde harán su investigación.',
             'cuando' => 'después de que su Plan de Trabajo de Investigación tiene la RD de aprobación.',
             'bandeja' => 'Registros de cartas',

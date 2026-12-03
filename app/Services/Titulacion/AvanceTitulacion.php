@@ -110,11 +110,11 @@ class AvanceTitulacion
                 'Obtener la RD que aprueba el PTI.'),
             // Carta de aceptación de la IE (desde el 05/11): la solicita el estudiante (Recibida) e Investigación
             // envía la respuesta de aprobación. Cierra la etapa PTI: sin ella no se entra al TI · Bachiller.
-            $this->hito('pti_carta', 'pti', 'Carta de aceptación de la Institución Educativa',
+            $this->hito('pti_carta', 'pti', 'Carta de presentación para la Institución Educativa',
                 $cartaEmitida || $yaEnTi,
                 $cartaEmitida?->atendido_en,
                 $cartaEmitida ? Str::limit($cartaEmitida->institucion, 60) : ($yaEnTi ? 'Antes del trámite en el sistema' : null),
-                'Solicitar la carta de aceptación de la Institución Educativa donde harás tu investigación.'),
+                'Solicitar la carta de presentación para la Institución Educativa donde harás tu investigación.'),
             // Enlace del TI que el estudiante comparte y el asesor aprueba (desde el 29/10). Un
             // enlace sin estado de un TI que ya tiene su RD se da por aprobado (registros anteriores).
             $this->hito('ti_enlace', 'ti', 'Enlace del TI aprobado por el asesor',

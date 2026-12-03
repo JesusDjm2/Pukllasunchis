@@ -2,7 +2,7 @@
      La ve el propio estudiante o egresado; solo se envía con el correo institucional. Va al Área de
      Secretaría (aviso en el sistema) y el estudiante recibe la respuesta automática. Ver CartaAceptacionController. --}}
 @extends($layout)
-@section('titulo', 'Carta de aceptación')
+@section('titulo', 'Carta de presentación')
 @section('contenido')
 @include('alumnos.partials.ui')
 @php
@@ -24,7 +24,7 @@
         <div class="al-hero-fila">
             <div class="al-hero-texto">
                 <span class="al-kicker">Proceso de titulación · Trabajo de Investigación</span>
-                <h1>Carta de aceptación de la Institución Educativa</h1>
+                <h1>Carta de presentación para la Institución Educativa</h1>
                 <p class="al-hero-sub">Solicita a Secretaría la Carta de Presentación para realizar tu investigación en una Institución Educativa. La recibirás aquí y en tu correo institucional.</p>
             </div>
             @if ($ultima)

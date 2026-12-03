@@ -42,8 +42,8 @@
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
     @unless ($tiAbierto)
-        <div class="al-aviso is-warn"><i class="fas fa-lock"></i><div><strong>Todavía no puedes solicitar la fecha de exposición.</strong> El Trabajo de Investigación se abre cuando Secretaría aprueba tu Carta de aceptación de la Institución Educativa.
-            <a href="{{ route('mi-titulacion.carta') }}">Ver mi carta de aceptación</a></div></div>
+        <div class="al-aviso is-warn"><i class="fas fa-lock"></i><div><strong>Todavía no puedes solicitar la fecha de exposición.</strong> El Trabajo de Investigación se abre cuando Secretaría aprueba tu Carta de presentación para la Institución Educativa.
+            <a href="{{ route('mi-titulacion.carta') }}">Ver mi carta de presentación</a></div></div>
     @endunless
 
     {{-- ── Última solicitud ── --}}

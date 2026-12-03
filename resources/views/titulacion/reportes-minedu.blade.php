@@ -743,11 +743,11 @@
                     </div>
                     <div class="row">
                         <div class="col-sm-6 form-group mb-2">
-                            <label class="small font-weight-bold mb-1">Fecha emisión RD (Inicio)</label>
+                            <label class="small font-weight-bold mb-1">Fecha aprobación PTI (Emisión RD / Inicio)</label>
                             <input type="date" name="fecha_pti" id="rmCompFechaPti" class="form-control form-control-sm">
                         </div>
                         <div class="col-sm-6 form-group mb-2">
-                            <label class="small font-weight-bold mb-1">Fecha culminación (Vence)</label>
+                            <label class="small font-weight-bold mb-1">Fecha vencimiento de aprobación PTI</label>
                             <input type="date" name="fecha_vencimiento" id="rmCompFechaVenc" class="form-control form-control-sm">
                         </div>
                     </div>

@@ -62,7 +62,7 @@ class PasosProceso
 
             // Carta de aceptación de la IE (05/11): el estudiante la solicita (Recibida) e Investigación envía
             // la respuesta de aprobación. Sin ella no se abre el TI · Bachiller (ver el final).
-            ['pti_carta', 'pti', 'Carta de aceptación de la IE', $h('pti_carta'),
+            ['pti_carta', 'pti', 'Carta de presentación para la IE', $h('pti_carta'),
                 $h('pti_carta') ? $this->conFecha(Str::limit((string) $avance->hitos['pti_carta']['detalle'], 40), $fecha('pti_carta')) : null,
                 'El estudiante solicita desde su intranet la carta para la Institución Educativa donde investigará; revise la solicitud y envíe la respuesta de aprobación, u obsérvela. Con la aprobación se abre el TI · Bachiller.'],
             ['ti_asesores', 'ti', 'Asesores', $asesoresTi->isNotEmpty() || filled($asesorPrevio),

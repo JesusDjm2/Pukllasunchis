@@ -93,7 +93,7 @@ return [
 
         // ── Fase 2 · TI (Grado de Bachiller) ──
         'carta_aplicacion' => [
-            'titulo' => 'Solicitar la carta de aplicación del TI',
+            'titulo' => 'Solicitar la carta de presentación del TI',
             'opcional' => 'Hazlo apenas tengas tu PTI aprobado, antes de aplicar tu investigación en la I.E.',
             'pago' => ['10.00', '31', 'Carta de presentación para INV'],
             'pasos' => [
@@ -101,7 +101,7 @@ return [
                 'Llena el formulario de tu Intranet con tu correo institucional y adjunta tu boleta electrónica.',
             ],
             // Formulario propio del sistema (06/11); reemplaza al de Google.
-            'formulario' => ['Solicitar carta de aplicación', 'mi-titulacion.carta'],
+            'formulario' => ['Solicitar carta de presentación', 'mi-titulacion.carta'],
             'adjuntar' => ['Boleta electrónica oficial de la EESPP (no voucher de ventanilla)'],
             'resultado' => 'Recibirás la carta de presentación y una carta modelo de aceptación por correo institucional y en tu intranet.',
             'plazo' => 'Hasta 3 días hábiles.',

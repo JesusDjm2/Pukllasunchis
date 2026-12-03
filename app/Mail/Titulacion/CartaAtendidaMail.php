@@ -25,8 +25,8 @@ class CartaAtendidaMail extends Mailable
             from: new Address(Remitente::direccion('secretaria'), Remitente::nombre('secretaria')),
             replyTo: [Remitente::direccion('secretaria')],
             subject: $this->carta->estado === 'emitida'
-                ? 'Tu carta de aceptación fue aprobada'
-                : 'Tu solicitud de carta de aceptación fue observada',
+                ? 'Tu carta de presentación fue aprobada'
+                : 'Tu solicitud de carta de presentación fue observada',
         );
     }
 

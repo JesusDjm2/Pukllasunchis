@@ -62,7 +62,7 @@ class MiSolicitudRevisionTiController extends Controller
         }
         $seguimiento = $this->seguimiento($user);
         if (! $seguimiento->avance()->hitos['pti_carta']['logrado']) {
-            return redirect()->route('mi-titulacion.revision-ti')->with('error', 'Primero debe estar aprobada tu Carta de aceptación de la Institución Educativa: con ella se abre el Trabajo de Investigación.');
+            return redirect()->route('mi-titulacion.revision-ti')->with('error', 'Primero debe estar aprobada tu Carta de presentación para la Institución Educativa: con ella se abre el Trabajo de Investigación.');
         }
         $ultima = Solicitud::dePersona(Solicitud::REVISION_TI, $user)->first();
         if ($ultima && $ultima->estado === 'recibida') {
