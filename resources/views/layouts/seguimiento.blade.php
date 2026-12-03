@@ -35,5 +35,6 @@
 @endpush
 
 @section('contenido')
-    <div class="al-ui pk-seg">{!! $contenidoModulo !!}</div>
+    {{-- Mismo margen que el resto del sistema: las vistas de admin/docente usan container-fluid; el layout de alumno ya lo trae. --}}
+    <div class="al-ui pk-seg {{ in_array($parentLayout, ['layouts.alumno', 'layouts.profesionalizacion'], true) ? '' : 'container-fluid pb-4' }}">{!! $contenidoModulo !!}</div>
 @overwrite

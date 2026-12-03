@@ -63,7 +63,10 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
     --pk-seg-muted: var(--al-suave);
     color: var(--pk-seg-texto);
 }
-.seguimiento-panel .seg-contenedor { max-width: none; margin: 0; padding: 0; }
+.seguimiento-panel .seg-contenedor,
+.seguimiento-panel .container,
+.seguimiento-panel #app-layout,
+.seguimiento-panel .main-content { max-width: none; width: auto; margin: 0; padding: 0; display: block; min-height: 0; }
 
 .seguimiento-panel :where(header:not(.al-hero), section:not(.al-hero), details) {
     background: var(--pk-seg-superficie); border-radius: 14px; padding: 1.1rem 1.25rem; margin: 0 0 1.1rem;
@@ -115,4 +118,42 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
 .seguimiento-panel .seg-hito-card { border: 1px solid var(--pk-seg-borde); border-radius: 12px; padding: 12px 14px; background: var(--al-fondo-2); }
 .seguimiento-panel .seg-hito-card strong {
     display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pk-seg-muted); margin-bottom: 4px;
+}
+
+/* ── Tablet y celular ──
+   Igual que el resto del sistema: hero compacto, pestañas con desplazamiento horizontal, tablas que se
+   desplazan dentro de su tarjeta (sin romper el ancho de la página) y mapa más bajo. */
+.pk-seg :where(p, small, li, summary, .text-muted) { overflow-wrap: break-word; }
+.pk-seg :where(.al-card, .card, .analytics-card, .kpi-card, section) { min-width: 0; }
+.pk-seg-tabs .al-tab { flex: 0 0 auto; }
+/* Encabezados de tarjeta con título + botones: bajan de línea cuando no caben */
+.pk-seg .card-header { flex-wrap: wrap; gap: .75rem; }
+.pk-seg .card-header > * { flex-wrap: wrap; min-width: 0; }
+/* Selectores: alto según contenido, para que el texto no se corte con el relleno del módulo */
+.pk-seg select.form-control, .pk-seg select.form-control-sm, .pk-seg select.custom-select, .seguimiento-panel select { height: auto; min-height: calc(1.5em + .9rem); line-height: 1.5; }
+
+@media (max-width: 991.98px) {
+    .pk-seg-hero .al-hero-fila { flex-direction: column; align-items: flex-start; }
+    .pk-seg-hero .al-hero-acciones { width: 100%; }
+    .pk-seg :where(.two-cols, .comparison-grid) { grid-template-columns: 1fr !important; }
+}
+
+@media (max-width: 767.98px) {
+    .pk-seg-hero { padding: 1.1rem 1.15rem; border-radius: 14px; }
+    .pk-seg-hero h1 { font-size: 1.2rem; }
+    .pk-seg-hero .al-hero-sub { font-size: .84rem; }
+    .pk-seg-hero .al-hero-acciones .al-btn { flex: 1 1 100%; justify-content: center; }
+    .pk-seg-tabs { margin-left: -2px; margin-right: -2px; }
+    .pk-seg-tabs .al-tab { padding: .5rem .75rem; font-size: .8rem; }
+    /* Tablas: conservan un ancho legible y se desplazan horizontalmente dentro de su tarjeta */
+    .pk-seg :where(.card, .card-body, .al-card-cuerpo, .analytics-card, section:not(.al-hero), details, .table-responsive) { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .pk-seg table:not(.leaflet-container table) { min-width: 560px; }
+    .pk-seg :where(th) { white-space: nowrap; }
+    .pk-seg :where(.al-card-cuerpo, .card-body, .card.p-3) { padding: .85rem !important; }
+    .seguimiento-panel :where(header:not(.al-hero), section:not(.al-hero), details) { padding: .85rem; }
+    .seguimiento-panel #mapa { height: 380px; min-height: 320px; }
+    .puklla-grupo-formacion select { width: 100% !important; min-width: 0 !important; }
+    .pk-seg :where(.d-flex) { flex-wrap: wrap; }
+    .pk-seg .card-header > div:last-child:not(:first-child) { width: 100%; }
+    .pk-seg .card-header > div:last-child:not(:first-child) > :is(.btn, button, a) { flex: 1 1 auto; justify-content: center; }
 }

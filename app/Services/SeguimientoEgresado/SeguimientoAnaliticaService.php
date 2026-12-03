@@ -1326,7 +1326,17 @@ class SeguimientoAnaliticaService
     /**
      * Construye el dataset analítico plano normalizado por persona única según la fuente seleccionada.
      */
+    /** Dataset ya armado en esta petición: el Laboratorio lo pide varias veces con los mismos filtros. */
+    private array $datasetMemo = [];
+
     protected function obtenerDatasetAnalitico(array $filtros = []): Collection
+    {
+        ksort($filtros);
+
+        return $this->datasetMemo[md5(json_encode($filtros))] ??= $this->construirDatasetAnalitico($filtros);
+    }
+
+    private function construirDatasetAnalitico(array $filtros): Collection
     {
         $fuente = $this->normalizarFuente($filtros['fuente_datos'] ?? null);
         if ($fuente === 'encuesta_depurada_2026') {

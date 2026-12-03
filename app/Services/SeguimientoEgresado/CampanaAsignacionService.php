@@ -17,6 +17,12 @@ use Illuminate\Support\Facades\Log;
 
 class CampanaAsignacionService
 {
+    /** Padrón ya armado en esta petición (la misma pantalla lo pide varias veces). */
+    private array $padronMemo = [];
+
+    /** Cuentas sintéticas de auditoría que nunca cuentan como egresados reales. */
+    private const CUENTAS_PRUEBA = ['auditor.egresada@puklla.test', 'egresado.noasignado@puklla.test'];
+
     /**
      * Recupera exclusivamente docentes reales de la base institucional.
      * Criterio: Usuario con rol Spatie 'docente', activo/habilitado.
@@ -33,7 +39,14 @@ class CampanaAsignacionService
             ->orderBy('name')
             ->get();
 
-        return $docentesUsers->map(function (User $user) {
+        // Conteos de campañas y asignaciones de todos los docentes en dos consultas (antes, dos por docente).
+        $ids = $docentesUsers->modelKeys() ?: [0];
+        $campanasPorDocente = AsignacionCampana::whereIn('docente_user_id', $ids)
+            ->groupBy('docente_user_id')->selectRaw('docente_user_id, COUNT(DISTINCT campana_id) as total')->pluck('total', 'docente_user_id');
+        $activosPorDocente = AsignacionCampana::activos()->whereIn('docente_user_id', $ids)
+            ->groupBy('docente_user_id')->selectRaw('docente_user_id, COUNT(*) as total')->pluck('total', 'docente_user_id');
+
+        return $docentesUsers->map(function (User $user) use ($campanasPorDocente, $activosPorDocente) {
             $docenteModel = $user->docente;
             $programa = 'Cuerpo Docente Institucional';
             if ($docenteModel && $docenteModel->cursos && $docenteModel->cursos->isNotEmpty()) {
@@ -44,13 +57,8 @@ class CampanaAsignacionService
             }
 
             $tieneRolSeguimiento = $user->hasRole('seguimiento-egresados');
-            $participacionCampanas = AsignacionCampana::where('docente_user_id', $user->id)
-                ->distinct('campana_id')
-                ->count('campana_id');
-
-            $asignadosActivos = AsignacionCampana::activos()
-                ->where('docente_user_id', $user->id)
-                ->count();
+            $participacionCampanas = (int) ($campanasPorDocente[$user->id] ?? 0);
+            $asignadosActivos = (int) ($activosPorDocente[$user->id] ?? 0);
 
             return [
                 'user_id' => $user->id,
@@ -75,6 +83,13 @@ class CampanaAsignacionService
      */
     public function obtenerPadronEgresadosElegibles(?int $campanaId = null, bool $excluirAsignados = false, string $grupoFormacion = 'TODOS', array $filtrosAdicionales = []): Collection
     {
+        $clave = md5(json_encode([$campanaId, $excluirAsignados, $grupoFormacion, $filtrosAdicionales]));
+
+        return $this->padronMemo[$clave] ??= $this->construirPadron($campanaId, $excluirAsignados, $grupoFormacion, $filtrosAdicionales);
+    }
+
+    private function construirPadron(?int $campanaId, bool $excluirAsignados, string $grupoFormacion, array $filtrosAdicionales): Collection
+    {
         $query = User::query()
             ->where('condicion', 'Egresado')
             ->with(['alumno.programa', 'seguimientoTitulacion.estadoTitulacion'])
@@ -82,7 +97,7 @@ class CampanaAsignacionService
             ->orderBy('name');
 
         // Excluir usuarios creados estrictamente para pruebas sintéticas
-        $query->whereNotIn('email', ['auditor.egresada@puklla.test', 'egresado.noasignado@puklla.test']);
+        $query->whereNotIn('email', self::CUENTAS_PRUEBA);
 
         if ($campanaId && $excluirAsignados) {
             $asignadosIds = AsignacionCampana::activos()
@@ -98,11 +113,13 @@ class CampanaAsignacionService
         $clasificacion = app(GrupoFormacionService::class);
         $clasificacion->aplicar($query, $grupoFormacion);
         $egresados = $query->get();
+        // Todo lo que antes se consultaba persona por persona, en pocas consultas en bloque.
+        $pre = $this->precargarContexto($egresados->modelKeys(), $campanaId);
 
-        $padron = $egresados->map(function (User $u) use ($campanaId, $grupoFormacion, $clasificacion) {
+        $padron = $egresados->map(function (User $u) use ($campanaId, $grupoFormacion, $clasificacion, $pre) {
             $alumno = $clasificacion->ficha($u, $grupoFormacion);
             $meta = $clasificacion->resolver($u);
-            $ultima = Actualizacion::where('user_id', $u->id)->where('estado_verificacion','verificado')->latest('id')->first();
+            $ultima = $pre['verificadas']->get($u->id)?->first();
             $tit = $u->seguimientoTitulacion;
 
             $tel = $ultima?->telefono ?: ($alumno?->numero ?: $u->telefono ?: '');
@@ -114,7 +131,7 @@ class CampanaAsignacionService
             $prov = $ultima?->res_provincia ?: $alumno?->provincia ?: '';
             $dist = $ultima?->res_distrito ?: $alumno?->distrito ?: '';
 
-            $verPerfil = DB::table('egresado_perfil_versiones')->where('user_id', $u->id)->latest('id')->first();
+            $verPerfil = $pre['perfiles']->get($u->id);
             $tieneUbicacionVerificable = false;
             if ($verPerfil && $verPerfil->datos) {
                 $dat = json_decode($verPerfil->datos, true);
@@ -137,8 +154,7 @@ class CampanaAsignacionService
 
             $tieneResidencia = !empty($dep) || !empty($prov) || !empty($dist);
 
-            $tieneTrabajo = EpisodioLaboral::where('user_id', $u->id)->exists()
-                || Actualizacion::where('user_id', $u->id)->whereNotNull('institucion')->where('institucion', '!=', '')->exists();
+            $tieneTrabajo = isset($pre['con_episodio'][$u->id]) || isset($pre['con_institucion'][$u->id]);
 
             $cohorte = 'Por verificar';
             if ($tit && $tit->periodo_estudios) {
@@ -151,11 +167,7 @@ class CampanaAsignacionService
 
             $asignacionActual = null;
             if ($campanaId) {
-                $asig = AsignacionCampana::activos()
-                    ->where('campana_id', $campanaId)
-                    ->where('egresado_user_id', $u->id)
-                    ->with('docente')
-                    ->first();
+                $asig = $pre['asignaciones']->get($u->id)?->first();
 
                 if ($asig) {
                     $asignacionActual = [
@@ -169,7 +181,7 @@ class CampanaAsignacionService
             }
 
             // Estado de contacto unificado y canónico
-            $estadoContacto = $this->clasificarEstadoContacto($u->id, $campanaId);
+            $estadoContacto = $this->estadoContactoDesde($u, $pre, $campanaId);
 
             return [
                 'user_id' => $u->id,
@@ -252,7 +264,7 @@ class CampanaAsignacionService
      */
     public function clasificarEstadoContacto(int $userId, ?int $campanaId = null): array
     {
-        $user = User::find($userId);
+        $user = User::with('alumno')->find($userId);
         if (!$user) {
             return [
                 'tiene_canal_valido' => false,
@@ -269,28 +281,52 @@ class CampanaAsignacionService
             ];
         }
 
-        $alumno = Alumno::where('user_id', $userId)->first();
-        $ultima = Actualizacion::where('user_id', $userId)->where('estado_verificacion', 'verificado')->latest('id')->first();
+        return $this->estadoContactoDesde($user, $this->precargarContexto([$userId], $campanaId), $campanaId);
+    }
+
+    /**
+     * Carga en bloque, para varios egresados, los datos que el padrón y el estado de contacto necesitan
+     * (antes eran varias consultas por persona). Las colecciones vienen agrupadas por user_id.
+     */
+    private function precargarContexto(array $ids, ?int $campanaId): array
+    {
+        $ids = $ids ?: [0];
+        $ultimasPerfil = DB::table('egresado_perfil_versiones')->whereIn('user_id', $ids)->groupBy('user_id')->selectRaw('MAX(id) as id')->pluck('id');
+        $llamadas = Llamada::whereIn('user_id', $ids);
+        $asignaciones = AsignacionCampana::activos()->whereIn('egresado_user_id', $ids)->with('docente')->orderBy('id');
+        if ($campanaId) {
+            $llamadas->where('campana_id', $campanaId);
+            $asignaciones->where('campana_id', $campanaId);
+        }
+
+        return [
+            // Verificadas de cada persona, la más reciente primero.
+            'verificadas' => Actualizacion::whereIn('user_id', $ids)->where('estado_verificacion', 'verificado')->orderByDesc('id')->get()->groupBy('user_id'),
+            'perfiles' => DB::table('egresado_perfil_versiones')->whereIn('id', $ultimasPerfil->all() ?: [0])->get()->keyBy('user_id'),
+            'con_episodio' => EpisodioLaboral::whereIn('user_id', $ids)->distinct()->pluck('user_id')->flip()->all(),
+            'con_institucion' => Actualizacion::whereIn('user_id', $ids)->whereNotNull('institucion')->where('institucion', '!=', '')->distinct()->pluck('user_id')->flip()->all(),
+            'llamadas' => $llamadas->get()->groupBy('user_id'),
+            'asignaciones' => $asignaciones->get()->groupBy('egresado_user_id'),
+        ];
+    }
+
+    /** Estado de contacto canónico de una persona a partir de la precarga (sin consultas propias). */
+    private function estadoContactoDesde(User $user, array $pre, ?int $campanaId): array
+    {
+        $userId = $user->id;
+        $alumno = $user->alumno;
+        $verificadas = $pre['verificadas']->get($userId, collect());
+        $ultima = $verificadas->first();
         $tel = $ultima?->telefono ?: ($alumno?->numero ?: $user->telefono ?: '');
         $telAlt = $alumno?->numero_referencia ?: '';
         $tieneTel = (strlen(trim((string) $tel)) >= 6) || (strlen(trim((string) $telAlt)) >= 6);
         $emailValido = filter_var($user->email, FILTER_VALIDATE_EMAIL) !== false;
         $tieneCanalValido = $tieneTel || $emailValido;
 
-        // Búsqueda de eventos que prueban contacto acreditado
-        $qLlamadas = Llamada::where('user_id', $userId);
-        $qActualizaciones = Actualizacion::where('user_id', $userId)->where('estado_verificacion', 'verificado');
-        $qAsignaciones = AsignacionCampana::activos()->where('egresado_user_id', $userId);
-
-        if ($campanaId) {
-            $qLlamadas->where('campana_id', $campanaId);
-            $qActualizaciones->where('campana_id', $campanaId);
-            $qAsignaciones->where('campana_id', $campanaId);
-        }
-
-        $llamadas = $qLlamadas->get();
-        $actualizaciones = $qActualizaciones->get();
-        $asignaciones = $qAsignaciones->get();
+        // Búsqueda de eventos que prueban contacto acreditado (en orden de inserción, como antes)
+        $llamadas = $pre['llamadas']->get($userId, collect());
+        $actualizaciones = ($campanaId ? $verificadas->where('campana_id', $campanaId) : $verificadas)->sortBy('id')->values();
+        $asignaciones = $pre['asignaciones']->get($userId, collect());
 
         // 1. Contacto efectivo acreditado en la campaña/periodo
         $llamadaEfectiva = $llamadas->first(function ($l) {
@@ -718,7 +754,10 @@ class CampanaAsignacionService
             $query->where('campana_id', $campanaId);
         }
 
-        $idsGrupo = $this->obtenerPadronEgresadosElegibles(null, false, $grupoFormacion)->pluck('user_id');
+        // Solo se necesitan los IDs del grupo: consulta liviana en vez de armar el padrón completo.
+        $idsGrupo = app(GrupoFormacionService::class)
+            ->aplicar(User::query()->where('condicion', 'Egresado')->whereNotIn('email', self::CUENTAS_PRUEBA), $grupoFormacion)
+            ->pluck('users.id');
         $asignaciones = $query->whereIn('egresado_user_id', $idsGrupo)->with(['egresado.programa','egresado.alumno.programa','egresado.alumnoB.programa','egresado.trayectoriaEventos.cicloOrigen.programa','egresado.trayectoriaEventos.cicloDestino.programa', 'campana'])->get();
         $totalAsignados = $asignaciones->pluck('egresado_user_id')->unique()->count();
         $egrIds = $asignaciones->pluck('egresado_user_id')->toArray();
