@@ -66,7 +66,7 @@ class ReportesMineduController extends Controller
             2 => '2_Reporte_de_grado_y_titulo',
             3 => '3_Reporte_de_publicaciones',
         ];
-        $sufijoMod = ($plantilla === 2 && $modalidad) ? "_{$modalidad}" : '';
+        $sufijoMod = (in_array($plantilla, [1, 2], true) && $modalidad) ? "_{$modalidad}" : '';
         $sufijo = $anio ? "_{$anio}" : '_todos';
         $filename = $nombres[$plantilla].$sufijoMod.$sufijo.'.xlsx';
 
@@ -91,6 +91,74 @@ class ReportesMineduController extends Controller
         }
 
         return back()->with('success', 'Tipo de trabajo actualizado.');
+    }
+
+    /**
+     * Completa o corrige directamente desde el dashboard de Reportes MINEDU los datos
+     * faltantes de Plantilla 1 (DNI, título, RD PTI, fechas) y Plantilla 2 (DNI, periodo, fecha de diploma).
+     */
+    public function completar(Request $request, SeguimientoTitulacion $seguimiento)
+    {
+        $data = $request->validate([
+            'plantilla' => 'required|in:1,2',
+            'dni' => 'nullable|string|max:20',
+            'titulo' => 'nullable|string|max:1000',
+            'rd_pti' => 'nullable|string|max:120',
+            'fecha_pti' => 'nullable|date',
+            'fecha_vencimiento' => 'nullable|date',
+            'periodo_estudios' => 'nullable|string|max:30',
+            'fecha_diploma' => 'nullable|date',
+        ]);
+
+        $user = $seguimiento->user;
+        if ($user && array_key_exists('dni', $data) && filled($data['dni'])) {
+            $user->update(['dni' => trim($data['dni'])]);
+        }
+
+        if ($data['plantilla'] === '1') {
+            $pti = $seguimiento->pti ?: \App\Models\Titulacion\Pti::firstOrCreate(['seguimiento_id' => $seguimiento->id]);
+            $ptiUpdate = [];
+            if (array_key_exists('titulo', $data) && filled($data['titulo'])) {
+                $tituloLimpio = trim($data['titulo']);
+                $ptiUpdate['titulo'] = $tituloLimpio;
+                if ($seguimiento->tesis) {
+                    $seguimiento->tesis->update(['titulo' => $tituloLimpio]);
+                }
+            }
+            if (array_key_exists('rd_pti', $data) && filled($data['rd_pti'])) {
+                $ptiUpdate['rd_pti'] = trim($data['rd_pti']);
+            }
+            if (! empty($data['fecha_pti'])) {
+                $ptiUpdate['fecha_pti'] = $data['fecha_pti'];
+            }
+            if (! empty($data['fecha_vencimiento'])) {
+                if ($pti->vencimiento_ampliado) {
+                    $ptiUpdate['vencimiento_ampliado'] = $data['fecha_vencimiento'];
+                } else {
+                    $ptiUpdate['fecha_vencimiento'] = $data['fecha_vencimiento'];
+                }
+            }
+            if ($ptiUpdate) {
+                $pti->update($ptiUpdate);
+            }
+        } else {
+            if (array_key_exists('periodo_estudios', $data) && filled($data['periodo_estudios'])) {
+                $seguimiento->update(['periodo_estudios' => trim($data['periodo_estudios'])]);
+            }
+            if (! empty($data['fecha_diploma'])) {
+                $tesis = $seguimiento->tesis ?: \App\Models\Titulacion\Tesis::firstOrCreate(['seguimiento_id' => $seguimiento->id]);
+                $esTitulo = (int) $seguimiento->estado_titulacion_id === 6
+                    || filled($tesis->titulo_sunedu)
+                    || (bool) $tesis->licenciatura_escuela;
+                $tesis->update([
+                    $esTitulo ? 'fecha_titulo_sunedu' : 'fecha_bachiller_sunedu' => $data['fecha_diploma'],
+                ]);
+            }
+        }
+
+        $nombre = trim(($user->apellidos ?? '').' '.($user->name ?? ''));
+
+        return back()->with('success', 'Datos actualizados para '.($nombre ?: 'el registro').'. Ya puedes exportar el Excel actualizado.');
     }
 
     public function storePublicacion(Request $request)

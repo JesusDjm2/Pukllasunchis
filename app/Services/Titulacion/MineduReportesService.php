@@ -48,7 +48,7 @@ class MineduReportesService
      * Construye filas y alertas de validación para la Plantilla 1:
      * Proyectos de investigación de estudiantes (ciclos VII, VIII, IX y X).
      */
-    public function datosPlantilla1(?int $anio = null): array
+    public function datosPlantilla1(?int $anio = null, ?string $modalidad = null): array
     {
         $seguimientos = SeguimientoTitulacion::with([
             'user.programa',
@@ -77,6 +77,13 @@ class MineduReportesService
                 }
                 // Si está cursando VII-X actualmente sin fecha_pti de otro año o con actividad en el año
                 return $s->updated_at?->year === $anio || $s->pti === null || $s->pti?->estado === 'aprobado';
+            })->values();
+        }
+
+        if ($modalidad) {
+            $modUpper = mb_strtoupper($modalidad, 'UTF-8');
+            $seguimientos = $seguimientos->filter(function (SeguimientoTitulacion $s) use ($modUpper) {
+                return $this->obtenerModalidad($s->user) === $modUpper;
             })->values();
         }
 
@@ -156,8 +163,16 @@ class MineduReportesService
                 'seguimiento_id' => $seg->id,
                 'user_id' => $user->id,
                 'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                'modalidad' => $this->obtenerModalidad($user),
                 'tipo_trabajo_inferido' => $tipoTrabajoInferido,
                 'alertas' => $alertas,
+                'raw' => [
+                    'dni' => $numDoc,
+                    'titulo' => $titulo,
+                    'rd_pti' => $rdPtiRaw,
+                    'fecha_pti' => $pti?->fecha_pti?->format('Y-m-d'),
+                    'fecha_vencimiento' => ($pti?->vencimiento_ampliado ?? $pti?->fecha_vencimiento)?->format('Y-m-d'),
+                ],
                 'celdas' => [
                     'A' => $programa === 'OTRA' ? 'EDUCACIÓN PRIMARIA' : $programa,
                     'B' => $tipoDoc,
@@ -301,6 +316,14 @@ class MineduReportesService
                 'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
                 'tipo_trabajo_inferido' => $tipoTrabajoInferido,
                 'alertas' => $alertas,
+                'raw' => [
+                    'dni' => $numDoc,
+                    'periodo_estudios' => $seg->periodo_estudios,
+                    'obtuvo' => $obtuvo === 'SI',
+                    'fecha_diploma' => ($tieneTitulo
+                        ? ($tesis?->fecha_titulo_sunedu ?? $tesis?->fecha_licenciatura_escuela)
+                        : $tesis?->fecha_bachiller_sunedu)?->format('Y-m-d'),
+                ],
                 'celdas' => [
                     'A' => $programa,
                     'B' => $otraCarrera,
@@ -435,7 +458,7 @@ class MineduReportesService
         }
 
         $filas = match ($numeroPlantilla) {
-            1 => $this->datosPlantilla1($anio),
+            1 => $this->datosPlantilla1($anio, $modalidad),
             2 => $this->datosPlantilla2($anio, $modalidad),
             3 => $this->datosPlantilla3($anio),
         };

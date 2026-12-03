@@ -126,6 +126,7 @@ class AreasTitulacion
         'reportes-minedu.publicaciones.store' => self::INVESTIGACION,
         'reportes-minedu.publicaciones.destroy' => self::INVESTIGACION,
         'reportes-minedu.tipo-trabajo.actualizar' => self::INVESTIGACION,
+        'reportes-minedu.completar' => self::AMBAS,
     ];
 
     /** Campos de RD dentro de los formularios del PTI y la Tesis, que son de Investigación. */

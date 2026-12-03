@@ -161,8 +161,11 @@
     $r1 = $resumen($filas1);
     $r2 = $resumen($filas2);
     $r3 = $resumen($filas3);
+    $r1Fid = collect($filas1)->where('modalidad', 'FID')->count();
+    $r1Ppd = collect($filas1)->where('modalidad', 'PPD')->count();
     $r2Fid = collect($filas2)->where('modalidad', 'FID')->count();
     $r2Ppd = collect($filas2)->where('modalidad', 'PPD')->count();
+    $puedeCompletar = \App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.completar');
 
     $abreviarPrograma = function (?string $p): string {
         return match ($p) {
@@ -242,7 +245,7 @@
             </div>
             <div>
                 <div class="rm-card__metrics">
-                    <div class="rm-card__count">{{ $r1['total'] }}<span>registros</span></div>
+                    <div class="rm-card__count">{{ $r1['total'] }}<span>({{ $r1Fid }} FID · {{ $r1Ppd }} PPD)</span></div>
                     <div class="rm-card__ready {{ $r1['conFaltantes'] > 0 ? 'text-warning' : 'text-success' }}">
                         {{ $r1['listos'] }} listos · {{ $r1['conFaltantes'] }} por completar
                     </div>
@@ -250,11 +253,16 @@
                 <div class="rm-progress"><span style="width: {{ $r1['pct'] }}%"></span></div>
                 <div class="rm-card__foot" onclick="event.stopPropagation()">
                     <a href="{{ route('titulacion.reportes-minedu.index', ['tab' => '1', 'anio' => $anioParam]) }}" class="rm-card__link">
-                        {{ $tab === '1' ? 'Viendo tabla ↓' : 'Ver detalle →' }}
+                        {{ $tab === '1' ? 'Viendo ↓' : 'Ver →' }}
                     </a>
-                    <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam]) }}" class="rm-btn-dl">
-                        <i class="fas fa-file-excel"></i> Exportar .xlsx
-                    </a>
+                    <div class="d-flex gap-1" style="gap:.35rem;">
+                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam, 'modalidad' => 'FID']) }}" class="rm-btn-dl" title="Descargar solo registros FID">
+                            <i class="fas fa-file-excel"></i> FID ({{ $r1Fid }})
+                        </a>
+                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam, 'modalidad' => 'PPD']) }}" class="rm-btn-dl rm-btn-dl--ppd" title="Descargar solo registros PPD">
+                            <i class="fas fa-file-excel"></i> PPD ({{ $r1Ppd }})
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -332,6 +340,11 @@
                     <div class="rm-toolbar__sub">Mostrando <span id="rm-visibles">{{ count($filas1) }}</span> de {{ count($filas1) }} estudiantes</div>
                 </div>
                 <div class="rm-controls">
+                    <div class="rm-pills" data-mod-group>
+                        <button type="button" class="rm-pill is-on" data-mod="todas">FID + PPD</button>
+                        <button type="button" class="rm-pill" data-mod="FID">FID ({{ $r1Fid }})</button>
+                        <button type="button" class="rm-pill" data-mod="PPD">PPD ({{ $r1Ppd }})</button>
+                    </div>
                     <div class="rm-pills" data-filter-group>
                         <button type="button" class="rm-pill is-on" data-filter="todos">Todos ({{ $r1['total'] }})</button>
                         <button type="button" class="rm-pill" data-filter="alerta">Por completar ({{ $r1['conFaltantes'] }})</button>
@@ -363,12 +376,13 @@
                                 $tieneAlerta = !empty($f['alertas']);
                                 $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['C'].' '.$f['celdas']['A'].' '.$f['celdas']['J'].' '.($f['celdas']['O'] ?? ''), 'UTF-8');
                             @endphp
-                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-search="{{ $searchBlob }}">
+                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
                                     <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="rm-person__name">{{ $f['nombre_completo'] }}</a>
                                     <div class="rm-person__meta">
                                         <span class="rm-dni">{{ $f['celdas']['C'] ?: 'Sin DNI' }}</span>
+                                        <span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['modalidad'] }}</span>
                                         <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
                                     </div>
                                 </td>
@@ -409,13 +423,25 @@
                                     <span class="rm-badge {{ str_contains($est, 'EJECUCIÓN') ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $est }}</span>
                                 </td>
                                 <td>
-                                    @if ($tieneAlerta)
-                                        @foreach ($f['alertas'] as $alerta)
-                                            <span class="rm-badge rm-badge--err"><i class="fas fa-exclamation-circle"></i> {{ $alerta }}</span>
-                                        @endforeach
-                                    @else
-                                        <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
-                                    @endif
+                                    <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
+                                        @if ($tieneAlerta)
+                                            @foreach ($f['alertas'] as $alerta)
+                                                <span class="rm-badge rm-badge--err"><i class="fas fa-exclamation-circle"></i> {{ $alerta }}</span>
+                                            @endforeach
+                                        @else
+                                            <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
+                                        @endif
+                                        @if ($puedeCompletar)
+                                            <button type="button" class="btn btn-xs {{ $tieneAlerta ? 'btn-primary' : 'btn-outline-secondary' }} js-rm-completar"
+                                                data-url="{{ route('titulacion.reportes-minedu.completar', $f['seguimiento_id']) }}"
+                                                data-plantilla="1"
+                                                data-nombre="{{ $f['nombre_completo'] }}"
+                                                data-raw='@json($f["raw"])'
+                                                title="Completar o corregir datos para el Excel">
+                                                <i class="fas fa-pen"></i> {{ $tieneAlerta ? 'Completar' : '' }}
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -527,13 +553,25 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if ($tieneAlerta)
-                                        @foreach ($f['alertas'] as $alerta)
-                                            <span class="rm-badge rm-badge--warn"><i class="fas fa-exclamation-triangle"></i> {{ $alerta }}</span>
-                                        @endforeach
-                                    @else
-                                        <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
-                                    @endif
+                                    <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
+                                        @if ($tieneAlerta)
+                                            @foreach ($f['alertas'] as $alerta)
+                                                <span class="rm-badge rm-badge--warn"><i class="fas fa-exclamation-triangle"></i> {{ $alerta }}</span>
+                                            @endforeach
+                                        @else
+                                            <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
+                                        @endif
+                                        @if ($puedeCompletar)
+                                            <button type="button" class="btn btn-xs {{ $tieneAlerta ? 'btn-primary' : 'btn-outline-secondary' }} js-rm-completar"
+                                                data-url="{{ route('titulacion.reportes-minedu.completar', $f['seguimiento_id']) }}"
+                                                data-plantilla="2"
+                                                data-nombre="{{ $f['nombre_completo'] }}"
+                                                data-raw='@json($f["raw"])'
+                                                title="Completar o corregir datos para el Excel">
+                                                <i class="fas fa-pen"></i> {{ $tieneAlerta ? 'Completar' : '' }}
+                                            </button>
+                                        @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
@@ -678,8 +716,102 @@
     @endif
 </div>
 
+@if ($puedeCompletar)
+<div class="modal fade" id="rmModalCompletar" tabindex="-1" role="dialog" aria-labelledby="rmModalCompletarLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <form method="POST" id="rmFormCompletar" class="modal-content">
+            @csrf
+            <input type="hidden" name="plantilla" id="rmCompPlantilla" value="1">
+            <div class="modal-header">
+                <h5 class="modal-title" id="rmModalCompletarLabel">Completar datos — <span id="rmCompNombre"></span></h5>
+                <button type="button" class="close btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group mb-2">
+                    <label class="small font-weight-bold mb-1">DNI / Documento</label>
+                    <input type="text" name="dni" id="rmCompDni" class="form-control form-control-sm" maxlength="20" placeholder="8 dígitos">
+                </div>
+                <div id="rmCompCamposP1">
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Título del proyecto / investigación</label>
+                        <textarea name="titulo" id="rmCompTitulo" rows="3" class="form-control form-control-sm" maxlength="1000"></textarea>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">N° de RD de aprobación del PTI</label>
+                        <input type="text" name="rd_pti" id="rmCompRdPti" class="form-control form-control-sm" maxlength="120" placeholder="Ej.: RD-111-2026">
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Fecha emisión RD (Inicio)</label>
+                            <input type="date" name="fecha_pti" id="rmCompFechaPti" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-sm-6 form-group mb-2">
+                            <label class="small font-weight-bold mb-1">Fecha culminación (Vence)</label>
+                            <input type="date" name="fecha_vencimiento" id="rmCompFechaVenc" class="form-control form-control-sm">
+                        </div>
+                    </div>
+                </div>
+                <div id="rmCompCamposP2" style="display:none;">
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Periodo de egreso</label>
+                        <input type="text" name="periodo_estudios" id="rmCompPeriodo" list="rmPeriodosLista" class="form-control form-control-sm" maxlength="30" placeholder="Ej.: 2024 I, 2025 II, 2026 I…">
+                        <datalist id="rmPeriodosLista">
+                            <option value="2024 I"><option value="2024 II">
+                            <option value="2025 I"><option value="2025 II">
+                            <option value="2026 I"><option value="2026 II">
+                            <option value="2023 II"><option value="2023 I">
+                            <option value="2022 II"><option value="2022 I">
+                        </datalist>
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small font-weight-bold mb-1">Fecha de diploma (Bachiller / Licenciado)</label>
+                        <input type="date" name="fecha_diploma" id="rmCompFechaDip" class="form-control form-control-sm">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save mr-1"></i>Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+@endif
+
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.js-rm-completar').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const form = document.getElementById('rmFormCompletar');
+            if (!form) return;
+            const p = btn.dataset.plantilla;
+            const raw = JSON.parse(btn.dataset.raw || '{}');
+            form.action = btn.dataset.url;
+            document.getElementById('rmCompPlantilla').value = p;
+            document.getElementById('rmCompNombre').textContent = btn.dataset.nombre || '';
+            document.getElementById('rmCompDni').value = raw.dni || '';
+
+            const p1 = document.getElementById('rmCompCamposP1');
+            const p2 = document.getElementById('rmCompCamposP2');
+            if (p === '1') {
+                p1.style.display = ''; p2.style.display = 'none';
+                document.getElementById('rmCompTitulo').value = raw.titulo || '';
+                document.getElementById('rmCompRdPti').value = raw.rd_pti || '';
+                document.getElementById('rmCompFechaPti').value = raw.fecha_pti || '';
+                document.getElementById('rmCompFechaVenc').value = raw.fecha_vencimiento || '';
+            } else {
+                p1.style.display = 'none'; p2.style.display = '';
+                document.getElementById('rmCompPeriodo').value = raw.periodo_estudios || '';
+                document.getElementById('rmCompFechaDip').value = raw.fecha_diploma || '';
+            }
+            if (window.jQuery && jQuery.fn.modal) {
+                jQuery('#rmModalCompletar').modal('show');
+            } else if (window.bootstrap?.Modal) {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('rmModalCompletar')).show();
+            }
+        });
+    });
+
     const table = document.getElementById('rm-data-table');
     if (!table) return;
     const rows = Array.from(table.querySelectorAll('tbody tr[data-status]'));
