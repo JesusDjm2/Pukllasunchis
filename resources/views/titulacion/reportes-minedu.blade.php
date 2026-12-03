@@ -148,6 +148,12 @@
     .rm-badge--err { background: var(--r-rojo-bg); color: var(--r-rojo); }
     .rm-badge--info { background: var(--r-azul-bg); color: var(--r-azul); }
     .rm-badge--muted { background: var(--r-bg2); color: var(--r-sub); border: 1px solid var(--r-borde); }
+    .rm-col-letra {
+        display: inline-block; font-family: SFMono-Regular, Consolas, monospace; font-size: .66rem;
+        background: var(--r-bg); color: var(--r-azul); border: 1px solid var(--r-borde);
+        border-radius: 4px; padding: 0 .3rem; margin-right: .25rem; font-weight: 800;
+    }
+    .rm-nowrap { white-space: nowrap; }
 </style>
 
 @php
@@ -361,13 +367,27 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Estudiante</th>
-                            <th>Ciclo</th>
-                            <th>Tipo de Trabajo (MINEDU)</th>
-                            <th>Proyecto / Propuesta</th>
-                            <th>RD PTI</th>
-                            <th>Estado</th>
-                            <th>Validación</th>
+                            <th>Validación / Acción</th>
+                            <th>Mod.</th>
+                            <th><span class="rm-col-letra">A</span>Carrera / Programa</th>
+                            <th><span class="rm-col-letra">B</span>Tipo Doc</th>
+                            <th><span class="rm-col-letra">C</span>N° Doc</th>
+                            <th><span class="rm-col-letra">D</span>Ap. Paterno</th>
+                            <th><span class="rm-col-letra">E</span>Ap. Materno</th>
+                            <th><span class="rm-col-letra">F</span>Nombres</th>
+                            <th><span class="rm-col-letra">G</span>Ciclo</th>
+                            <th><span class="rm-col-letra">H</span>Motivo</th>
+                            <th><span class="rm-col-letra">I</span>Tipo de Trabajo</th>
+                            <th><span class="rm-col-letra">J</span>Título del Proyecto</th>
+                            <th><span class="rm-col-letra">K</span>Modalidad</th>
+                            <th><span class="rm-col-letra">L</span>¿Asesor?</th>
+                            <th><span class="rm-col-letra">M</span>Docente Asesor</th>
+                            <th><span class="rm-col-letra">N</span>Estado Elaboración</th>
+                            <th><span class="rm-col-letra">O</span>N° RD PTI</th>
+                            <th><span class="rm-col-letra">P</span>F. Emisión RD</th>
+                            <th><span class="rm-col-letra">Q</span>F. Inicio</th>
+                            <th><span class="rm-col-letra">R</span>F. Culminación</th>
+                            <th><span class="rm-col-letra">S</span>Estado Ejecución</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -378,51 +398,6 @@
                             @endphp
                             <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
-                                <td>
-                                    <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="rm-person__name">{{ $f['nombre_completo'] }}</a>
-                                    <div class="rm-person__meta">
-                                        <span class="rm-dni">{{ $f['celdas']['C'] ?: 'Sin DNI' }}</span>
-                                        <span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['modalidad'] }}</span>
-                                        <span class="rm-badge {{ $f['celdas']['K'] === 'GRUPAL' ? 'rm-badge--ok' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['celdas']['K'] }}</span>
-                                        <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
-                                    </div>
-                                </td>
-                                <td><span class="rm-badge rm-badge--info">{{ $f['celdas']['G'] }}</span></td>
-                                <td>
-                                    @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.tipo-trabajo.actualizar'))
-                                        <form method="POST" action="{{ route('titulacion.reportes-minedu.tipo-trabajo.actualizar', $f['seguimiento_id']) }}">
-                                            @csrf
-                                            <select name="tipo_trabajo" class="rm-tt-select" onchange="this.form.submit()">
-                                                @foreach ($tiposTrabajo as $tt)
-                                                    <option value="{{ $tt }}" {{ $f['celdas']['I'] === $tt ? 'selected' : '' }}>{{ $tt }}</option>
-                                                @endforeach
-                                            </select>
-                                        </form>
-                                        @if (!empty($f['tipo_trabajo_inferido']))
-                                            <span class="rm-tt-hint"><i class="fas fa-magic"></i> Sugerido automáticamente</span>
-                                        @endif
-                                    @else
-                                        <span>{{ $f['celdas']['I'] }}</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($f['celdas']['J'])
-                                        <div class="rm-clamp" title="{{ $f['celdas']['J'] }}">{{ $f['celdas']['J'] }}</div>
-                                    @else
-                                        <span class="text-muted small">Sin título registrado</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($f['celdas']['O'])
-                                        <span class="rm-badge rm-badge--muted" title="{{ $f['celdas']['O'] }}">{{ $formatearRd($f['celdas']['O']) }}</span>
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @php $est = $f['celdas']['S'] ?? $f['celdas']['N']; @endphp
-                                    <span class="rm-badge {{ str_contains($est, 'EJECUCIÓN') ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $est }}</span>
-                                </td>
                                 <td>
                                     <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
                                         @if ($tieneAlerta)
@@ -442,11 +417,54 @@
                                                 <i class="fas fa-pen"></i> {{ $tieneAlerta ? 'Completar' : '' }}
                                             </button>
                                         @endif
+                                        <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Ver ficha de titulación"><i class="fas fa-external-link-alt"></i></a>
                                     </div>
                                 </td>
+                                <td class="rm-nowrap"><span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $f['modalidad'] }}</span></td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['A'] }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['B'] }}</td>
+                                <td class="rm-nowrap"><span class="rm-dni">{{ $f['celdas']['C'] ?: 'Sin DNI' }}</span></td>
+                                <td class="rm-nowrap font-weight-bold">{{ $f['celdas']['D'] ?: '—' }}</td>
+                                <td class="rm-nowrap font-weight-bold">{{ $f['celdas']['E'] ?: '—' }}</td>
+                                <td class="rm-nowrap">{{ $f['celdas']['F'] ?: '—' }}</td>
+                                <td class="rm-nowrap"><span class="rm-badge rm-badge--info">{{ $f['celdas']['G'] }}</span></td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['H'] }}</td>
+                                <td>
+                                    @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.tipo-trabajo.actualizar'))
+                                        <form method="POST" action="{{ route('titulacion.reportes-minedu.tipo-trabajo.actualizar', $f['seguimiento_id']) }}">
+                                            @csrf
+                                            <select name="tipo_trabajo" class="rm-tt-select" onchange="this.form.submit()">
+                                                @foreach ($tiposTrabajo as $tt)
+                                                    <option value="{{ $tt }}" {{ $f['celdas']['I'] === $tt ? 'selected' : '' }}>{{ $tt }}</option>
+                                                @endforeach
+                                            </select>
+                                        </form>
+                                        @if (!empty($f['tipo_trabajo_inferido']))
+                                            <span class="rm-tt-hint"><i class="fas fa-magic"></i> Sugerido</span>
+                                        @endif
+                                    @else
+                                        <span class="rm-nowrap">{{ $f['celdas']['I'] }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if ($f['celdas']['J'])
+                                        <div class="rm-clamp" style="min-width:240px;" title="{{ $f['celdas']['J'] }}">{{ $f['celdas']['J'] }}</div>
+                                    @else
+                                        <span class="rm-badge rm-badge--err">Sin título</span>
+                                    @endif
+                                </td>
+                                <td class="rm-nowrap"><span class="rm-badge {{ $f['celdas']['K'] === 'GRUPAL' ? 'rm-badge--ok' : 'rm-badge--muted' }}">{{ $f['celdas']['K'] }}</span></td>
+                                <td class="rm-nowrap text-center">{{ $f['celdas']['L'] }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['M'] ?: '—' }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['N'] }}</td>
+                                <td class="rm-nowrap">@if ($f['celdas']['O'])<span class="rm-badge rm-badge--muted">{{ $f['celdas']['O'] }}</span>@else <span class="text-muted">—</span>@endif</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['P'] ?: '—' }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['Q'] ?: '—' }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['R'] ?: '—' }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['S'] ?: '—' }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-5">No hay estudiantes en ciclos VII–X con seguimiento en este periodo.</td></tr>
+                            <tr><td colspan="22" class="text-center text-muted py-5">No hay estudiantes en ciclos VII–X con seguimiento en este periodo.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -484,13 +502,25 @@
                     <thead>
                         <tr>
                             <th>#</th>
-                            <th>Egresado / Titulado</th>
-                            <th>Egreso</th>
-                            <th>Tipo de Trabajo (MINEDU)</th>
-                            <th>Grado / Título</th>
-                            <th>Fecha Diploma</th>
-                            <th>Registro</th>
-                            <th>Validación</th>
+                            <th>Validación / Acción</th>
+                            <th>Mod.</th>
+                            <th><span class="rm-col-letra">A</span>Carrera / Programa</th>
+                            <th><span class="rm-col-letra">B</span>Otra Carrera</th>
+                            <th><span class="rm-col-letra">C</span>Tipo Doc</th>
+                            <th><span class="rm-col-letra">D</span>N° Doc</th>
+                            <th><span class="rm-col-letra">E</span>Ap. Paterno</th>
+                            <th><span class="rm-col-letra">F</span>Ap. Materno</th>
+                            <th><span class="rm-col-letra">G</span>Nombres</th>
+                            <th><span class="rm-col-letra">H</span>Periodo Egreso</th>
+                            <th><span class="rm-col-letra">I</span>Otro Periodo</th>
+                            <th><span class="rm-col-letra">J</span>¿Asesoría?</th>
+                            <th><span class="rm-col-letra">K</span>Docente Asesor</th>
+                            <th><span class="rm-col-letra">L</span>Tipo de Trabajo</th>
+                            <th><span class="rm-col-letra">M</span>¿Sustentó?</th>
+                            <th><span class="rm-col-letra">N</span>¿Obtuvo?</th>
+                            <th><span class="rm-col-letra">O</span>Grado / Título</th>
+                            <th><span class="rm-col-letra">P</span>Fecha Diploma</th>
+                            <th><span class="rm-col-letra">Q</span>Registro SUNEDU</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -502,57 +532,6 @@
                             @endphp
                             <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
-                                <td>
-                                    <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="rm-person__name">{{ $f['nombre_completo'] }}</a>
-                                    <div class="rm-person__meta">
-                                        <span class="rm-dni">{{ $f['celdas']['D'] ?: 'Sin DNI' }}</span>
-                                        <span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}" style="padding:.06rem .4rem;font-size:.66rem;">{{ $f['modalidad'] }}</span>
-                                        <span class="rm-prog">{{ $abreviarPrograma($f['celdas']['A']) }}</span>
-                                    </div>
-                                </td>
-                                <td>
-                                    @if ($egresoTxt !== '')
-                                        <span class="rm-badge rm-badge--muted">{{ $egresoTxt }}</span>
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.tipo-trabajo.actualizar'))
-                                        <form method="POST" action="{{ route('titulacion.reportes-minedu.tipo-trabajo.actualizar', $f['seguimiento_id']) }}">
-                                            @csrf
-                                            <select name="tipo_trabajo" class="rm-tt-select" onchange="this.form.submit()">
-                                                @foreach ($tiposTrabajo as $tt)
-                                                    <option value="{{ $tt }}" {{ $f['celdas']['L'] === $tt ? 'selected' : '' }}>{{ $tt }}</option>
-                                                @endforeach
-                                            </select>
-                                        </form>
-                                        @if (!empty($f['tipo_trabajo_inferido']))
-                                            <span class="rm-tt-hint"><i class="fas fa-magic"></i> Sugerido automáticamente</span>
-                                        @endif
-                                    @else
-                                        <span>{{ $f['celdas']['L'] }}</span>
-                                    @endif
-                                </td>
-                                <td>
-                                    @if ($f['celdas']['O'] === 'TÍTULO DE LICENCIADO EN EDUCACIÓN')
-                                        <span class="rm-badge rm-badge--ok">Licenciado</span>
-                                    @elseif ($f['celdas']['O'] === 'BACHILLER EN EDUCACIÓN')
-                                        <span class="rm-badge rm-badge--info">Bachiller</span>
-                                    @else
-                                        <span class="rm-badge rm-badge--muted">En trámite</span>
-                                    @endif
-                                </td>
-                                <td class="small">{{ $f['celdas']['P'] ?: '—' }}</td>
-                                <td>
-                                    @if ($f['celdas']['Q'] === 'REGISTRADO EN LA SUNEDU')
-                                        <span class="rm-badge rm-badge--ok">SUNEDU</span>
-                                    @elseif ($f['celdas']['Q'])
-                                        <span class="rm-badge rm-badge--warn">En proceso</span>
-                                    @else
-                                        <span class="text-muted">—</span>
-                                    @endif
-                                </td>
                                 <td>
                                     <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
                                         @if ($tieneAlerta)
@@ -572,11 +551,62 @@
                                                 <i class="fas fa-pen"></i> {{ $tieneAlerta ? 'Completar' : '' }}
                                             </button>
                                         @endif
+                                        <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Ver ficha de titulación"><i class="fas fa-external-link-alt"></i></a>
                                     </div>
+                                </td>
+                                <td class="rm-nowrap"><span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $f['modalidad'] }}</span></td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['A'] }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['B'] ?: '—' }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['C'] }}</td>
+                                <td class="rm-nowrap"><span class="rm-dni">{{ $f['celdas']['D'] ?: 'Sin DNI' }}</span></td>
+                                <td class="rm-nowrap font-weight-bold">{{ $f['celdas']['E'] ?: '—' }}</td>
+                                <td class="rm-nowrap font-weight-bold">{{ $f['celdas']['F'] ?: '—' }}</td>
+                                <td class="rm-nowrap">{{ $f['celdas']['G'] ?: '—' }}</td>
+                                <td class="rm-nowrap">@if ($f['celdas']['H'])<span class="rm-badge rm-badge--muted">{{ $f['celdas']['H'] }}</span>@else <span class="text-muted">—</span>@endif</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['I'] ?: '—' }}</td>
+                                <td class="rm-nowrap text-center">{{ $f['celdas']['J'] }}</td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['K'] ?: '—' }}</td>
+                                <td>
+                                    @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.tipo-trabajo.actualizar'))
+                                        <form method="POST" action="{{ route('titulacion.reportes-minedu.tipo-trabajo.actualizar', $f['seguimiento_id']) }}">
+                                            @csrf
+                                            <select name="tipo_trabajo" class="rm-tt-select" onchange="this.form.submit()">
+                                                @foreach ($tiposTrabajo as $tt)
+                                                    <option value="{{ $tt }}" {{ $f['celdas']['L'] === $tt ? 'selected' : '' }}>{{ $tt }}</option>
+                                                @endforeach
+                                            </select>
+                                        </form>
+                                        @if (!empty($f['tipo_trabajo_inferido']))
+                                            <span class="rm-tt-hint"><i class="fas fa-magic"></i> Sugerido</span>
+                                        @endif
+                                    @else
+                                        <span class="rm-nowrap">{{ $f['celdas']['L'] }}</span>
+                                    @endif
+                                </td>
+                                <td class="rm-nowrap text-center">{{ $f['celdas']['M'] }}</td>
+                                <td class="rm-nowrap text-center">{{ $f['celdas']['N'] }}</td>
+                                <td class="rm-nowrap">
+                                    @if ($f['celdas']['O'] === 'TÍTULO DE LICENCIADO EN EDUCACIÓN')
+                                        <span class="rm-badge rm-badge--ok">TÍTULO DE LICENCIADO EN EDUCACIÓN</span>
+                                    @elseif ($f['celdas']['O'] === 'BACHILLER EN EDUCACIÓN')
+                                        <span class="rm-badge rm-badge--info">BACHILLER EN EDUCACIÓN</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
+                                <td class="rm-nowrap small">{{ $f['celdas']['P'] ?: '—' }}</td>
+                                <td class="rm-nowrap">
+                                    @if ($f['celdas']['Q'] === 'REGISTRADO EN LA SUNEDU')
+                                        <span class="rm-badge rm-badge--ok">REGISTRADO EN LA SUNEDU</span>
+                                    @elseif ($f['celdas']['Q'])
+                                        <span class="rm-badge rm-badge--warn">{{ $f['celdas']['Q'] }}</span>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-muted py-5">No hay registros de egresados o titulados para este periodo.</td></tr>
+                            <tr><td colspan="20" class="text-center text-muted py-5">No hay registros de egresados o titulados para este periodo.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
