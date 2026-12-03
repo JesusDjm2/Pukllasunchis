@@ -39,7 +39,7 @@ class EgresadoIntranetController extends Controller
             'ofertas' => BolsaTrabajoOferta::orderByDesc('created_at')->orderByDesc('id')->limit(self::RECIENTES)->get(),
             'comunicados' => Comunicado::orderByDesc('fecha_publicacion')->orderByDesc('id')->limit(self::RECIENTES)->get(),
             'promocion' => self::promocion($user),
-            'avancePerfil' => self::avancePerfil($user),
+            'seguimientoEgresado' => self::seguimientoEgresado($user),
         ];
 
         if ($alumno = $user->alumnoB) {
@@ -59,17 +59,28 @@ class EgresadoIntranetController extends Controller
     }
 
     /**
-     * Avance de la ficha de Seguimiento de Egresados (tarjeta «Mi seguimiento» del panel).
-     * Null si el módulo aún no está migrado en este entorno: el panel funciona igual sin él.
+     * Pestaña «Seguimiento y empleo» del panel: avance de su ficha de seguimiento, última confirmación y la campaña
+     * vigente. Null si el módulo aún no está migrado en este entorno: el panel funciona igual sin él.
      */
-    private static function avancePerfil(\App\Models\User $user): ?array
+    private static function seguimientoEgresado(\App\Models\User $user): ?array
     {
         if (! \Illuminate\Support\Facades\Schema::hasTable('egresado_perfil_versiones')) {
             return null;
         }
         $servicio = app(\App\Services\SeguimientoEgresado\PerfilTerritorialService::class);
+        $ultima = \Illuminate\Support\Facades\DB::table('egresado_perfil_versiones')->where('user_id', $user->id)
+            ->whereNotNull('confirmado_at')->latest('id')->value('confirmado_at');
+        $campana = \App\Models\SeguimientoEgresado\Campana::query()
+            ->whereIn('estado', ['activo', 'activa', 'Activo', 'Activa'])
+            ->where(fn ($q) => $q->whereNull('fecha_inicio')->orWhere('fecha_inicio', '<=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', now()->toDateString()))
+            ->orderByDesc('fecha_inicio')->first(['id', 'nombre', 'fecha_fin']);
 
-        return $servicio->avance($servicio->actual($user->id));
+        return [
+            'avance' => $servicio->avance($servicio->actual($user->id)),
+            'ultima_confirmacion' => $ultima ? \Carbon\Carbon::parse($ultima) : null,
+            'campana' => $campana,
+        ];
     }
 
     /** Promoción según su ciclo de egresados («Egresados 2025-I» → «2025-I»). */

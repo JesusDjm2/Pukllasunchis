@@ -154,7 +154,8 @@ class BolsaTrabajoOfertaController extends Controller
     private function ensureAdminBolsa(): void
     {
         $user = auth()->user();
-        if (! $user || (! $user->hasAnyRole(['admin', 'adminB', 'docente']))) {
+        // Coordinación de seguimiento gestiona la bolsa junto con el módulo de egresados; super-admin, por su rol de sistema.
+        if (! $user || (! $user->hasAnyRole(['admin', 'adminB', 'docente', 'super-admin', 'seguimiento-egresados']))) {
             abort(403);
         }
     }

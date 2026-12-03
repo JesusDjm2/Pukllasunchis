@@ -6,56 +6,37 @@ use App\Models\SeguimientoEgresado\AsignacionCampana;
 use App\Models\SeguimientoEgresado\GrupoEntrevistador;
 use App\Models\User;
 
+/**
+ * Quién puede hacer qué en Seguimiento de Egresados. Dos perfiles propios del módulo:
+ *
+ *  - Coordinación de seguimiento (rol «seguimiento-egresados»): todo el módulo — campañas, habilitar docentes
+ *    asignándoles egresados, entrevistas, casos (incluidos los confidenciales), analítica y exportaciones.
+ *    admin y super-admin tienen el mismo alcance por su rol de sistema.
+ *  - Docentes (su rol «docente» de siempre): entrevistan SOLO a los egresados que Coordinación les asignó en una
+ *    campaña vigente. Habilitarlos no les cambia el rol; sin asignación no ven nada del módulo.
+ *
+ * El egresado (users.condicion = 'Egresado') solo ve y actualiza su propia ficha.
+ */
 class SeguimientoAutorizacionService
 {
-    /** Único rol propio del módulo: Coordinación de Seguimiento y Empleabilidad. */
+    /** Único rol propio del módulo: Coordinación de seguimiento. */
     public const ROL_COORDINACION = 'seguimiento-egresados';
 
-    /**
-     * Permisos que administración puede delegar persona por persona (ficha de usuario), sin crear roles:
-     * p. ej. Dirección con solo analítica, o Bienestar con los casos confidenciales.
-     */
-    public const PERMISOS_DELEGABLES = [
-        'seguimiento-egresados.ver-dashboard',
-        'seguimiento-egresados.ver-perfiles-autorizados',
-        'seguimiento-egresados.actualizar-perfiles-autorizados',
-        'seguimiento-egresados.registrar-entrevistas',
-        'seguimiento-egresados.gestionar-campanas',
-        'seguimiento-egresados.gestionar-grupos',
-        'seguimiento-egresados.ver-analitica',
-        'seguimiento-egresados.exportar-analitica',
-        'seguimiento-egresados.gestionar-casos',
-        'seguimiento-egresados.ver-contactos-autorizados',
-        'seguimiento-egresados.atender-bienestar',
-    ];
-
-    /**
-     * Verifica si el usuario ejerce funciones de Dirección o Coordinación de Empleabilidad.
-     */
+    /** Coordinación de seguimiento, admin o super-admin: alcance completo del módulo. */
     public function esPersonalGestion(?User $user = null): bool
     {
         $user = $user ?: auth()->user();
-        if (!$user) return false;
 
-        // Misma jerarquía institucional que main. Admin Bolsa no administra expedientes.
-        return $user->hasAnyRole(['admin', 'super-admin'])
-            || ($user->can('seguimiento-egresados.gestionar-campanas') && $user->can('seguimiento-egresados.gestionar-grupos'));
+        return (bool) $user?->hasAnyRole(['admin', 'super-admin', self::ROL_COORDINACION]);
     }
 
-    /**
-     * Verifica si el usuario pertenece al área de Bienestar / Trabajo Social.
-     */
+    /** Los casos confidenciales de Bienestar los atiende Coordinación (ya no hay un perfil aparte). */
     public function esBienestarSocial(?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-
-        return $user->can('seguimiento-egresados.atender-bienestar');
+        return $this->esPersonalGestion($user);
     }
 
-    /**
-     * Verifica si el usuario es egresado o alumno (acceso exclusivo a su propia información).
-     */
+    /** Egresado o alumno: acceso exclusivo a su propia información. */
     public function esEgresadoOAlumno(?User $user = null): bool
     {
         $user = $user ?: auth()->user();
@@ -65,159 +46,80 @@ class SeguimientoAutorizacionService
     }
 
     /**
-     * Verifica si el usuario tiene rol docente, tutor, encuestador o seguimiento de egresados.
+     * Docente habilitado como entrevistador: tiene egresados asignados en una campaña activa (o integra un grupo
+     * de entrevistadores activo). Coordinación también entrevista.
      */
     public function esDocenteOEntrevistador(?User $user = null): bool
     {
         $user = $user ?: auth()->user();
         if (!$user) return false;
+        if ($this->esPersonalGestion($user)) return true;
 
-        // Entrevistar no es un rol: un docente o tutor lo hace mientras tenga asignación activa en una campaña.
-        return $user->hasRole(self::ROL_COORDINACION)
-            || $user->can('seguimiento-egresados.ver-perfiles-autorizados')
-            || ($user->hasAnyRole(['docente', 'tutor'])
-                && (AsignacionCampana::activos()->where('docente_user_id', $user->id)->exists()
-                    || GrupoEntrevistador::tieneGrupoActivo($user->id)));
+        return $user->hasRole('docente')
+            && (AsignacionCampana::activos()->where('docente_user_id', $user->id)->exists()
+                || GrupoEntrevistador::tieneGrupoActivo($user->id));
     }
 
     /**
-     * Comprueba autorización para consultar el expediente o historial de un egresado específico.
-     * REGLA ESTRICTA (Fase 1D):
-     * - Un egresado solo puede consultar su propio expediente.
-     * - Personal directivo y coordinación pueden consultar el padrón institucional.
-     * - Un docente, tutor o encuestador SOLO puede consultar egresados que tenga asignados en grupos activos.
-     * - Un docente sin asignación vigente NO tiene acceso a expedientes personales (HTTP 403).
+     * ¿Puede consultar la ficha de este egresado?
+     * - El propio egresado, sí. Coordinación, a todo el padrón.
+     * - Un docente, SOLO si se lo asignaron en una campaña o grupo vigente (si no, 403).
      */
     public function puedeConsultarEgresado(int $targetUserId, ?User $user = null): bool
     {
         $user = $user ?: auth()->user();
         if (!$user) return false;
+        if ((int) $user->id === $targetUserId || $this->esPersonalGestion($user)) return true;
 
-        if ((int)$user->id === (int)$targetUserId) {
-            return true;
-        }
-
-        if ($this->esPersonalGestion($user)) {
-            return true;
-        }
-
-        if ($this->esDocenteOEntrevistador($user)) {
-            return AsignacionCampana::esDocenteAsignado($user->id, $targetUserId)
-                || GrupoEntrevistador::esEntrevistadorAsignado($user->id, $targetUserId);
-        }
-
-        return false;
+        return $user->hasRole('docente')
+            && (AsignacionCampana::esDocenteAsignado($user->id, $targetUserId)
+                || GrupoEntrevistador::esEntrevistadorAsignado($user->id, $targetUserId));
     }
 
-    /**
-     * Comprueba autorización para mutar o actualizar datos de un egresado específico.
-     */
+    /** Actualizar la ficha: el propio egresado, Coordinación o el docente al que se lo asignaron. */
     public function puedeModificarEgresado(int $targetUserId, ?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-        if ((int) $user->id === $targetUserId || $this->esPersonalGestion($user)) return true;
-        return ($this->esDocenteOEntrevistador($user) || $user->can('seguimiento-egresados.actualizar-perfiles-autorizados'))
-            && $this->puedeConsultarEgresado($targetUserId, $user);
+        return $this->puedeConsultarEgresado($targetUserId, $user);
     }
 
-    /**
-     * Comprueba autorización para registrar llamadas y contactos.
-     * Los egresados no pueden registrar llamadas; los docentes solo a sus asignados.
-     */
+    /** Registrar llamadas: Coordinación o el docente asignado (el egresado no registra llamadas). */
     public function puedeRegistrarLlamada(int $targetUserId, ?User $user = null): bool
     {
         $user = $user ?: auth()->user();
-        if (!$user) {
-            return false;
-        }
+        if (!$user || (int) $user->id === $targetUserId) return $this->esPersonalGestion($user);
 
-        if ($this->esPersonalGestion($user)) {
-            return true;
-        }
-
-        if ($this->esDocenteOEntrevistador($user)) {
-            return AsignacionCampana::esDocenteAsignado($user->id, $targetUserId)
-                || GrupoEntrevistador::esEntrevistadorAsignado($user->id, $targetUserId);
-        }
-
-        return false;
+        return $this->puedeConsultarEgresado($targetUserId, $user);
     }
 
-    /**
-     * Comprueba autorización para administrar grupos de entrevistadores.
-     * Exclusivo para Coordinación y Dirección.
-     */
     public function puedeGestionarGrupos(?User $user = null): bool
     {
         return $this->esPersonalGestion($user);
     }
 
-    /**
-     * Comprueba autorización para crear o avanzar casos institucionales.
-     */
     public function puedeGestionarCasos(?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-
-        return $this->esPersonalGestion($user) || $this->esBienestarSocial($user)
-            || $user->can('seguimiento-egresados.gestionar-casos');
+        return $this->esPersonalGestion($user);
     }
 
-    /**
-     * Comprueba si el usuario tiene permiso para leer notas confidenciales de Bienestar.
-     */
     public function puedeVerNotasConfidencialesBienestar(?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-
-        return $this->esPersonalGestion($user) || $this->esBienestarSocial($user);
+        return $this->esPersonalGestion($user);
     }
 
-    /**
-     * Comprueba autorización para acceder al Laboratorio de Inteligencia y Observatorio Territorial.
-     * Requiere permiso explícito de analítica o pertenecer a roles estratégicos directivos.
-     */
+    /** Analítica y exportaciones: Coordinación (antes también Dirección; ahora lo hace Coordinación). */
     public function puedeAccederLaboratorio(?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-
-        if ($this->esEgresadoOAlumno($user) && !$this->esPersonalGestion($user)) {
-            return false;
-        }
-
-        if ($user->can('seguimiento-egresados.ver-analitica')) {
-            return true;
-        }
-
-        $rolesPermitidos = ['admin', 'super-admin'];
-
-        return $user->hasAnyRole($rolesPermitidos);
+        return $this->esPersonalGestion($user);
     }
 
-    /**
-     * Comprueba autorización para exportar datos del laboratorio analítico.
-     */
     public function puedeExportarAnalitica(?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-
-        return $user->can('seguimiento-egresados.exportar-analitica') || $this->esPersonalGestion($user);
+        return $this->esPersonalGestion($user);
     }
 
-    /**
-     * Comprueba autorización para acceder a la entrada principal del módulo Puklla en Red.
-     */
+    /** Entrada al módulo para el personal: Coordinación o docente habilitado. */
     public function puedeAccederDashboard(?User $user = null): bool
     {
-        $user = $user ?: auth()->user();
-        if (!$user) return false;
-
-        return $this->esPersonalGestion($user) || $user->hasRole(self::ROL_COORDINACION)
-            || $user->can('seguimiento-egresados.ver-dashboard');
+        return $this->esDocenteOEntrevistador($user);
     }
 }

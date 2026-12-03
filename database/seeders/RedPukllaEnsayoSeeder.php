@@ -347,8 +347,7 @@ class RedPukllaEnsayoSeeder extends Seeder
             'dni' => '90000007',
             'condicion' => null,
             'password' => $passwordHash,
-        ], []);
-        $bienestar->syncPermissions(['seguimiento-egresados.atender-bienestar']); // Permiso delegado, sin rol.
+        ], ['seguimiento-egresados']); // Bienestar atiende casos como parte de Coordinación de seguimiento
 
         // Vincular fichas Docente y curso activo para comprobar conservación del menú lateral docente
         foreach ([$docenteAula, $docenteCoordinador, $docenteEntrevistador, $docenteCoordEntrev] as $uDoc) {

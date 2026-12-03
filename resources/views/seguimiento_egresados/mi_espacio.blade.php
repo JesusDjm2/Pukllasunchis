@@ -3,18 +3,24 @@
 @push('styles')
 @endpush
 @section('contenido')
+@if($esEntrevista)
+<x-seguimiento.encabezado seccion="entrevistas" :titulo="'Entrevista · ' . $titular->name . ' ' . $titular->apellidos"
+    subtitulo="Preguntas de la campaña, ya llenadas con lo que se sabe de su perfil. Al guardar se actualiza su ficha de egresado.">
+    <a href="{{ route('seguimiento.entrevista.buscar') }}" class="al-btn al-btn-claro"><i class="fas fa-id-card"></i> Buscar otro DNI</a>
+</x-seguimiento.encabezado>
+@else
+<x-seguimiento.encabezado seccion="mi" titulo="Mi seguimiento"
+    subtitulo="Cuéntanos cómo te va: tu situación laboral, dónde vives y el apoyo que necesitas. Solo lo ve el equipo autorizado de la escuela.">
+    <a href="{{ route('egresado.intranet') }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Volver a mi panel</a>
+</x-seguimiento.encabezado>
+@endif
 <div class="seguimiento-panel"><div class="seg-contenedor">
 <header>
 @if($esEntrevista)
-    <a href="{{ route('seguimiento-egresados.mis-asignaciones', array_filter(['campana_id' => $campanaId, 'grupo_formacion' => $grupoFormacion ?? null])) }}">← Volver a Mis entrevistas</a>
-    <h1>Entrevista · {{ $titular->name }} {{ $titular->apellidos }}</h1>
     @if(!empty($campana))
         <p><span class="seg-origen-chip seg-origen-institucional"><i class="fas fa-bullhorn"></i> Campaña: {{ $campana->nombre }} ({{ $campana->codigo }})</span>
         <span class="seg-origen-chip seg-origen-confirmado">Titular: {{ $titular->name }} {{ $titular->apellidos }} · DNI {{ $titular->dni ?: ($titular->alumno?->dni ?: ($titular->alumnoB?->dni ?: 'Sin DNI')) }}</span></p>
     @endif
-@else
-    <a href="{{ route('egresado.intranet') }}">← Volver a Mi trayectoria y titulación</a>
-    <h1>Actualizar mis datos y solicitar apoyo · Mi espacio</h1>
 @endif
 <p><strong>Grupo de formación: {{ $clasificacion['etiqueta'] }}</strong> ·
 @if(($clasificacion['fuente'] ?? '') === 'trayectoria_evento_egreso')
@@ -54,9 +60,11 @@
                 <button type="button" id="btn-confirmar-sin-cambios" style="background: var(--al-ok, #10b981); color: #fff; font-weight: 700; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
                     <i class="fas fa-check-circle"></i> Confirmar mis datos sin cambios
                 </button>
+                @if (config('seguimiento.modulos_extra'))
                 <a href="{{ route('red.inicio') }}" id="btn-ir-red-puklla" style="background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); font-weight: 600; padding: 10px 18px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
                     Continuar a Red Puklla →
                 </a>
+                @endif
             </div>
         </div>
         <div id="piloto-feedback" style="margin-top: 12px; font-size: 0.88rem; display: none; background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 6px;"></div>
@@ -214,7 +222,9 @@
     <div id="formacion"></div>
     @unless($esEntrevista)
         <fieldset><legend>¿Hay algo en lo que te gustaría recibir apoyo de Pukllasunchis? (opcional)</legend><div id="apoyo"></div></fieldset>
-        <p><a href="{{ route('ayllu.perfil') }}">Editar mi presentación en Ayllu Puklla y regalar una frase o saludo →</a></p>
+        @if (config('seguimiento.modulos_extra') && Route::has('ayllu.perfil'))
+            <p><a href="{{ route('ayllu.perfil') }}">Editar mi presentación en Ayllu Puklla y regalar una frase o saludo →</a></p>
+        @endif
     @endunless
 </section>
 
@@ -285,7 +295,7 @@
 </details>
 
 @unless($esEntrevista)
-    @if(Route::has('red.inicio') && app(\App\Services\RedPuklla\AccesoRed::class)->entrar(auth()->user()))
+    @if(config('seguimiento.modulos_extra') && Route::has('red.inicio') && app(\App\Services\RedPuklla\AccesoRed::class)->entrar(auth()->user()))
         <section>
             <a class="button" href="{{ route('red.inicio') }}">Continuar a Red Puklla de Egresados →</a>
             <p>El acceso se habilita al confirmar los datos principales; no necesitas completar las preguntas voluntarias.</p>

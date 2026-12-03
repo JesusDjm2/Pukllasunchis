@@ -59,7 +59,7 @@ class SeguimientoPanelController extends Controller
         abort_unless(!$c->es_confidencial_bienestar || $this->acceso->puedeVerNotasConfidencialesBienestar(),403);
         $v=$r->validate(['responsable'=>'required|integer|exists:users,id','fecha_gestion'=>'required|date','estado'=>'required|in:Por revisar,En atención,Derivado,Resuelto,Cerrado']);
         $u=User::findOrFail($v['responsable']);
-        abort_unless($u->hasAnyRole(['docente','admin','super-admin']) || $u->can('seguimiento-egresados.gestionar-casos') || $u->can('seguimiento-egresados.atender-bienestar'),422);
+        abort_unless($u->hasRole('docente') || $this->acceso->esPersonalGestion($u),422);
         DB::transaction(function()use($c,$u,$v){
             DB::table('egresado_panel_auditoria')->insert(['actor_id'=>auth()->id(),'tipo'=>'caso','referencia_id'=>$c->id,'datos'=>json_encode(['antes'=>$c->only(['responsable','fecha_gestion','estado']),'despues'=>$v]),'created_at'=>now()]);
             $c->update(['responsable'=>trim($u->name.' '.$u->apellidos),'fecha_gestion'=>$v['fecha_gestion'],'estado'=>$v['estado']]);
@@ -104,7 +104,7 @@ class SeguimientoPanelController extends Controller
 
     public function informe(int $corte)
     {
-        abort_unless($this->acceso->esPersonalGestion() || auth()->user()->can('seguimiento-egresados.ver-analitica'),403);
+        abort_unless($this->acceso->esPersonalGestion(),403);
         $registro=DB::table('egresado_campana_cortes')->where('id',$corte)->first();abort_unless($registro,404);
         $informe=json_decode($registro->datos,true);
         return view('seguimiento_egresados.informe_campana',compact('registro','informe'));

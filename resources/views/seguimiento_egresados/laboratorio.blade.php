@@ -317,7 +317,7 @@
 <x-seguimiento.encabezado seccion="laboratorio" titulo="Cruces y exportaciones"
     subtitulo="Analítica de trayectorias formativas, calidad del empleo, inserción docente y distribución territorial, con conteos de personas únicas.">
     <button type="button" class="al-btn al-btn-oro" onclick="exportarDatos('csv')"><i class="fas fa-file-csv"></i> Exportar cruce (CSV)</button>
-    <button type="button" class="al-btn al-btn-borde" onclick="exportarInformeCohortes()"><i class="fas fa-file-excel"></i> Informe por cohorte (.xlsx)</button>
+    <button type="button" class="al-btn al-btn-claro" onclick="exportarInformeCohortes()"><i class="fas fa-file-excel"></i> Informe por cohorte (.xlsx)</button>
 </x-seguimiento.encabezado>
 @php
     $fuenteActiva = $fuenteDatos ?? request('fuente_datos', 'seguimiento_vigente');

@@ -279,7 +279,7 @@ class SeguimientoCampanaController extends Controller
         }
 
         $user = auth()->user();
-        if (!$this->autorizacionService->esPersonalGestion($user) && !$user->can('seguimiento-egresados.ver-analitica')) {
+        if (!$this->autorizacionService->esPersonalGestion($user)) {
             abort(403, 'No tienes autorización para consultar el observatorio territorial.');
         }
 

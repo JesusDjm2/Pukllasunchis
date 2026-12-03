@@ -1080,7 +1080,7 @@
         {{-- Puklla en Red — Seguimiento de Egresados y Asignaciones de Campaña --}}
         @php
             $asigsCount = isset($asignacionesDocente) ? $asignacionesDocente->count() : 0;
-            $tieneRolSeguimiento = auth()->user()?->hasRole('seguimiento-egresados') || auth()->user()?->can('seguimiento-egresados.ver-dashboard');
+            $tieneRolSeguimiento = app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esPersonalGestion();
         @endphp
         @if ($tieneRolSeguimiento || $asigsCount > 0)
             <div class="card docente-ui-card mb-3 mb-md-4" style="border-left: 4px solid var(--pk-petroleo); background: var(--pk-superficie);">

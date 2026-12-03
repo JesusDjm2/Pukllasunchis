@@ -261,6 +261,11 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
         ->name('seguimiento-egresados.mis-asignaciones');
     Route::get('/mis-asignaciones-alias', [App\Http\Controllers\SeguimientoCampanaController::class, 'misAsignaciones'])
         ->name('seguimiento.docente.mis-asignaciones');
+
+    // Nueva entrevista: primero el DNI, luego la ficha para confirmar y después el formulario.
+    Route::get('/entrevista', [App\Http\Controllers\SeguimientoEntrevistaController::class, 'buscar'])
+        ->middleware('throttle:30,1')
+        ->name('seguimiento.entrevista.buscar');
 });
 
 /*
@@ -394,8 +399,6 @@ if (app()->isLocal()) {
                     return redirect()->route('admin')->with('userData', $user);
                 } elseif ($user->hasRole('seguimiento-egresados')) {
                     return redirect()->route('seguimiento-egresados.index');
-                } elseif ($user->roles->isEmpty() && $user->can('seguimiento-egresados.ver-analitica')) {
-                    return redirect()->route('seguimiento.laboratorio');
                 } elseif ($user->hasRole('admin')) {
                     return redirect()->route('admin')->with('userData', $user);
                 } elseif ($user->hasRole('docente') && $user->docente) {

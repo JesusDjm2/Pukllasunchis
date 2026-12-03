@@ -105,7 +105,7 @@
 <div class="seguimiento-panel">
 <x-seguimiento.encabezado seccion="campanas" :titulo="'Territorio de la campaña · ' . $campana->nombre"
     subtitulo="Conocimiento geográfico antes y después de la campaña: datos confirmados, mudanzas y datos completados.">
-    <a href="{{ route('seguimiento.campanas.monitoreo', ['campanaId' => $campana->id]) }}" class="al-btn al-btn-borde"><i class="fas fa-chart-line"></i> Volver al monitoreo</a>
+    <a href="{{ route('seguimiento.campanas.monitoreo', ['campanaId' => $campana->id]) }}" class="al-btn al-btn-claro"><i class="fas fa-chart-line"></i> Volver al monitoreo</a>
 </x-seguimiento.encabezado>
 @include('seguimiento_egresados.partials.grupo_formacion')
 <div id="app-layout">

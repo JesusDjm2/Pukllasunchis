@@ -155,7 +155,7 @@
 <div class="seguimiento-panel">
 <x-seguimiento.encabezado seccion="campanas" :titulo="'Monitoreo de avance · ' . $campana->nombre"
     subtitulo="Progreso de cada docente entrevistador, cobertura de llamadas, actualizaciones logradas y calidad de los datos recopilados.">
-    <a href="{{ route('seguimiento.campanas.gestion') }}?campana_id={{ $campana->id }}" class="al-btn al-btn-borde"><i class="fas fa-cog"></i> Configuración de la campaña</a>
+    <a href="{{ route('seguimiento.campanas.gestion') }}?campana_id={{ $campana->id }}" class="al-btn al-btn-claro"><i class="fas fa-cog"></i> Configuración de la campaña</a>
     <a href="{{ route('seguimiento.campanas.territorio', ['campanaId' => $campana->id]) }}" class="al-btn al-btn-oro"><i class="fas fa-map-marked-alt"></i> Territorio de la campaña</a>
 </x-seguimiento.encabezado>
 @include('seguimiento_egresados.partials.grupo_formacion')

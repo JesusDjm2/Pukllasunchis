@@ -91,7 +91,7 @@
                     <i class="fas fa-history"></i> Mis estudios <span class="al-badge is-muted">{{ $todos->count() }}</span>
                 </button>
                 <button type="button" class="al-tab" role="tab" data-panel="oportunidades">
-                    <i class="fas fa-briefcase"></i> Oportunidades
+                    <i class="fas fa-user-check"></i> Seguimiento y empleo
                     @php $vigentes = $ofertas->filter(fn ($o) => $o->vigente)->count(); @endphp
                     @if ($vigentes)<span class="al-tab-marca is-ok">{{ $vigentes }}</span>@endif
                 </button>
@@ -161,6 +161,8 @@
             </section>
 
             <section class="al-panel" role="tabpanel" data-panel="oportunidades">
+                {{-- Módulo de Seguimiento de Egresados + bolsa de trabajo y comunicados, en una sola pestaña --}}
+                @include('egresado._seguimiento')
                 @include('egresado._oportunidades')
             </section>
 
@@ -182,7 +184,6 @@
                         </dl>
                     </div>
                 </div>
-                @include('egresado._seguimiento')
             </section>
         </div>
     </div>

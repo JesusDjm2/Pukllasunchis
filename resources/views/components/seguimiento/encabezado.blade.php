@@ -4,13 +4,15 @@
     para moverse entre ellas sin perderse. Las acciones propias de cada pantalla van en el slot (botones .al-btn).
 
     Uso: <x-seguimiento.encabezado seccion="laboratorio" titulo="…" subtitulo="…"> …acciones… </x-seguimiento.encabezado>
-    seccion: panel | campanas | entrevistas | laboratorio | observatorio | conciliacion
+    seccion: panel | campanas | entrevistas | laboratorio | observatorio | conciliacion | bolsa
 --}}
 @props(['seccion', 'titulo', 'subtitulo' => null])
 @php
     $autEnc = app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class);
     $gestionEnc = $autEnc->esPersonalGestion();
-    $labEnc = $autEnc->puedeAccederLaboratorio();
+    // Cruces, Visor territorial y Conciliación quedan fuera del núcleo por ahora (config/seguimiento.php).
+    $extrasEnc = config('seguimiento.modulos_extra');
+    $labEnc = $extrasEnc && $autEnc->puedeAccederLaboratorio();
     $entrevistaEnc = $gestionEnc || $autEnc->esDocenteOEntrevistador();
     $filtroEnc = array_filter(['grupo_formacion' => request('grupo_formacion')]);
 
@@ -20,7 +22,8 @@
         'entrevistas' => $entrevistaEnc ? ['Mis entrevistas', 'fa-phone', route('seguimiento-egresados.mis-asignaciones', $filtroEnc)] : null,
         'laboratorio' => $labEnc ? ['Cruces y exportaciones', 'fa-chart-bar', route('seguimiento.laboratorio', $filtroEnc)] : null,
         'observatorio' => $labEnc ? ['Visor territorial', 'fa-map-marked-alt', route('seguimiento.observatorio-conectado', $filtroEnc)] : null,
-        'conciliacion' => $gestionEnc ? ['Conciliación histórica', 'fa-link', route('seguimiento.panel.conciliacion')] : null,
+        'conciliacion' => $extrasEnc && $gestionEnc ? ['Conciliación histórica', 'fa-link', route('seguimiento.panel.conciliacion')] : null,
+        'bolsa' => $gestionEnc ? ['Bolsa de trabajo', 'fa-briefcase', route('bolsa-trabajo.ofertas.index')] : null,
     ]);
 @endphp
 <section class="al-hero pk-seg-hero">

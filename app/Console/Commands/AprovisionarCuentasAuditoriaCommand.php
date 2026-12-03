@@ -44,9 +44,6 @@ class AprovisionarCuentasAuditoriaCommand extends Command
             Role::firstOrCreate(['name' => $r, 'guard_name' => 'web']);
         }
 
-        // Permisos de analítica que se delegan a Dirección persona por persona (no hay rol «direccion»).
-        $permAnalitica = Permission::firstOrCreate(['name' => 'seguimiento-egresados.ver-analitica', 'guard_name' => 'web']);
-        $permExportar = Permission::firstOrCreate(['name' => 'seguimiento-egresados.exportar-analitica', 'guard_name' => 'web']);
 
         $programa = Programa::first();
         $curso = Curso::first();
@@ -131,8 +128,7 @@ class AprovisionarCuentasAuditoriaCommand extends Command
                 'dni' => '00000005',
             ]
         );
-        $dirUser->syncRoles([]);
-        $dirUser->syncPermissions([$permAnalitica, $permExportar]);
+        $dirUser->syncRoles(['seguimiento-egresados']); // Dirección usa el perfil de Coordinación de seguimiento
 
         // 7. Perfil 6: Egresada Asignada
         $egresada = User::updateOrCreate(
