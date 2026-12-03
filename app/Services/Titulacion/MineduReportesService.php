@@ -121,7 +121,8 @@ class MineduReportesService
             $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
             $tieneAsesor = $asesorNombre !== '' ? 'SI' : 'NO';
 
-            $rdPtiRaw = trim((string) ($pti?->rd_pti ?: ''));
+            $rdPtiModel = $seg->resoluciones->where('tipo', 'PTI')->first();
+            $rdPtiRaw = trim((string) ($pti?->rd_pti ?: $rdPtiModel?->numero_rd ?: ''));
             $rdPti = $this->extraerNumeroRd($rdPtiRaw);
             $tieneRd = $rdPti !== '';
 
@@ -133,9 +134,13 @@ class MineduReportesService
                 $estadoElaboracion = 'EN ELABORACIÓN';
             }
 
-            $fechaRd = $pti?->fecha_pti?->format('d/m/Y');
-            $fechaInicio = $pti?->fecha_pti?->format('d/m/Y');
-            $fechaFin = ($pti?->vencimiento_ampliado ?? $pti?->fecha_vencimiento)?->format('d/m/Y');
+            $fechaAprobacion = $pti?->fecha_pti ?? $rdPtiModel?->fecha;
+            $fechaRd = $fechaAprobacion?->format('d/m/Y');
+            $fechaInicio = $fechaAprobacion?->format('d/m/Y');
+            $vigenciaPti = new VigenciaPti($pti);
+            $fechaVencimiento = $vigenciaPti->vencimiento
+                ?? ($fechaAprobacion ? $fechaAprobacion->copy()->addYears(VigenciaPti::ANIOS_VIGENCIA)->endOfMonth() : null);
+            $fechaFin = $fechaVencimiento?->format('d/m/Y');
 
             $estadoEjecucion = null;
             if ($tieneRd) {
@@ -173,8 +178,8 @@ class MineduReportesService
                     'dni' => $numDoc,
                     'titulo' => $titulo,
                     'rd_pti' => $rdPtiRaw,
-                    'fecha_pti' => $pti?->fecha_pti?->format('Y-m-d'),
-                    'fecha_vencimiento' => ($pti?->vencimiento_ampliado ?? $pti?->fecha_vencimiento)?->format('Y-m-d'),
+                    'fecha_pti' => $fechaAprobacion?->format('Y-m-d'),
+                    'fecha_vencimiento' => $fechaVencimiento?->format('Y-m-d'),
                 ],
                 'celdas' => [
                     'A' => $programa === 'OTRA' ? 'EDUCACIÓN PRIMARIA' : $programa,
