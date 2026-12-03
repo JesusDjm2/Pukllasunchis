@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ArchivosTaqe;
 use App\Http\Controllers\Concerns\GestionaGruposTaqe;
+use App\Http\Controllers\Concerns\ValoraGruposTaqe;
 use App\Models\Alumno;
 use App\Models\Ciclo;
 use App\Models\Curso;
@@ -22,7 +23,7 @@ use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Gestión institucional de Taq'e para Super Admin: a diferencia del
+ * Gestión institucional de Investigaciones para Super Admin: a diferencia del
  * Investigador (solo lectura, ver TaqeInvestigadorController), acá se puede
  * agregar/retirar integrantes, descargar o borrar archivos y eliminar un
  * grupo completo — control total sobre CUALQUIER grupo, no solo el propio
@@ -30,11 +31,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class TaqeSuperAdminController extends Controller
 {
-    use ArchivosTaqe, GestionaGruposTaqe;
+    use ArchivosTaqe, GestionaGruposTaqe, ValoraGruposTaqe;
 
     public function index(Request $request)
     {
-        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor']);
+        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor', 'valoraciones.evaluador', 'seleccionadoPor']);
 
         if ($request->filled('periodo_actual_id')) {
             $query->where('periodo_actual_id', $request->input('periodo_actual_id'));
@@ -93,14 +94,14 @@ class TaqeSuperAdminController extends Controller
             try {
                 $solicitud->alumno->user->notify(new TaqeSolicitudAtendida($solicitud));
             } catch (\Throwable $e) {
-                Log::warning("Notificación de solicitud atendida (Super Admin) Taq'e a alumno {$solicitud->alumno_id}: ".$e->getMessage());
+                Log::warning("Notificación de solicitud atendida (Super Admin) de Investigaciones a alumno {$solicitud->alumno_id}: ".$e->getMessage());
             }
         }
 
         return back()->with('success', 'Solicitud marcada como atendida.');
     }
 
-    /** Compañeros disponibles para sumar a ESTE grupo (mismo curso+periodo), para el modal de gestión. */
+    /** Compañeros disponibles para sumar a ESTE grupo (mismo ciclo, cualquier programa con el mismo Proyecto Integrador), para el modal de gestión. */
     public function alumnosDisponibles(TaqeGrupo $grupo)
     {
         $periodoActual = PeriodoActual::findOrFail($grupo->periodo_actual_id);
@@ -110,10 +111,7 @@ class TaqeSuperAdminController extends Controller
             ->reject(fn ($a) => $yaEnGrupo->contains($a->id))
             ->values();
 
-        return response()->json($disponibles->map(fn ($a) => [
-            'id' => $a->id,
-            'nombre' => $a->apellidos.', '.$a->nombres.' — DNI '.$a->dni,
-        ]));
+        return response()->json($this->companerosJson($disponibles));
     }
 
     /** Invita nuevos integrantes a cualquier grupo (mismas reglas de elegibilidad que el autoservicio). */
@@ -140,8 +138,8 @@ class TaqeSuperAdminController extends Controller
             ->whereHas('user.roles', fn ($r) => $r->where('name', 'inhabilitado'))
             ->pluck('id');
 
-        // Mismas reglas que el autoservicio, incluido el Proyecto Integrador del ciclo de cada alumno.
-        $deOtroProyecto = $this->alumnoIdsDeOtroProyecto($integrantesIds, $grupo->proyecto_id);
+        // Mismas reglas que el autoservicio, incluido que sean del mismo ciclo (de cualquier programa con el mismo Proyecto Integrador).
+        $deOtroProyecto = $this->alumnoIdsDeOtroCiclo($integrantesIds, $grupo->ciclo_id);
         $aInvitar = $integrantesIds->diff($comprometidos)->diff($inhabilitados)->diff($deOtroProyecto);
 
         foreach ($aInvitar as $integranteId) {
@@ -157,7 +155,7 @@ class TaqeSuperAdminController extends Controller
         }
 
         if ($aInvitar->isEmpty()) {
-            return back()->with('error', 'No hay nuevos integrantes para invitar (ya están en otro grupo este periodo, están inhabilitados, son de otro Proyecto Integrador o ya tienen relación con este grupo).');
+            return back()->with('error', 'No hay nuevos integrantes para invitar (ya están en otro grupo este periodo, están inhabilitados, son de otro ciclo o ya tienen relación con este grupo).');
         }
 
         return back()->with('success', 'Invitación enviada.');
@@ -176,7 +174,7 @@ class TaqeSuperAdminController extends Controller
             try {
                 $integrante->user->notify(new TaqeIntegranteRetirado($grupo));
             } catch (\Throwable $e) {
-                Log::warning("Notificación de retiro (Super Admin) de grupo Taq'e a alumno {$integrante->id}: ".$e->getMessage());
+                Log::warning("Notificación de retiro (Super Admin) de grupo de Investigaciones a alumno {$integrante->id}: ".$e->getMessage());
             }
         }
 
@@ -197,6 +195,16 @@ class TaqeSuperAdminController extends Controller
     public function descargarZip(TaqeGrupo $grupo, string $que)
     {
         return $this->descargarZipGrupo($grupo, $que);
+    }
+
+    public function valorar(Request $request, TaqeGrupo $grupo)
+    {
+        return $this->guardarValoracionGrupo($request, $grupo, 'super-admin');
+    }
+
+    public function toggleRepositorio(TaqeGrupo $grupo)
+    {
+        return $this->alternarRepositorioGrupo($grupo);
     }
 
     /** Borra un archivo de cualquier grupo (también de Drive); si era el trabajo final, el grupo vuelve a En Proceso. */
@@ -230,7 +238,7 @@ class TaqeSuperAdminController extends Controller
                 try {
                     $integrante->user->notify(new TaqeGrupoEliminado($grupo));
                 } catch (\Throwable $e) {
-                    Log::warning("Notificación de eliminación (Super Admin) de grupo Taq'e a alumno {$integrante->id}: ".$e->getMessage());
+                    Log::warning("Notificación de eliminación (Super Admin) de grupo de Investigaciones a alumno {$integrante->id}: ".$e->getMessage());
                 }
             }
         }

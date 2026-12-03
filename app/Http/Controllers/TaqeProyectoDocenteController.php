@@ -3,19 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ArchivosTaqe;
+use App\Http\Controllers\Concerns\ValoraGruposTaqe;
 use App\Models\Proyecto;
 use App\Models\TaqeGrupo;
 use App\Models\TaqeTrabajo;
 use Illuminate\Http\Request;
 
 /**
- * Taq'e para los docentes encargados/organizadores de un Proyecto Integrador (tabla proyecto_docente):
- * ven TODOS los grupos del proyecto, aunque no dicten esos cursos, con sus archivos y ZIP. Solo lectura.
- * Admin y super-admin también pueden entrar.
+ * Investigaciones para los docentes encargados/organizadores de un Proyecto Integrador (tabla proyecto_docente):
+ * ven TODOS los grupos del proyecto, aunque no dicten esos cursos, con sus archivos y ZIP. Solo lectura,
+ * salvo los encargados/organizadores (y super-admin) que pueden valorar del 1 al 5.
  */
 class TaqeProyectoDocenteController extends Controller
 {
-    use ArchivosTaqe;
+    use ArchivosTaqe, ValoraGruposTaqe;
 
     public function index(Proyecto $proyecto)
     {
@@ -23,10 +24,19 @@ class TaqeProyectoDocenteController extends Controller
 
         $proyecto->load(['ciclos.programa', 'docentes']);
         $grupos = $proyecto->taqeGrupos()
-            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor', 'valoraciones.evaluador', 'seleccionadoPor'])
             ->orderByDesc('id')->get();
 
         return view('taqe.proyecto-docente', compact('proyecto', 'grupos', 'rol'));
+    }
+
+    public function valorar(Request $request, TaqeGrupo $grupo)
+    {
+        $rol = $this->autorizar($grupo->proyecto);
+        $esSuperAdmin = auth()->user()->hasRole('super-admin');
+        abort_unless(in_array($rol, ['encargado', 'organizador'], true) || $esSuperAdmin, 403, 'Solo organizadores, encargados o super-admin pueden calificar.');
+
+        return $this->guardarValoracionGrupo($request, $grupo, in_array($rol, ['encargado', 'organizador'], true) ? $rol : 'super-admin');
     }
 
     public function verTrabajo(Request $request, TaqeTrabajo $trabajo): \Symfony\Component\HttpFoundation\Response

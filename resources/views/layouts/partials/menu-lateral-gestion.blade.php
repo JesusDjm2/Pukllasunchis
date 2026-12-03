@@ -9,7 +9,7 @@
     $nombreSb = trim(($usuarioSb->name ?? '').' '.($usuarioSb->apellidos ?? '')) ?: 'Usuario';
     $inicialesSb = collect(preg_split('/\s+/', $nombreSb))->filter()->take(2)
         ->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'U';
-    $esTitulacionSb = $usuarioSb?->hasRole('gestor-titulacion') && Route::has('titulacion.index');
+    $esTitulacionSb = $usuarioSb?->hasAnyRole(['gestor-titulacion', 'secretaria']) && Route::has('titulacion.index');
     $esTutorSb = $usuarioSb?->hasRole('tutor') && Route::has('tutor.dashboard');
 @endphp
 <ul class="navbar-nav sidebar sidebar-dark accordion pk-sb" id="accordionSidebar">
@@ -45,8 +45,7 @@
     @include('layouts.partials.menu-red-puklla')
     @include('layouts.partials.menu-seguimiento')
 
-    {{-- ── Titulación (gestor-titulacion): un solo enlace; asesores, PTI por vencer y datos
-         demográficos ya están en los botones e indicadores de la cabecera del módulo ── --}}
+    {{-- ── Titulación (gestor-titulacion, secretaria): Proceso general ── --}}
     @if ($esTitulacionSb)
         <div class="pk-sb-titulo">Titulación</div>
         <li class="nav-item">

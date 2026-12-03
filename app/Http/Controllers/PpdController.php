@@ -16,6 +16,7 @@ use App\Models\ppd;
 use App\Models\Programa;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -45,7 +46,12 @@ class PpdController extends Controller
  */
     public function index(Request $request)
     {
-        $alumno = auth()->user()->alumnoB;
+        $usuario = auth()->user();
+        if ($usuario?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet');
+        }
+
+        $alumno = $usuario?->alumnoB;
 
         if ($alumno) {
             // Obtener todos los cursos del programa a través de los ciclos
@@ -579,6 +585,10 @@ class PpdController extends Controller
 
     public function edit($id)
     {
+        if (auth()->user()?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet')->with('info', 'Como egresado(a), no requieres realizar matrícula académica.');
+        }
+
         $alumno = ppd::findOrFail($id);
 
         if (auth()->user()->hasRole('alumnoB') && auth()->user()->alumnoB?->id !== $alumno->id) {
@@ -612,38 +622,146 @@ class PpdController extends Controller
         $matriculaActual = $periodoActualPpd ? $alumno->matriculaEnPeriodo($periodoActualPpd->id) : null;
         $formularioHabilitado = $periodoActualPpd?->formulario_habilitado ?? false;
 
+        $programas = Programa::all();
+        $ciclos = Ciclo::all();
+        $usuarioEstudiante = $alumno->user;
+        $condiciones = ['Regular', 'Beca Continua', 'Beca 18', 'Beca Puklla', 'Reincorporación', 'Egresado'];
+
         return view('alumnos.ppd.edit', compact(
             'alumno', 'departamentosData', 'provinciasData', 'distritosData',
-            'periodoActualPpd', 'matriculaActual', 'formularioHabilitado'
+            'periodoActualPpd', 'matriculaActual', 'formularioHabilitado',
+            'programas', 'ciclos', 'usuarioEstudiante', 'condiciones'
         ));
     }
 
     public function update(Request $request, ppd $profesionalización_docente)
     {
+        $esPersonal = $request->user()?->hasAnyRole(['super-admin', 'admin', 'adminB', 'secretaria']);
+
+        if (! $esPersonal && auth()->user()?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet')->with('info', 'Como egresado(a), no requieres realizar matrícula académica.');
+        }
+
         $alumno = $profesionalización_docente;
 
-        if (auth()->user()->hasRole('alumnoB') && auth()->user()->alumnoB?->id !== $alumno->id) {
+        if (! $esPersonal && auth()->user()->hasRole('alumnoB') && auth()->user()->alumnoB?->id !== $alumno->id) {
             abort(403);
         }
 
-        $validated = $request->validate([
-            'genero' => 'required|string',
-            'numero' => 'required|string|max:20',
-            'numero_referencia' => 'required|string|max:20',
-            'fecha_nacimiento' => 'required|date',
-            'num_hijos' => 'nullable|integer|min:0',
-            'num_comprobante' => 'required|string|max:50',
-            'trabajas' => 'required|string',
-            'departamento' => 'required|string|max:255',
-            'provincia' => 'required|string|max:255',
-            'distrito' => 'required|string|max:255',
-            'direccion' => 'required|string|max:255',
-        ]);
+        if ($esPersonal) {
+            $user = $alumno->user;
+            $validated = $request->validate([
+                'nombres' => 'nullable|string|max:255',
+                'apellidos' => 'nullable|string|max:255',
+                'dni' => ['nullable', 'string', 'max:20', \Illuminate\Validation\Rule::unique('users', 'dni')->ignore($user?->id ?? 0)],
+                'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user?->id ?? 0)],
+                'condicion' => 'nullable|string|max:40',
+                'beca' => 'nullable|boolean',
+                'programa_id' => 'nullable|exists:programas,id',
+                'ciclo_id' => 'nullable|exists:ciclos,id',
+                'password' => 'nullable|string|min:7',
+                'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+                'genero' => 'nullable|string',
+                'numero' => 'nullable|string|max:20',
+                'numero_referencia' => 'nullable|string|max:20',
+                'fecha_nacimiento' => 'nullable|date',
+                'num_hijos' => 'nullable|integer|min:0',
+                'num_comprobante' => 'nullable|string|max:50',
+                'trabajas' => 'nullable|string',
+                'departamento' => 'nullable|string|max:255',
+                'provincia' => 'nullable|string|max:255',
+                'distrito' => 'nullable|string|max:255',
+                'direccion' => 'nullable|string|max:255',
+            ]);
+        } else {
+            $validated = $request->validate([
+                'genero' => 'required|string',
+                'numero' => 'required|string|max:20',
+                'numero_referencia' => 'required|string|max:20',
+                'fecha_nacimiento' => 'required|date',
+                'num_hijos' => 'nullable|integer|min:0',
+                'num_comprobante' => 'required|string|max:50',
+                'trabajas' => 'required|string',
+                'departamento' => 'required|string|max:255',
+                'provincia' => 'required|string|max:255',
+                'distrito' => 'required|string|max:255',
+                'direccion' => 'required|string|max:255',
+            ]);
+        }
 
         $periodoActualPpd = PeriodoActualPpd::where('actual', true)->first();
         $matriculaActual = $periodoActualPpd
             ? $alumno->matriculaEnPeriodo($periodoActualPpd->id)
             : null;
+
+        if ($esPersonal) {
+            // 1. Actualizar cuenta de usuario (User)
+            if ($user = $alumno->user) {
+                if ($request->filled('nombres')) $user->name = $request->input('nombres');
+                if ($request->filled('apellidos')) $user->apellidos = $request->input('apellidos');
+                if ($request->filled('dni')) $user->dni = $request->input('dni');
+                if ($request->filled('email')) $user->email = $request->input('email');
+                if ($request->has('condicion')) $user->condicion = $request->input('condicion');
+                if ($request->has('beca')) $user->beca = (int) $request->input('beca');
+                if ($request->filled('programa_id')) $user->programa_id = (int) $request->input('programa_id');
+                if ($request->filled('ciclo_id')) $user->ciclo_id = (int) $request->input('ciclo_id');
+                if ($request->filled('password')) $user->password = Hash::make($request->input('password'));
+                if ($request->hasFile('foto')) {
+                    $foto = $request->file('foto');
+                    $nombreFoto = time().'_'.$foto->getClientOriginalName();
+                    $foto->move(public_path('img/estudiantes'), $nombreFoto);
+                    $user->foto = $nombreFoto;
+                }
+                $user->save();
+            }
+
+            // 2. Actualizar modelo ppd
+            $campos = [
+                'numero', 'numero_referencia', 'fecha_nacimiento', 'genero',
+                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion'
+            ];
+            $alumnoData = [];
+            foreach ($campos as $c) {
+                if ($request->has($c)) {
+                    $alumnoData[$c] = $request->input($c);
+                }
+            }
+            if ($request->has('num_hijos')) {
+                $alumnoData['num_hijos'] = $request->filled('num_hijos') ? (int) $request->input('num_hijos') : ($alumno->num_hijos ?? 0);
+            }
+            if ($request->filled('nombres')) $alumnoData['nombres'] = $request->input('nombres');
+            if ($request->filled('apellidos')) $alumnoData['apellidos'] = $request->input('apellidos');
+            if ($request->filled('dni')) $alumnoData['dni'] = $request->input('dni');
+            if ($request->filled('email')) $alumnoData['email'] = $request->input('email');
+            if ($request->filled('programa_id')) $alumnoData['programa_id'] = (int) $request->input('programa_id');
+            if ($request->filled('ciclo_id')) $alumnoData['ciclo_id'] = (int) $request->input('ciclo_id');
+            if ($request->has('num_comprobante')) {
+                $alumnoData['num_comprobante'] = $request->input('num_comprobante') ?? $alumno->num_comprobante ?? '';
+            }
+            $alumno->update($alumnoData);
+
+            // 3. Actualizar datos y comprobante en la matrícula activa
+            if ($matriculaActual) {
+                $matUpdates = [];
+                if ($request->has('num_comprobante')) {
+                    $matUpdates['comprobante'] = $request->input('num_comprobante');
+                }
+                if ($request->filled('condicion')) {
+                    $matUpdates['condicion'] = $request->input('condicion');
+                }
+                if ($request->filled('programa_id')) {
+                    $matUpdates['programa_id'] = (int) $request->input('programa_id');
+                }
+                if ($request->filled('ciclo_id')) {
+                    $matUpdates['ciclo_id'] = (int) $request->input('ciclo_id');
+                }
+                if (! empty($matUpdates)) {
+                    $matriculaActual->update($matUpdates);
+                }
+            }
+
+            return redirect()->route('admin')->with('success', 'Ficha técnica y datos de usuario actualizados correctamente.');
+        }
 
         $alumno->update($validated);
 

@@ -1,5 +1,5 @@
 {{--
-    Fila de integrante reutilizable — misma pieza visual en "Mis grupos Taq'e"
+    Fila de integrante reutilizable — misma pieza visual en "Mis grupos de Investigaciones"
     (solo lectura, para todos los miembros), en el modal "Editar integrantes"
     del organizador, y en el panel de gestión del Super Admin
     (taqe/superadmin/index.blade.php).
@@ -35,6 +35,12 @@
                 <span class="taqe-team-tag rechazado"><i class="fas fa-ban"></i>Rechazó</span>
             @endif
         </div>
+        @if ($integrante->programa)
+            <div class="taqe-team-program" title="{{ $integrante->programa->nombre }}">
+                <i class="fas fa-graduation-cap"></i>
+                <span>{{ $integrante->programa->nombre }}</span>
+            </div>
+        @endif
     </div>
     @if (($mostrarAcciones ?? false) && $integrante->id !== optional($alumnoActual ?? null)->id && $estado !== 'rechazado')
         <div class="taqe-team-actions">

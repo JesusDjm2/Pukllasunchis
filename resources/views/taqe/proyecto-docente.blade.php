@@ -7,18 +7,19 @@
 @endphp
 @extends($layout)
 
-@section('titulo', "Taq'e — " . $proyecto->nombre)
+@section('titulo', "Investigaciones — " . $proyecto->nombre)
 
 @section('contenido')
     {{-- Mismo diseño que la vista del alumno (memoria: feedback_diseno_unificado). Solo lectura. --}}
     @include('alumnos.partials.ui')
     @include('taqe._estilos')
+    @include('partials.flash-swal')
 
     <div class="container-fluid docente-ui-page al-ui">
         <section class="al-hero">
             <div class="al-hero-fila">
                 <div class="al-hero-texto">
-                    <div class="al-kicker"><i class="fas fa-project-diagram"></i> Taq'e · Proyecto Integrador</div>
+                    <div class="al-kicker"><i class="fas fa-project-diagram"></i> Investigaciones · Proyecto Integrador</div>
                     <h1>{{ $proyecto->nombre }}</h1>
                     <div class="al-chips">
                         @if ($proyecto->producto)
@@ -34,6 +35,9 @@
                     </div>
                 </div>
                 <div class="al-hero-acciones">
+                    <a href="{{ route('taqe.guia.pdf') }}" target="_blank" class="al-btn al-btn-oro">
+                        <i class="fas fa-file-pdf"></i> Guía alumnos (PDF)
+                    </a>
                     @if ($rol === 'admin')
                         <a href="{{ route('proyectos.show', $proyecto) }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Proyecto</a>
                     @elseif ($usuario->docente)
@@ -54,15 +58,27 @@
                 <div><div class="al-stat-valor">{{ $finalizados }}</div><div class="al-stat-etiqueta">Entregados</div></div></div>
         </div>
 
+        @if ($grupos->isNotEmpty())
+            @include('taqe._barra-compacta', ['total' => $grupos->count()])
+        @endif
+
         @forelse ($grupos as $grupo)
             @include('taqe._grupo-gestion', [
                 'grupo' => $grupo,
                 'rutaVer' => 'taqe.proyecto.trabajos.ver',
                 'rutaZip' => 'taqe.proyecto.descargar',
+                'rutaValorar' => (in_array($rol, ['encargado', 'organizador'], true) || auth()->user()?->hasRole('super-admin')) ? 'taqe.proyecto.valorar' : null,
+                'compacto' => true,
             ])
         @empty
-            <div class="al-card"><div class="al-vacio"><i class="fas fa-flask"></i>Aún no hay grupos Taq'e en este Proyecto Integrador.</div></div>
+            <div class="al-card"><div class="al-vacio"><i class="fas fa-flask"></i>Aún no hay grupos de Investigaciones en este Proyecto Integrador.</div></div>
         @endforelse
+
+        @if ($grupos->isNotEmpty())
+            <div class="al-card d-none" data-tq-sin-resultados>
+                <div class="al-vacio"><i class="fas fa-search"></i>No hay grupos que coincidan con tu búsqueda.</div>
+            </div>
+        @endif
     </div>
 
     @include('taqe._visor')

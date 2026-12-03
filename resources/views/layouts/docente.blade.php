@@ -325,13 +325,13 @@
             $nombreSb = trim(($usuarioSb->name ?? '').' '.($usuarioSb->apellidos ?? '')) ?: ($docente->nombre ?? 'Docente');
             $inicialesSb = collect(preg_split('/\s+/', trim(($usuarioSb->name ?? '').' '.($usuarioSb->apellidos ?? ''))))
                 ->filter()->take(2)->map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)))->implode('') ?: 'D';
-            // Proyectos Integradores a cargo: solo cuando Taq'e está instalado (ruta presente)
+            // Proyectos Integradores a cargo: solo cuando Investigaciones está instalado (ruta presente)
             $proyectosSb = Route::has('taqe.proyecto.index') && $docente && method_exists($docente, 'proyectosIntegradores')
                 ? $docente->proyectosIntegradores()->orderBy('nombre')->get()
                 : collect();
             $esTutorSb = $usuarioSb?->hasRole('tutor') && Route::has('tutor.dashboard');
             $esInvestigadorSb = $usuarioSb?->hasRole('investigador') && Route::has('taqe.investigador.index');
-            $esTitulacionSb = $usuarioSb?->hasRole('gestor-titulacion') && Route::has('titulacion.index');
+            $esTitulacionSb = $usuarioSb?->hasAnyRole(['gestor-titulacion', 'secretaria']) && Route::has('titulacion.index');
             $esBolsaSb = $usuarioSb?->hasRole('adminB');
             $esSeguimientoSb = ($usuarioSb?->hasRole('seguimiento-egresados') || $usuarioSb?->can('seguimiento-egresados.ver-dashboard') || app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esPersonalGestion($usuarioSb) || app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esDocenteOEntrevistador($usuarioSb)) && Route::has('seguimiento-egresados.index');
             $tieneFuncionesSb = $esTutorSb || $esInvestigadorSb || $esTitulacionSb || $esBolsaSb || $esSeguimientoSb || $proyectosSb->isNotEmpty();
@@ -420,11 +420,19 @@
                 @endif
                 @if ($esInvestigadorSb)
                     <li class="nav-item">
-                        <a class="nav-link pk-sb-link {{ request()->routeIs('taqe.investigador.*') ? 'is-activo' : '' }}" href="{{ route('taqe.investigador.index') }}" title="Taq'e — Seguimiento">
+                        <a class="nav-link pk-sb-link {{ request()->routeIs('taqe.investigador.*') ? 'is-activo' : '' }}" href="{{ route('taqe.investigador.index') }}" title="Investigaciones">
                             <span class="pk-sb-icono"><i class="fas fa-microscope"></i></span>
-                            <span class="pk-sb-texto">Taq'e — Seguimiento</span>
+                            <span class="pk-sb-texto">Investigaciones</span>
                         </a>
                     </li>
+                    @if (Route::has('proyectos.index'))
+                        <li class="nav-item">
+                            <a class="nav-link pk-sb-link {{ request()->routeIs('proyectos.*') ? 'is-activo' : '' }}" href="{{ route('proyectos.index') }}" title="Proyectos integradores">
+                                <span class="pk-sb-icono"><i class="fas fa-project-diagram"></i></span>
+                                <span class="pk-sb-texto">Proyectos integradores</span>
+                            </a>
+                        </li>
+                    @endif
                 @endif
                 @foreach ($proyectosSb as $pi)
                     <li class="nav-item">
@@ -665,6 +673,86 @@
                     syncUI();
                 });
             }
+        })();
+    </script>
+
+    {{-- Keep-alive de sesión y renovación de token CSRF para evitar pérdida de trabajo en registros largos --}}
+    <script>
+        (function() {
+            var keepAliveUrl = @json(route('docente.keepalive'));
+            var PING_INTERVAL_MS = 10 * 60 * 1000; // 10 minutos
+            var VISIBILITY_MIN_GAP_MS = 5 * 60 * 1000; // 5 minutos
+            var lastPingAt = Date.now();
+            var bannerId = 'puklla-session-expired-banner';
+
+            function showExpiredBanner() {
+                if (document.getElementById(bannerId)) return;
+                var banner = document.createElement('div');
+                banner.id = bannerId;
+                banner.className = 'alert alert-warning shadow-sm mx-3 mt-2 mb-2';
+                banner.setAttribute('role', 'alert');
+                banner.style.position = 'sticky';
+                banner.style.top = '0.5rem';
+                banner.style.zIndex = '1050';
+                banner.innerHTML =
+                    '<i class="fas fa-exclamation-triangle mr-2"></i>' +
+                    '<strong>Tu sesión ha expirado por inactividad.</strong> ' +
+                    'No recargues ni cierres esta pestaña: tus notas siguen respaldadas localmente en este navegador. ' +
+                    '<a href="{{ route('login') }}" target="_blank" rel="noopener" class="alert-link">Inicia sesión en otra pestaña</a> ' +
+                    'y luego regresa aquí para guardar.';
+                var content = document.getElementById('content');
+                if (content) {
+                    content.insertBefore(banner, content.children[1] || null);
+                }
+            }
+
+            function hideExpiredBanner() {
+                var banner = document.getElementById(bannerId);
+                if (banner) banner.remove();
+            }
+
+            function refreshCsrf(token) {
+                if (!token) return;
+                var meta = document.querySelector('meta[name="csrf-token"]');
+                if (meta) meta.setAttribute('content', token);
+                document.querySelectorAll('input[name="_token"]').forEach(function(input) {
+                    input.value = token;
+                });
+            }
+
+            function ping() {
+                lastPingAt = Date.now();
+                fetch(keepAliveUrl, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                }).then(function(res) {
+                    if (res.status === 401 || res.status === 419 || res.redirected) {
+                        showExpiredBanner();
+                        return null;
+                    }
+                    if (!res.ok) return null;
+                    return res.json();
+                }).then(function(data) {
+                    if (data && data.ok) {
+                        refreshCsrf(data.csrf_token);
+                        hideExpiredBanner();
+                    }
+                }).catch(function() {
+                    // Silencioso si hay caída momentánea de red; se reintentará en el siguiente ciclo.
+                });
+            }
+
+            setInterval(ping, PING_INTERVAL_MS);
+
+            document.addEventListener('visibilitychange', function() {
+                if (document.visibilityState === 'visible' && (Date.now() - lastPingAt) >= VISIBILITY_MIN_GAP_MS) {
+                    ping();
+                }
+            });
         })();
     </script>
 

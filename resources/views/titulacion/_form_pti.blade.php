@@ -1,26 +1,38 @@
-{{-- Formulario de UN PTI (el vigente o uno del historial). La ampliación
-     extiende este mismo PTI: RD + nuevo vencimiento (ver VigenciaPti).
+{{-- Formulario de UN PTI (el vigente o uno del historial). Las ampliaciones son RD nuevas y se
+     registran aparte, en el paso «PTI y RD de aprobación» (ruta titulacion.pti.ampliacion).
      PTI aprobado (con RD): sus datos ya no se editan (el título cambia con la RD de cambio de
-     tema y el asesor con la de cambio de asesor); solo se registra la ampliación o se marca vencido.
+     tema y el asesor con la de cambio de asesor); solo se marca vencido.
      El informe ITI del asesor se registra en la etapa de TI.
      Espera $p (Pti|null), $egresado, $selectDocente; opcional $aprobadoPorRd. --}}
 @php $aprobadoPorRd = $aprobadoPorRd ?? filled($p?->rd_pti); @endphp
 <form method="POST" action="{{ route('titulacion.pti.guardar', $egresado->id) }}">
+<fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.pti.guardar'))>
     @csrf
     @if ($p) <input type="hidden" name="pti_id" value="{{ $p->id }}"> @endif
     @if ($aprobadoPorRd && $p)
         <div class="ft-subcaja mb-2">
-            <div class="ft-subcaja__titulo"><i class="fas fa-lock mr-1"></i>PTI aprobado <span class="text-muted font-weight-normal">— sus datos ya no se editan</span></div>
+            <div class="ft-subcaja__titulo"><i class="fas fa-lock mr-1"></i>PTI aprobado <span class="text-muted font-weight-normal">— datos protegidos por RD</span></div>
             <dl class="ft-etapa__datos mb-0">
                 <div><dt>Título</dt><dd>{{ $p->titulo ?: '—' }}</dd></div>
-                <div><dt>Fecha PTI</dt><dd>{{ $p->fecha_pti?->format('d/m/Y') ?? '—' }}</dd></div>
-                <div><dt>Vencimiento</dt><dd>{{ $p->fecha_vencimiento?->format('d/m/Y') ?? '—' }}@if ($p->vencimiento_ampliado) · ampliado al {{ $p->vencimiento_ampliado->format('d/m/Y') }}@endif</dd></div>
                 <div><dt>RD PTI</dt><dd>{{ $p->rd_pti ?: '—' }}</dd></div>
+                @if ($p->vencimiento_ampliado)
+                    <div><dt>Ampliación</dt><dd>RD {{ $p->rd_ampliacion ?: 'registrada' }} · ampliado al {{ $p->vencimiento_ampliado->format('d/m/Y') }}</dd></div>
+                @endif
             </dl>
-            <div class="small text-muted mt-1">Para cambiar el título o el asesor se emite la RD correspondiente en «Otros trámites».</div>
+            <div class="small text-muted mt-1">Para cambiar el título o el asesor se emite la RD correspondiente en «Trámites extraordinarios».</div>
         </div>
         <div class="form-row">
-            <div class="form-group col-md-6">
+            <div class="form-group col-md-4">
+                <label class="small font-weight-bold">Fecha PTI (inscripción)</label>
+                <input type="date" name="fecha_pti" class="form-control form-control-sm" value="{{ $p->fecha_pti?->format('Y-m-d') }}">
+                <small class="text-muted d-block">Fecha de inscripción/aprobación del PTI.</small>
+            </div>
+            <div class="form-group col-md-4">
+                <label class="small font-weight-bold">Fecha vencimiento</label>
+                <input type="date" name="fecha_vencimiento" class="form-control form-control-sm" value="{{ $p->fecha_vencimiento?->format('Y-m-d') }}">
+                <small class="text-muted d-block">Por defecto: 2 años desde la inscripción.</small>
+            </div>
+            <div class="form-group col-md-4">
                 <label class="small font-weight-bold">Estado</label>
                 <select name="estado" class="form-control form-control-sm">
                     <option value="">Aprobado (tiene RD)</option>
@@ -28,6 +40,7 @@
                 </select>
             </div>
         </div>
+        @include('titulacion._aplicar_grupo', ['idCasilla' => 'pti-aprobado-grupo-'.$p->id])
     @else
     <div class="form-row">
         <div class="form-group col-md-8">
@@ -68,28 +81,11 @@
         </div>
         <div class="form-group col-md-4">
             <label class="small font-weight-bold">RD PTI</label>
-            <input type="text" name="rd_pti" class="form-control form-control-sm" value="{{ $p?->rd_pti ?? '' }}">
+            <input type="text" name="rd_pti" @disabled(! \App\Services\Titulacion\AreasTitulacion::puede('secretaria')) class="form-control form-control-sm" value="{{ $p?->rd_pti ?? '' }}">
         </div>
     </div>
     @endif
 
-    <div class="ft-subcaja">
-        <div class="ft-subcaja__titulo"><i class="fas fa-hourglass-half mr-1"></i>Ampliación del PTI <span class="text-muted font-weight-normal">— si se otorgó con RD, extiende este mismo PTI</span></div>
-        <div class="form-row mb-0">
-            <div class="form-group col-md-4 mb-2">
-                <label class="small font-weight-bold">RD de ampliación</label>
-                <input type="text" name="rd_ampliacion" class="form-control form-control-sm" value="{{ $p?->rd_ampliacion ?? '' }}">
-            </div>
-            <div class="form-group col-md-4 mb-2">
-                <label class="small font-weight-bold">Fecha de la RD</label>
-                <input type="date" name="fecha_ampliacion" class="form-control form-control-sm" value="{{ $p?->fecha_ampliacion?->format('Y-m-d') }}">
-            </div>
-            <div class="form-group col-md-4 mb-2">
-                <label class="small font-weight-bold">Nuevo vencimiento</label>
-                <input type="date" name="vencimiento_ampliado" class="form-control form-control-sm" value="{{ $p?->vencimiento_ampliado?->format('Y-m-d') }}">
-            </div>
-        </div>
-    </div>
-
-    <button type="submit" class="btn btn-sm btn-primary">{{ $aprobadoPorRd && $p ? 'Guardar ampliación / estado' : 'Guardar PTI' }}{{ $p ? ' N° '.$p->numero : '' }}</button>
+    <button type="submit" class="btn btn-sm btn-primary">{{ $aprobadoPorRd && $p ? 'Guardar datos del PTI' : 'Guardar PTI' }}{{ $p ? ' N° '.$p->numero : '' }}</button>
+</fieldset>
 </form>

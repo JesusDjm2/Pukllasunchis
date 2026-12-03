@@ -10,16 +10,28 @@
                 <p class="tl-hero__sub">Seguimiento del proceso de cada egresado: PTI, Trabajo de Investigación y Tesis.</p>
             </div>
             <div class="tl-hero__acciones">
+                {{-- Todas las solicitudes (PTI, cartas de aceptación…) en una sección con pestañas: BandejasSolicitudes. --}}
+                @php $solicitudesPorAtender = \App\Services\Titulacion\BandejasSolicitudes::total(); @endphp
+                <a href="{{ route('titulacion.solicitudes.index') }}" class="tl-hero__btn" title="Solicitudes de los estudiantes: aprobación de PTI, carta de aceptación…">
+                    <i class="fas fa-inbox"></i>Solicitudes
+                    @if ($solicitudesPorAtender)<span class="badge badge-warning ml-1">{{ $solicitudesPorAtender }}</span>@endif
+                </a>
                 <a href="{{ route('titulacion.asesores.index') }}" class="tl-hero__btn" title="Asesores y jurados que no son docentes con cuenta">
                     <i class="fas fa-user-tie"></i>Asesores
                 </a>
                 <a href="{{ route('titulacion.demograficos') }}" class="tl-hero__btn" title="Perfil demográfico de quienes están en el proceso">
                     <i class="fas fa-chart-pie"></i>Datos demográficos
                 </a>
-                <a href="{{ route('titulacion.sincronizar.form') }}" class="tl-hero__btn" title="Completar el proceso de cada persona desde la planilla de expedientes (EXP. PPD / FID)">
+                <a href="{{ route('titulacion.reportes-minedu.index') }}" class="tl-hero__btn" title="Generar las 3 plantillas Excel oficiales para el MINEDU">
+                    <i class="fas fa-file-excel"></i>Reportes MINEDU
+                </a>
+                <a href="{{ route('titulacion.sincronizar.form') }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('super-admin')) hidden @endunless class="tl-hero__btn" title="Completar el proceso de cada persona desde la planilla de expedientes (EXP. PPD / FID)">
                     <i class="fas fa-file-import"></i>Sincronizar planilla
                 </a>
-                @if ($totalPendientes > 0)
+                <a href="{{ route('titulacion.rdpti.normalizar') }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('super-admin')) hidden @endunless class="tl-hero__btn" title="Dejar la RD del PTI importada del Excel en formato «088-2021», con vista previa">
+                    <i class="fas fa-broom"></i>Normalizar RD del PTI
+                </a>
+                @if ($totalPendientes > 0 && \App\Services\Titulacion\AreasTitulacion::puedeRuta('crear-cuentas-masivo.preview'))
                     <a href="{{ route('titulacion.crear-cuentas-masivo.preview') }}" class="tl-hero__btn tl-hero__btn--oro">
                         <i class="fas fa-users"></i>Crear cuentas pendientes
                     </a>
@@ -378,7 +390,7 @@
                                     ])
                                 @elseif ($item->tipo === 'registrado')
                                     {{-- Las demás se piden al abrir la fila (TitulacionController@ficha). --}}
-                                    <div class="js-ficha-lazy" data-url="{{ route('titulacion.ficha', $item->user_id) }}"
+                                    <div class="js-ficha-lazy" data-url="{{ route('titulacion.ficha', $item->user_id) }}?v={{ filemtime(resource_path('views/titulacion/_proceso.blade.php')) }}"
                                          data-completa="{{ route('titulacion.show', $item->user_id) }}">
                                         <div class="text-center text-muted small py-4"><i class="fas fa-spinner fa-spin mr-1"></i>Cargando la ficha…</div>
                                     </div>
@@ -502,6 +514,7 @@
                 <button type="button" class="tl-panel__nav" data-tl-mover="-1" title="Anterior de la lista (↑)"><i class="fas fa-chevron-up"></i></button>
                 <button type="button" class="tl-panel__nav" data-tl-mover="1" title="Siguiente de la lista (↓)"><i class="fas fa-chevron-down"></i></button>
                 <div class="tl-panel__titulo" id="tlPanelTitulo"></div>
+                <button type="button" class="tl-panel__nav" id="tlPanelRecargar" title="Recargar ficha fresca"><i class="fas fa-sync-alt"></i></button>
                 <a href="#" class="tl-panel__nav" id="tlPanelCompleta" title="Abrir en página completa" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i></a>
                 <button type="button" class="tl-panel__cerrar" data-tl-cerrar title="Cerrar (Esc)"><i class="fas fa-times"></i></button>
             </div>
@@ -578,7 +591,9 @@
                 if (!caja || caja.dataset.estado) return;
                 caja.dataset.estado = 'cargando';
                 caja.innerHTML = '<div class="tl-esqueleto"><span></span><span></span><span class="is-corta"></span><div class="tl-esqueleto__grid"><i></i><i></i></div></div>';
-                fetch(caja.dataset.url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+                var sep = caja.dataset.url.indexOf('?') === -1 ? '?' : '&';
+                var urlFresh = caja.dataset.url + sep + '_t=' + Date.now();
+                fetch(urlFresh, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
                     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
                     .then(function (html) { caja.innerHTML = html; caja.dataset.estado = 'lista'; })
                     .catch(function () {
@@ -606,8 +621,11 @@
                 titulo.textContent = nombre ? nombre.textContent.trim() : 'Ficha';
                 var lazy = cuerpo.querySelector('.js-ficha-lazy');
                 completa.hidden = !lazy;
-                if (lazy) completa.href = lazy.dataset.completa;
-                cargarFicha(lazy);
+                if (lazy) {
+                    completa.href = lazy.dataset.completa;
+                    lazy.dataset.estado = '';
+                    cargarFicha(lazy);
+                }
                 cuerpo.scrollTop = 0;
                 panel.classList.add('is-abierto');
                 panel.setAttribute('aria-hidden', 'false');
@@ -630,6 +648,14 @@
 
             panel.addEventListener('click', function (e) {
                 if (e.target.closest('[data-tl-cerrar]')) { cerrar(); return; }
+                if (e.target.closest('#tlPanelRecargar')) {
+                    var lazy = cuerpo.querySelector('.js-ficha-lazy');
+                    if (lazy) {
+                        lazy.dataset.estado = '';
+                        cargarFicha(lazy);
+                    }
+                    return;
+                }
                 var mover = e.target.closest('[data-tl-mover]');
                 if (mover && prestado) moverA(parseInt(mover.dataset.tlMover, 10));
             });

@@ -4,6 +4,7 @@ namespace App\Services\Titulacion;
 
 use App\Models\Titulacion\SeguimientoTitulacion;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Avance real del proceso de titulación, calculado SOLO a partir de los datos
@@ -89,6 +90,13 @@ class AvanceTitulacion
         $rdTesis = $rd('Tesis');
         $actaExpo = $acta('expo');
         $actaTesis = $acta('tesis');
+        $cartaEmitida = $seguimiento->cartasAceptacion->firstWhere('estado', 'emitida');
+        // Quien ya entró al TI antes de que existiera el trámite (asesor del TI, enlace, exposición, RD…)
+        // no queda trabado por la carta: se da por cumplida.
+        $yaEnTi = filled($tesis?->link_ti) || $tesis?->fecha_exposicion || $actaExpo || filled($tesis?->rd_ti) || $rdTi
+            || filled($tesis?->url_repositorio_ti) || $tesis?->fecha_bachiller_sunedu || filled($tesis?->bachiller_sunedu)
+            || $tesis?->fecha_sustentacion || $actaTesis || filled($tesis?->rd_tesis) || $rdTesis || filled($pti?->link_iti)
+            || $seguimiento->participantes->contains(fn ($p) => $p->etapa === 'ti');
 
         $hitos = [
             $this->hito('pti_inscrito', 'pti', 'PTI inscrito',
@@ -100,6 +108,19 @@ class AvanceTitulacion
                 filled($pti?->rd_pti) || $rdPti,
                 $rdPti?->fecha, $pti?->rd_pti ?: $rdPti?->numero_rd,
                 'Obtener la RD que aprueba el PTI.'),
+            // Carta de aceptación de la IE (desde el 05/11): la solicita el estudiante (Recibida) e Investigación
+            // envía la respuesta de aprobación. Cierra la etapa PTI: sin ella no se entra al TI · Bachiller.
+            $this->hito('pti_carta', 'pti', 'Carta de aceptación de la Institución Educativa',
+                $cartaEmitida || $yaEnTi,
+                $cartaEmitida?->atendido_en,
+                $cartaEmitida ? Str::limit($cartaEmitida->institucion, 60) : ($yaEnTi ? 'Antes del trámite en el sistema' : null),
+                'Solicitar la carta de aceptación de la Institución Educativa donde harás tu investigación.'),
+            // Enlace del TI que el estudiante comparte y el asesor aprueba (desde el 29/10). Un
+            // enlace sin estado de un TI que ya tiene su RD se da por aprobado (registros anteriores).
+            $this->hito('ti_enlace', 'ti', 'Enlace del TI aprobado por el asesor',
+                $tesis?->estadoEnlace('ti') === 'aprobado' || ($tesis?->estadoEnlace('ti') && (filled($tesis?->rd_ti) || $rdTi)),
+                $tesis?->link_ti_aprobado_en, null,
+                'Enviar el enlace del TI y que el asesor lo apruebe.'),
             $this->hito('ti_expuesto', 'ti', 'TI expuesto',
                 (bool) ($tesis?->fecha_exposicion || $actaExpo),
                 $tesis?->fecha_exposicion ?? $actaExpo?->fecha, $actaExpo?->numero_acta ? 'Acta '.$actaExpo->numero_acta : null,
@@ -122,6 +143,16 @@ class AvanceTitulacion
                 (bool) ($tesis?->fecha_sustentacion || $actaTesis),
                 $tesis?->fecha_sustentacion ?? $actaTesis?->fecha, $actaTesis?->numero_acta ? 'Acta '.$actaTesis->numero_acta : null,
                 'Sustentar la Tesis.'),
+            $this->hito('tesis_enlace', 'tesis', 'Enlace de la Tesis aprobado por el asesor',
+                $tesis?->estadoEnlace('tesis') === 'aprobado' || ($tesis?->estadoEnlace('tesis') && (filled($tesis?->rd_tesis) || $rdTesis)),
+                $tesis?->link_tesis_aprobado_en, null,
+                'Enviar el enlace de la Tesis y que el asesor lo apruebe.'),
+            // Desde el 30/10 el estudiante paga el trámite de aprobación de sustentación antes de la
+            // RD. Una Tesis que ya tiene su RD lo tuvo (registros anteriores).
+            $this->hito('tesis_tramite', 'tesis', 'Trámite de aprobación de sustentación pagado',
+                (bool) $tesis?->tramite_sust_pagado_en || filled($tesis?->rd_tesis) || $rdTesis,
+                $tesis?->tramite_sust_pagado_en, $tesis?->tramite_sust_recibo ? 'Recibo '.$tesis->tramite_sust_recibo : null,
+                'Pagar el trámite de aprobación de sustentación.'),
             $this->hito('tesis_aprobada', 'tesis', 'Tesis aprobada (RD)',
                 filled($tesis?->rd_tesis) || $rdTesis,
                 $rdTesis?->fecha, $tesis?->rd_tesis ?: $rdTesis?->numero_rd,
@@ -133,7 +164,7 @@ class AvanceTitulacion
         ];
 
         // Enlace al PDF de la RD (titulacion_resoluciones.archivo), si se tiene.
-        $enlaces = ['pti_aprobado' => $rdPti?->archivo, 'ti_aprobado' => $rdTi?->archivo, 'ti_repositorio' => $tesis?->url_repositorio_ti, 'tesis_aprobada' => $rdTesis?->archivo];
+        $enlaces = ['pti_carta' => $cartaEmitida?->carta ? route('mi-titulacion.carta.archivo', [$cartaEmitida->id, 'carta']) : null, 'pti_aprobado' => $rdPti?->archivo, 'ti_aprobado' => $rdTi?->archivo, 'ti_repositorio' => $tesis?->url_repositorio_ti, 'tesis_aprobada' => $rdTesis?->archivo];
 
         $this->hitos = collect($hitos)
             ->map(fn ($h) => $h + ['enlace' => filled($enlaces[$h['clave']] ?? null) ? $enlaces[$h['clave']] : null])
@@ -177,25 +208,34 @@ class AvanceTitulacion
      */
     public function etapas(): array
     {
-        $cierre = ['pti' => 'pti_aprobado', 'ti' => 'bachiller', 'tesis' => 'licenciado'];
+        $cierre = ['pti' => 'pti_carta', 'ti' => 'bachiller', 'tesis' => 'licenciado'];
         $resultado = [];
         $anteriorCompleta = true;
+
+        $tiYaAprobado = (bool) ($this->hitos['ti_aprobado']['logrado'] || $this->hitos['bachiller']['logrado'] || $this->hitos['licenciado']['logrado']);
+        $ptiVencido = ! $tiYaAprobado && (bool) $this->seguimiento->pti?->estaVencido();
 
         foreach ($cierre as $etapa => $hitoCierre) {
             $hitosEtapa = collect($this->hitos)->where('etapa', $etapa);
             $estado = match (true) {
+                $etapa === 'pti' && $ptiVencido => 'vencido',
                 $this->hitos[$hitoCierre]['logrado'] => 'completo',
+                $etapa === 'ti' && $ptiVencido => 'bloqueado',
                 $hitosEtapa->contains('logrado', true) || $anteriorCompleta => 'en_proceso',
                 default => 'pendiente',
             };
             $ultimo = $hitosEtapa->where('logrado', true)->last();
+            $resumen = match (true) {
+                $etapa === 'pti' && $ptiVencido => 'Vencido ('.($this->seguimiento->pti->fecha_vencimiento ? $this->seguimiento->pti->fecha_vencimiento->format('d/m/Y') : 'plazo cumplido').')',
+                $etapa === 'ti' && $ptiVencido => 'Pausado por PTI vencido',
+                $estado === 'completo' => $this->hitos[$hitoCierre]['label'],
+                default => ($ultimo['label'] ?? ($estado === 'en_proceso' ? 'Por iniciar' : null)),
+            };
             $resultado[$etapa] = [
                 'estado' => $estado,
                 'hitos' => $hitosEtapa->values()->all(),
                 // Resumen corto bajo cada paso del indicador.
-                'resumen' => $estado === 'completo'
-                    ? $this->hitos[$hitoCierre]['label']
-                    : ($ultimo['label'] ?? ($estado === 'en_proceso' ? 'Por iniciar' : null)),
+                'resumen' => $resumen,
             ];
             $anteriorCompleta = $estado === 'completo';
         }
@@ -254,6 +294,29 @@ class AvanceTitulacion
      */
     public function siguientePaso(): ?array
     {
+        $tiYaAprobado = (bool) ($this->hitos['ti_aprobado']['logrado'] || $this->hitos['bachiller']['logrado'] || $this->hitos['licenciado']['logrado']);
+        if (! $tiYaAprobado && $this->seguimiento->pti?->estaVencido()) {
+            $vigencia = new VigenciaPti($this->seguimiento->pti);
+            $vence = $this->seguimiento->pti->fecha_vencimiento?->format('d/m/Y');
+            $puedeAmpliar = $vigencia->puedeSolicitarAmpliacion();
+            $limiteAmp = $vigencia->limiteSolicitarAmpliacion()?->format('d/m/Y');
+
+            $falta = $puedeAmpliar
+                ? 'Tu Plan de Trabajo de Investigación venció'.($vence ? ' el '.$vence : '').'. Tienes hasta el '.$limiteAmp.' (hasta 2 días después del vencimiento) para solicitar una Ampliación de plazo o Iniciar un nuevo PTI.'
+                : 'Tu Plan de Trabajo de Investigación venció'.($vence ? ' el '.$vence : '').' y el plazo para solicitar ampliación (hasta 2 días después) ha caducado. Para continuar, debes Iniciar nuevamente el proceso desde cero con un nuevo PTI.';
+
+            return [
+                'clave' => 'pti_vencido',
+                'etapa' => 'pti',
+                'label' => 'PTI vencido',
+                'logrado' => false,
+                'fecha' => $this->seguimiento->pti->fecha_vencimiento,
+                'detalle' => 'Venció'.($vence ? ' el '.$vence : ''),
+                'falta' => $falta,
+                'enlace' => null,
+            ];
+        }
+
         $siguiente = null;
         foreach (array_reverse($this->hitos) as $hito) {
             if ($hito['logrado']) {

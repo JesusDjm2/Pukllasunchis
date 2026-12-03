@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ArchivosTaqe;
+use App\Http\Controllers\Concerns\ValoraGruposTaqe;
 use App\Models\Ciclo;
 use App\Models\Curso;
 use App\Models\PeriodoActual;
@@ -17,18 +18,17 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class TaqeInvestigadorController extends Controller
 {
-    use ArchivosTaqe;
+    use ArchivosTaqe, ValoraGruposTaqe;
 
     /**
      * Seguimiento institucional: el Investigador ve y filtra TODOS los
-     * grupos Taq'e, sin poder editarlos (solo el propio grupo gestiona sus
+     * grupos de Investigaciones, sin poder editarlos (solo el propio grupo gestiona sus
      * integrantes/trabajos) — pero sí puede ver y descargar sus archivos (uno
-     * por uno o en ZIP) y marcar como atendidas las solicitudes de ayuda
-     * (ver marcarAtendida()).
+     * por uno o en ZIP), marcar trabajos para Repositorio y atender pedidos de ayuda.
      */
     public function index(Request $request)
     {
-        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor']);
+        $query = TaqeGrupo::with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor', 'valoraciones.evaluador', 'seleccionadoPor']);
 
         if ($request->filled('periodo_actual_id')) {
             $query->where('periodo_actual_id', $request->input('periodo_actual_id'));
@@ -80,6 +80,11 @@ class TaqeInvestigadorController extends Controller
         return $this->descargarZipGrupo($grupo, $que);
     }
 
+    public function toggleRepositorio(TaqeGrupo $grupo)
+    {
+        return $this->alternarRepositorioGrupo($grupo);
+    }
+
     /** Marca una solicitud de ayuda como atendida y avisa a quien la envió. */
     public function marcarAtendida(TaqeSolicitudAyuda $solicitud)
     {
@@ -92,7 +97,7 @@ class TaqeInvestigadorController extends Controller
             try {
                 $solicitud->alumno->user->notify(new TaqeSolicitudAtendida($solicitud));
             } catch (\Throwable $e) {
-                Log::warning("Notificación de solicitud atendida Taq'e a alumno {$solicitud->alumno_id}: ".$e->getMessage());
+                Log::warning("Notificación de solicitud atendida de Investigaciones a alumno {$solicitud->alumno_id}: ".$e->getMessage());
             }
         }
 

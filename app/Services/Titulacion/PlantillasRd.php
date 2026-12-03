@@ -49,7 +49,7 @@ class PlantillasRd
         ],
         'cambio_tema' => [
             'titulo' => 'Cambio de tema de investigación', 'tipo' => 'CambioTema', 'etapa' => 'otros', 'vista' => 'titulacion.rd.pdf.cambio-tema',
-            'campos' => ['expedientes', 'rd_referida' => 'RD que aprobó el PTI anterior', 'titulo_nuevo'],
+            'campos' => ['expedientes', 'rd_referida' => 'RD que aprobó el PTI', 'fecha_rd_referida', 'titulo_nuevo'],
             'iniciales' => self::INICIALES_INVESTIGACION, 'cierre' => 'simple',
         ],
         'cambio_asesor' => [
@@ -58,7 +58,30 @@ class PlantillasRd
                 'asesor_anterior', 'asesor_anterior_cargo', 'asesor' => 'Nuevo asesor(a)', 'acompanante'],
             'iniciales' => self::INICIALES_INVESTIGACION, 'cierre' => 'simple',
         ],
+        // Se genera desde la ficha de quien se retira; los demás integrantes son quienes continúan.
+        'retiro_grupo' => [
+            'titulo' => 'Retiro de integrante del grupo', 'tipo' => 'RetiroGrupo', 'etapa' => 'otros', 'vista' => 'titulacion.rd.pdf.retiro-grupo',
+            'campos' => ['numero_informe', 'rd_referida' => 'RD que aprobó el PTI (se modifica)', 'fecha_rd_referida', 'titulo',
+                'asesor_designado', 'asesor_anterior_cargo' => 'Es', 'rd_reglamento'],
+            'iniciales' => self::INICIALES_INVESTIGACION, 'cierre' => 'simple',
+        ],
+        // Se genera desde la ficha de un integrante del grupo que recibe; quien se agrega con el buscador es quien se incorpora.
+        'incorporacion_grupo' => [
+            'titulo' => 'Incorporación de integrante al grupo', 'tipo' => 'IncorporacionGrupo', 'etapa' => 'otros', 'vista' => 'titulacion.rd.pdf.incorporacion-grupo',
+            'campos' => ['expedientes', 'numero_informe', 'rd_referida' => 'RD que aprobó el PTI (se modifica)', 'titulo',
+                'asesor_designado', 'asesor_anterior_cargo' => 'Es', 'rd_reglamento'],
+            'iniciales' => self::INICIALES_INVESTIGACION, 'cierre' => 'formal',
+        ],
+        'extension_plazo_pti' => [
+            'titulo' => 'Extensión de plazo de PTI', 'tipo' => 'AmpliacionPti', 'etapa' => 'otros', 'vista' => 'titulacion.rd.pdf.extension-plazo-pti',
+            'campos' => ['expedientes', 'numero_informe', 'rd_referida' => 'RD que aprobó el PTI (se amplía plazo)', 'fecha_rd_referida', 'titulo',
+                'plazo_ampliacion' => 'Plazo de ampliación otorgado', 'nueva_fecha_limite' => 'Nueva fecha límite (opcional)'],
+            'iniciales' => self::INICIALES_INVESTIGACION, 'cierre' => 'simple',
+        ],
     ];
+
+    /** Plantillas que cambian quién integra el grupo: la concordancia sale de la ficha de cada persona. */
+    public const CAMBIAN_GRUPO = ['retiro_grupo', 'incorporacion_grupo'];
 
     /** Campos que una plantilla puede pedir: [etiqueta, tipo, obligatorio]. */
     public const CAMPOS = [
@@ -70,9 +93,13 @@ class PlantillasRd
         'texto_adicional' => ['Texto adicional en el artículo PRIMERO (opcional)', 'area', false],
         'rd_referida' => ['RD referida', 'texto', true],
         'fecha_rd_referida' => ['Fecha de esa RD', 'fecha', true],
+        'plazo_ampliacion' => ['Plazo de ampliación (ej. 30 días calendario, 3 meses)', 'texto', true],
+        'nueva_fecha_limite' => ['Nueva fecha límite (opcional)', 'fecha', false],
         'asesor_anterior' => ['Asesor(a) anterior (como irá en la RD)', 'texto', true],
         'asesor_anterior_cargo' => ['Era', 'cargo', true],
         'acompanante' => ['Asesor(a) acompañante (opcional: va al final del artículo SEGUNDO)', 'texto', false],
+        'asesor_designado' => ['Docente asesor(a) (opcional: si el PTI ya lo tiene)', 'texto', false],
+        'rd_reglamento' => ['RD del Reglamento de Investigación vigente', 'texto', true],
         'acta' => ['N° de página del acta', 'texto', true],
         'fecha_acto' => ['Fecha', 'fecha', true],
         'hora' => ['Hora', 'hora', true],
@@ -133,13 +160,50 @@ class PlantillasRd
      */
     public static function numeroSugerido(int $anio): string
     {
-        $max = Resolucion::query()
+        $max = self::numerosUsados($anio)->max() ?? 0;
+
+        return str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
+    }
+
+    /** N° de RD ya usados en el año («045-2026» → 45), sin repetir (una RD de grupo se guarda por integrante). */
+    public static function numerosUsados(int $anio): \Illuminate\Support\Collection
+    {
+        return Resolucion::query()
             ->where(fn ($q) => $q->whereYear('fecha', $anio)->orWhere('numero_rd', 'like', "%-{$anio}%"))
             ->pluck('numero_rd')
             ->map(fn ($n) => preg_match('/(\d{1,4})\s*-\s*'.$anio.'/', (string) $n, $m) ? (int) $m[1] : 0)
-            ->max() ?? 0;
+            ->filter()
+            ->unique()
+            ->values();
+    }
 
-        return str_pad((string) ($max + 1), 3, '0', STR_PAD_LEFT);
+    /**
+     * Las RD van correlativas por año. Devuelve null si el N° se puede usar, o [tipo, mensaje]:
+     *  - 'repetido' (o menor que 1): nunca se emite.
+     *  - 'salto': deja números sin usar respecto de lo que el sistema conoce; se emite solo si Secretaría
+     *    lo confirma, porque hay RD emitidas fuera del sistema (importadas con N° en texto libre, sin año)
+     *    que el sistema no puede contar.
+     */
+    public static function validarCorrelativo(string $numero, int $anio): ?array
+    {
+        $n = (int) $numero;
+        $usados = self::numerosUsados($anio);
+        $siguiente = ($usados->max() ?? 0) + 1;
+        $formato = fn (int $x) => str_pad((string) $x, 3, '0', STR_PAD_LEFT).'-'.$anio;
+
+        if ($n < 1) {
+            return ['repetido', 'El N° de RD debe ser mayor que cero. El siguiente correlativo es '.$formato($siguiente).'.'];
+        }
+        if ($usados->contains($n)) {
+            return ['repetido', 'La RD N° '.$formato($n).' ya está registrada. El siguiente correlativo es '.$formato($siguiente)
+                .'. Si es la misma RD corregida, use «Subir de nuevo» en la RD ya registrada.'];
+        }
+        if ($n > $siguiente) {
+            return ['salto', 'Las RD deben ser correlativas: según el sistema, el siguiente N° de '.$anio.' es '.$formato($siguiente)
+                .' y con '.$formato($n).' quedarían números sin usar. Si los intermedios se emitieron fuera del sistema, confirme el N° para continuar.'];
+        }
+
+        return null;
     }
 
     /** "Educación Primaria Intercultural Bilingüe", como va en la RD. */
@@ -212,5 +276,18 @@ class PlantillasRd
         }
 
         return $nombres->slice(0, -1)->implode(', ').' y '.$nombres->last();
+    }
+
+    /** "Mora Gallegos, Sait Roeli; Pareja Medina, Yadira; e Illatupa Díaz, Lali" (apellidos primero). */
+    public static function listaApellidos(Collection $nombres): string
+    {
+        $nombres = $nombres->filter()->values();
+        if ($nombres->count() <= 1) {
+            return (string) $nombres->first();
+        }
+        $ultimo = (string) $nombres->last();
+        $y = preg_match('/^h?i(?!e)/iu', $ultimo) ? 'e' : 'y';
+
+        return $nombres->slice(0, -1)->implode('; ').($nombres->count() > 2 ? '; ' : ' ').$y.' '.$ultimo;
     }
 }

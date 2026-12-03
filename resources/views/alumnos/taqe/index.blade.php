@@ -1,5 +1,5 @@
 @extends('layouts.alumno')
-@section('titulo', "Taq'e")
+@section('titulo', "Investigaciones")
 @section('contenido')
     @include('alumnos.partials.ui')
     @include('taqe._estilos')
@@ -19,7 +19,7 @@
         <section class="al-hero">
             <div class="al-hero-fila">
                 <div class="al-hero-texto">
-                    <div class="al-kicker"><i class="fas fa-flask"></i> Taq'e · Ferias de Investigación</div>
+                    <div class="al-kicker"><i class="fas fa-flask"></i> Investigaciones · Ferias de Investigación</div>
                     <h1>Mis grupos de investigación</h1>
                     <p class="al-hero-sub">Forma tu equipo, sube las evidencias de tu proceso y presenta tu trabajo final.</p>
                     @if ($misGrupos->isNotEmpty())
@@ -100,11 +100,11 @@
                     <div class="al-card">
                         <div class="al-vacio py-5">
                             <i class="fas fa-flask"></i>
-                            <div class="font-weight-bold mb-1" style="color: var(--al-texto);">Aún no perteneces a ningún grupo Taq'e este periodo</div>
+                            <div class="font-weight-bold mb-1" style="color: var(--al-texto);">Aún no perteneces a ningún grupo de Investigaciones este periodo</div>
                             <div class="small mb-3">Crea uno para un curso y suma a tus compañeros; ellos aceptan la invitación desde aquí mismo.</div>
                             @if ($cursosSinGrupo->isNotEmpty())
                                 <button type="button" class="al-btn al-btn-oro" data-toggle="modal" data-target="#modalCrearGrupo">
-                                    <i class="fas fa-plus"></i> Crear mi primer grupo Taq'e
+                                    <i class="fas fa-plus"></i> Crear mi primer grupo de Investigaciones
                                 </button>
                             @endif
                         </div>
@@ -136,6 +136,21 @@
                             <div style="flex:1; min-width:0;">
                                 <h2>{{ $grupo->nombre }}</h2>
                                 <p>{{ $grupo->curso->nombre }}</p>
+                                @if ($grupo->titulo_investigacion)
+                                    <div class="tq-investigacion">
+                                        <i class="fas fa-book-open"></i>
+                                        <span><strong>Investigación:</strong> {{ $grupo->titulo_investigacion }}</span>
+                                        <button type="button" class="tq-investigacion-editar" data-toggle="modal" data-target="#modalInvestigacion{{ $grupo->id }}" title="Editar nombre de la investigación">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                    </div>
+                                @else
+                                    <div class="tq-investigacion is-vacio">
+                                        <button type="button" class="al-btn al-btn-borde al-btn-sm" data-toggle="modal" data-target="#modalInvestigacion{{ $grupo->id }}">
+                                            <i class="fas fa-book-open"></i> Registrar nombre de la investigación
+                                        </button>
+                                    </div>
+                                @endif
                                 @if ($grupo->proyecto)
                                     <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
                                 @endif
@@ -308,14 +323,10 @@
                                         <p class="tq-modal-etiqueta mt-3">Invitar a nuevos compañeros</p>
                                         <form action="{{ route('taqe.integrantes.agregar', $grupo->id) }}" method="POST">
                                             @csrf
-                                            @if (($companerosPorGrupo[$grupo->id] ?? collect())->isEmpty())
-                                                <p class="tq-nota">No hay más compañeros disponibles en este curso para invitar.</p>
+                                            @if (empty($companerosPorGrupo[$grupo->id] ?? []))
+                                                <p class="tq-nota">No hay más compañeros de tu ciclo disponibles para invitar.</p>
                                             @else
-                                                <div class="taqe-companion-list mb-2">
-                                                    @foreach ($companerosPorGrupo[$grupo->id] as $c)
-                                                        <label><input type="checkbox" name="integrantes[]" value="{{ $c->id }}"> {{ $c->apellidos }}, {{ $c->nombres }}</label>
-                                                    @endforeach
-                                                </div>
+                                                <div class="taqe-companion-list mb-2" data-companeros='@json($companerosPorGrupo[$grupo->id])'></div>
                                                 <button type="submit" class="al-btn al-btn-petroleo al-btn-sm"><i class="fas fa-user-plus"></i> Invitar seleccionados</button>
                                             @endif
                                         </form>
@@ -360,6 +371,37 @@
                                     <div class="modal-footer">
                                         <button type="button" class="al-btn al-btn-borde al-btn-sm" data-dismiss="modal">Cancelar</button>
                                         <button type="submit" class="al-btn al-btn-petroleo al-btn-sm"><i class="fas fa-paper-plane"></i> Enviar solicitud</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- ── Registrar / editar nombre de la investigación ── --}}
+                    <div class="modal fade" id="modalInvestigacion{{ $grupo->id }}" tabindex="-1" role="dialog"
+                        aria-labelledby="modalInvestigacionLabel{{ $grupo->id }}" aria-hidden="true">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content tq-modal">
+                                <form action="{{ route('taqe.investigacion.update', $grupo->id) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalInvestigacionLabel{{ $grupo->id }}">
+                                            <i class="fas fa-book-open mr-1"></i> Nombre de la investigación
+                                        </h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p class="tq-nota mb-3">Registra o actualiza el título oficial de la investigación de tu grupo <strong>"{{ $grupo->nombre }}"</strong>.</p>
+                                        <div class="form-group mb-0">
+                                            <label class="tq-modal-etiqueta">Título / nombre de la investigación</label>
+                                            <textarea name="titulo_investigacion" class="form-control form-control-sm" rows="3" maxlength="500" required
+                                                placeholder="Ej. Reconociendo el territorio del maíz en la IEI N° 436…">{{ old('titulo_investigacion', $grupo->titulo_investigacion) }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="al-btn al-btn-borde al-btn-sm" data-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="al-btn al-btn-petroleo al-btn-sm"><i class="fas fa-save"></i> Guardar</button>
                                     </div>
                                 </form>
                             </div>
@@ -422,13 +464,13 @@
         <div class="modal-dialog" role="document">
             <div class="modal-content tq-modal">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="modalGuiaLabel"><i class="fas fa-route mr-1"></i> Cómo funciona Taq'e</h5>
+                    <h5 class="modal-title" id="modalGuiaLabel"><i class="fas fa-route mr-1"></i> Cómo funciona Investigaciones</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body p-0">
                     <ol class="tq-guia">
                         <li><b>Crea tu grupo</b><span>Elige un curso de tu ciclo y ponle un nombre. Tú quedas como organizador(a). Solo puedes estar en <strong>un grupo por periodo</strong>.</span></li>
-                        <li><b>Invita a tu equipo</b><span>Solo compañeros de tu mismo Proyecto Integrador. Aceptan la invitación desde su intranet.</span></li>
+                        <li><b>Invita a tu equipo</b><span>Solo compañeros de tu mismo ciclo, de tu programa o de otro (Inicial y Primaria EIB pueden formar grupo juntos). Aceptan la invitación desde su intranet.</span></li>
                         <li><b>Sube evidencias</b><span>Fotos, audios, videos, documentos o enlaces del proceso. Cualquier integrante puede subirlas.</span></li>
                         <li><b>Arma y entrega el trabajo final</b><span>Todo el equipo puede subir archivos o pasar evidencias al final; el organizador lo entrega y el grupo queda Finalizado.</span></li>
                     </ol>
@@ -448,6 +490,9 @@
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <a href="{{ route('taqe.guia.pdf') }}" target="_blank" class="al-btn al-btn-oro al-btn-sm">
+                        <i class="fas fa-file-pdf"></i> Descargar Guía PDF
+                    </a>
                     <button type="button" class="al-btn al-btn-borde al-btn-sm" data-dismiss="modal">Entendido</button>
                 </div>
             </div>
@@ -464,7 +509,7 @@
                     <form action="{{ route('taqe.store') }}" method="POST" id="formCrearGrupo">
                         @csrf
                         <div class="modal-header">
-                            <h5 class="modal-title" id="modalCrearGrupoLabel"><i class="fas fa-flask mr-1"></i> Crear grupo Taq'e</h5>
+                            <h5 class="modal-title" id="modalCrearGrupoLabel"><i class="fas fa-flask mr-1"></i> Crear grupo de Investigaciones</h5>
                             <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
                         </div>
                         <div class="modal-body">
@@ -481,6 +526,10 @@
                             <div class="form-group">
                                 <label class="tq-modal-etiqueta">Nombre del grupo</label>
                                 <input type="text" name="nombre" value="{{ old('nombre') }}" class="form-control form-control-sm" maxlength="255" required placeholder="Ej. Los Exploradores">
+                            </div>
+                            <div class="form-group">
+                                <label class="tq-modal-etiqueta">Nombre de la investigación <span class="font-weight-normal text-muted">(opcional, puedes registrarlo luego)</span></label>
+                                <input type="text" name="titulo_investigacion" value="{{ old('titulo_investigacion') }}" class="form-control form-control-sm" maxlength="500" placeholder="Ej. Reconociendo el territorio del maíz…">
                             </div>
                             <div class="form-group mb-0">
                                 <label class="tq-modal-etiqueta">Integrantes (opcional)</label>
@@ -502,11 +551,17 @@
 @endsection
 
 @push('scripts')
+<script src="{{ asset('js/pk-taqe-companeros.js') }}?v={{ filemtime(public_path('js/pk-taqe-companeros.js')) }}"></script>
 <script>
 
     document.addEventListener('DOMContentLoaded', function () {
         var select = document.getElementById('taqe-curso-select');
         var lista = document.getElementById('taqe-companion-list');
+
+        // «Editar grupo»: la lista viene en data-companeros desde el servidor.
+        document.querySelectorAll('.taqe-companion-list[data-companeros]').forEach(function (el) {
+            try { TaqeCompaneros.render(el, JSON.parse(el.getAttribute('data-companeros'))); } catch (e) {}
+        });
 
         // "Solicitar ayuda": el detalle solo es obligatorio (y visible) con el motivo "Otro".
         document.querySelectorAll('.taqe-ayuda-motivo').forEach(function (motivo) {
@@ -527,17 +582,10 @@
             if (!cursoId) return;
             lista.innerHTML = '<span class="tq-nota">Cargando…</span>';
 
-            fetch('{{ url('taqe/curso') }}/' + cursoId + '/alumnos', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            fetch('/taqe/curso/' + cursoId + '/alumnos', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
                 .then(function (r) { return r.json(); })
                 .then(function (companeros) {
-                    if (!companeros.length) {
-                        lista.innerHTML = '<span class="tq-nota">No hay más alumnos matriculados en este curso.</span>';
-                        return;
-                    }
-                    lista.innerHTML = companeros.map(function (c) {
-                        var nombre = String(c.nombre).replace(/[&<>"]/g, function (ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]; });
-                        return '<label><input type="checkbox" name="integrantes[]" value="' + parseInt(c.id, 10) + '"> ' + nombre + '</label>';
-                    }).join('');
+                    TaqeCompaneros.render(lista, companeros, { vacio: 'No hay compañeros de tu ciclo disponibles.' });
                 })
                 .catch(function () {
                     lista.innerHTML = '<span class="text-danger small">No se pudo cargar la lista. Intenta de nuevo.</span>';

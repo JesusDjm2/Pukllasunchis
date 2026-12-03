@@ -38,7 +38,7 @@
             <div class="pl-dots"><span></span><span></span><span></span></div>
             <div class="pl-bar"></div>
         </div>
-        @hasanyrole('super-admin|admin|docente|adminB|tutor|gestor-titulacion|secretaria|direccion|bienestar')
+        @hasanyrole('super-admin|admin|docente|adminB|tutor|gestor-titulacion|secretaria|seguimiento-egresados')
             {{-- Menú lateral pk-sb compartido con layouts.superadmin (color por rol: pk-tokens.css) --}}
             @php
                 $uSb = auth()->user();
@@ -46,6 +46,7 @@
                     $uSb->hasRole('super-admin') => ['Super Admin', 'fa-crown'],
                     $uSb->hasRole('admin') => ['Administración', 'fa-shield-alt'],
                     $uSb->hasRole('gestor-titulacion') => ['Titulación', 'fa-user-graduate'],
+                    $uSb->hasRole('secretaria') => ['Secretaría', 'fa-stamp'],
                     $uSb->hasRole('adminB') => ['Bolsa de trabajo', 'fa-briefcase'],
                     $uSb->hasRole('tutor') => ['Tutoría', 'fa-chalkboard-teacher'],
                     default => ['Área docente', null],
@@ -176,6 +177,9 @@
                             </a>
                         @endhasanyrole
                     @endrole
+
+                    {{-- ── Fecha y hora en tiempo real (Cusco, GMT-5) ── --}}
+                    @include('layouts.partials.reloj-topbar')
 
                     {{-- Navegación derecha --}}
                     <ul class="navbar-nav ml-auto align-items-center">

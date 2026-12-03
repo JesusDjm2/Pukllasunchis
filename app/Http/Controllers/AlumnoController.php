@@ -18,6 +18,7 @@ use App\Models\Tutoria;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
@@ -31,7 +32,12 @@ class AlumnoController extends Controller
             return redirect()->route('login');
         }
 
-        $alumno = auth()->user()->alumno;
+        $usuario = auth()->user();
+        if ($usuario?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet');
+        }
+
+        $alumno = $usuario?->alumno;
 
         if ($alumno) {
             $usuario = $alumno->user;
@@ -333,8 +339,25 @@ class AlumnoController extends Controller
 
     public function edit(Request $request, Alumno $alumno)
     {
+        $esPersonal = $request->user()?->hasAnyRole(['super-admin', 'admin', 'adminB', 'secretaria']);
+
+        if (! $esPersonal && auth()->user()?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet')->with('info', 'Como egresado(a), no requieres realizar matrícula académica.');
+        }
+
+        if (! $esPersonal && auth()->user()->hasRole('alumno') && (int) auth()->user()->alumno?->id !== (int) $alumno->id) {
+            abort(403);
+        }
+
         $programas = Programa::all();
+        $ciclos = Ciclo::all();
         $user = auth()->user();
+        $usuarioEstudiante = $alumno->user;
+        $condiciones = ['Regular', 'Beca Continua', 'Beca 18', 'Beca Puklla', 'Reincorporación', 'Egresado'];
+
+        $periodoActual = PeriodoActual::where('actual', true)->first();
+        $matriculaActual = $periodoActual ? $alumno->matriculas()->where('periodo_actual_id', $periodoActual->id)->first() : null;
+
         // Los casts automáticamente convierten JSON a array, no necesitamos explode
         $departamentos = Departamento::with('provincias.distritos')->get();
         $departamentosData = [];
@@ -397,35 +420,67 @@ class AlumnoController extends Controller
         return view('alumnos.edit', compact('alumno',
             'programas',
             'ciclosPorPrograma',
-            'user', 'opcionesBienesVivienda', 'opcionesServicios', 'opcionesHabilidades', 'departamentosData', 'provinciasData', 'distritosData'));
+            'ciclos',
+            'user', 'usuarioEstudiante', 'condiciones', 'periodoActual', 'matriculaActual',
+            'opcionesBienesVivienda', 'opcionesServicios', 'opcionesHabilidades', 'departamentosData', 'provinciasData', 'distritosData'));
     }
 
     public function update(Request $request, Alumno $alumno)
     {
         $alumno = Alumno::findOrFail($alumno->id);
+        $esPersonal = $request->user()?->hasAnyRole(['super-admin', 'admin', 'adminB', 'secretaria']);
 
-        $rules = [
-            'genero' => 'required|string',
-            'numero' => 'required|string|max:20',
-            'numero_referencia' => 'required|string|max:20',
-            'fecha_nacimiento' => 'required|date',
-            'num_hijos' => 'nullable|integer|min:0',
-            'trabajas' => 'required|string',
-            'departamento' => 'required|string|max:255',
-            'provincia' => 'required|string|max:255',
-            'distrito' => 'required|string|max:255',
-            'direccion' => 'required|string|max:255',
-        ];
-        if (! $request->user()->hasRole('admin')) {
-            $rules['num_comprobante'] = 'required|string|max:50';
+        if (! $esPersonal && auth()->user()?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet')->with('info', 'Como egresado(a), no requieres realizar matrícula académica.');
         }
-        if ($request->user()->hasRole('admin')) {
-            $rules['programa_id'] = 'required|exists:programas,id';
-            $rules['ciclo_id'] = 'required|exists:ciclos,id';
+
+        if (! $esPersonal && auth()->user()->hasRole('alumno') && (int) auth()->user()->alumno?->id !== (int) $alumno->id) {
+            abort(403);
+        }
+
+        if ($esPersonal) {
+            $user = $alumno->user;
+            $rules = [
+                'nombres' => 'nullable|string|max:255',
+                'apellidos' => 'nullable|string|max:255',
+                'dni' => ['nullable', 'string', 'max:20', \Illuminate\Validation\Rule::unique('users', 'dni')->ignore($user?->id ?? 0)],
+                'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user?->id ?? 0)],
+                'condicion' => 'nullable|string|max:40',
+                'beca' => 'nullable|boolean',
+                'programa_id' => 'nullable|exists:programas,id',
+                'ciclo_id' => 'nullable|exists:ciclos,id',
+                'password' => 'nullable|string|min:7',
+                'foto' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+                'genero' => 'nullable|string',
+                'numero' => 'nullable|string|max:20',
+                'numero_referencia' => 'nullable|string|max:20',
+                'fecha_nacimiento' => 'nullable|date',
+                'num_hijos' => 'nullable|integer|min:0',
+                'num_comprobante' => 'nullable|string|max:50',
+                'trabajas' => 'nullable|string',
+                'departamento' => 'nullable|string|max:255',
+                'provincia' => 'nullable|string|max:255',
+                'distrito' => 'nullable|string|max:255',
+                'direccion' => 'nullable|string|max:255',
+            ];
+        } else {
+            $rules = [
+                'genero' => 'required|string',
+                'numero' => 'required|string|max:20',
+                'numero_referencia' => 'required|string|max:20',
+                'fecha_nacimiento' => 'required|date',
+                'num_hijos' => 'nullable|integer|min:0',
+                'num_comprobante' => 'required|string|max:50',
+                'trabajas' => 'required|string',
+                'departamento' => 'required|string|max:255',
+                'provincia' => 'required|string|max:255',
+                'distrito' => 'required|string|max:255',
+                'direccion' => 'required|string|max:255',
+            ];
         }
         $request->validate($rules);
 
-        if ($request->user()->hasRole('admin')) {
+        if ($esPersonal && $request->filled('ciclo_id') && $request->filled('programa_id')) {
             $ciclo = Ciclo::findOrFail($request->input('ciclo_id'));
             if ((int) $ciclo->programa_id !== (int) $request->input('programa_id')) {
                 return redirect()->back()->withInput()->withErrors([
@@ -434,17 +489,80 @@ class AlumnoController extends Controller
             }
         }
 
-        $data = $request->except(['programa_id', 'ciclo_id']);
-        if ($request->user()->hasRole('admin')) {
-            unset($data['num_comprobante']);
-            $data['programa_id'] = (int) $request->input('programa_id');
-            $data['ciclo_id'] = (int) $request->input('ciclo_id');
-        }
-        $alumno->update($data);
+        $periodoActual = PeriodoActual::where('actual', true)->first();
+        $matriculaActual = $periodoActual ? $alumno->matriculas()->where('periodo_actual_id', $periodoActual->id)->first() : null;
 
-        if ($request->user()->hasRole('admin')) {
-            return redirect()->route('adminAlumnos')->with('success', 'Datos registrados correctamente.');
+        if ($esPersonal) {
+            // 1. Actualizar cuenta de usuario (User)
+            if ($user = $alumno->user) {
+                if ($request->filled('nombres')) $user->name = $request->input('nombres');
+                if ($request->filled('apellidos')) $user->apellidos = $request->input('apellidos');
+                if ($request->filled('dni')) $user->dni = $request->input('dni');
+                if ($request->filled('email')) $user->email = $request->input('email');
+                if ($request->has('condicion')) $user->condicion = $request->input('condicion');
+                if ($request->has('beca')) $user->beca = (int) $request->input('beca');
+                if ($request->filled('programa_id')) $user->programa_id = (int) $request->input('programa_id');
+                if ($request->filled('ciclo_id')) $user->ciclo_id = (int) $request->input('ciclo_id');
+                if ($request->filled('password')) $user->password = Hash::make($request->input('password'));
+                if ($request->hasFile('foto')) {
+                    $foto = $request->file('foto');
+                    $nombreFoto = time().'_'.$foto->getClientOriginalName();
+                    $foto->move(public_path('img/estudiantes'), $nombreFoto);
+                    $user->foto = $nombreFoto;
+                }
+                $user->save();
+            }
+
+            // 2. Actualizar ficha Alumno
+            $campos = [
+                'numero', 'numero_referencia', 'fecha_nacimiento', 'genero',
+                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion'
+            ];
+            $alumnoData = [];
+            foreach ($campos as $c) {
+                if ($request->has($c)) {
+                    $alumnoData[$c] = $request->input($c);
+                }
+            }
+            if ($request->has('num_hijos')) {
+                $alumnoData['num_hijos'] = $request->filled('num_hijos') ? (int) $request->input('num_hijos') : ($alumno->num_hijos ?? 0);
+            }
+            if ($request->filled('nombres')) $alumnoData['nombres'] = $request->input('nombres');
+            if ($request->filled('apellidos')) $alumnoData['apellidos'] = $request->input('apellidos');
+            if ($request->filled('dni')) $alumnoData['dni'] = $request->input('dni');
+            if ($request->filled('email')) $alumnoData['email'] = $request->input('email');
+            if ($request->filled('programa_id')) $alumnoData['programa_id'] = (int) $request->input('programa_id');
+            if ($request->filled('ciclo_id')) $alumnoData['ciclo_id'] = (int) $request->input('ciclo_id');
+            if ($request->has('num_comprobante')) {
+                $alumnoData['num_comprobante'] = $request->input('num_comprobante') ?? $alumno->num_comprobante ?? '';
+            }
+            $alumno->update($alumnoData);
+
+            // 3. Actualizar matrícula en periodo actual
+            if ($matriculaActual) {
+                $matUpdates = [];
+                if ($request->has('num_comprobante')) {
+                    $matUpdates['comprobante'] = $request->input('num_comprobante');
+                }
+                if ($request->filled('condicion')) {
+                    $matUpdates['condicion'] = $request->input('condicion');
+                }
+                if ($request->filled('programa_id')) {
+                    $matUpdates['programa_id'] = (int) $request->input('programa_id');
+                }
+                if ($request->filled('ciclo_id')) {
+                    $matUpdates['ciclo_id'] = (int) $request->input('ciclo_id');
+                }
+                if (! empty($matUpdates)) {
+                    $matriculaActual->update($matUpdates);
+                }
+            }
+
+            return redirect()->route('admin')->with('success', 'Ficha técnica y datos de usuario actualizados correctamente.');
         }
+
+        $data = $request->except(['programa_id', 'ciclo_id']);
+        $alumno->update($data);
 
         return redirect()->route('alumnos.index', $alumno)->with('success', 'Datos registrados correctamente.');
     }
@@ -511,6 +629,10 @@ class AlumnoController extends Controller
 
     public function editarDatos()
     {
+        if (auth()->user()?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet')->with('info', 'Como egresado(a), no requieres realizar matrícula académica.');
+        }
+
         $alumno = auth()->user()->alumno;
         if (! $alumno) {
             return redirect()->route('alumnos.index');
@@ -527,6 +649,10 @@ class AlumnoController extends Controller
 
     public function actualizarDatos(Request $request)
     {
+        if (auth()->user()?->condicion === 'Egresado') {
+            return redirect()->route('egresado.intranet')->with('info', 'Como egresado(a), no requieres realizar matrícula académica.');
+        }
+
         $alumno = auth()->user()->alumno;
         if (! $alumno) {
             return redirect()->route('alumnos.index');

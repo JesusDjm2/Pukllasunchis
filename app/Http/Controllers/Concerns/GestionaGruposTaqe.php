@@ -10,7 +10,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Collection;
 
 /**
- * Reglas de elegibilidad de integrantes para grupos Taq'e, compartidas entre
+ * Reglas de elegibilidad de integrantes para grupos de Investigaciones, compartidas entre
  * el autoservicio del alumno (TaqeController) y la gestión institucional del
  * Super Admin (TaqeSuperAdminController) — deben mantenerse en un solo lugar
  * porque son las que garantizan que nadie quede en dos grupos aceptados en el
@@ -20,8 +20,8 @@ use Illuminate\Support\Collection;
 trait GestionaGruposTaqe
 {
     /**
-     * Alumnos "disponibles" para armar/ampliar un grupo Taq'e de este curso:
-     * matriculados (o del mismo ciclo si no hay asignación explícita),
+     * Alumnos "disponibles" para armar/ampliar un grupo de Investigaciones de este curso:
+     * los del mismo ciclo del curso en cualquier programa con el mismo Proyecto Integrador,
      * excluyendo a quien ya esté aceptado en algún grupo del periodo y a
      * cualquier alumno inhabilitado. $excluirAlumnoId saca opcionalmente a un
      * alumno puntual de la lista (el propio usuario en el autoservicio del
@@ -29,30 +29,24 @@ trait GestionaGruposTaqe
      */
     private function companerosDisponibles(Curso $curso, PeriodoActual $periodoActual, ?int $excluirAlumnoId = null, ?int $proyectoId = null): Collection
     {
-        $query = $curso->alumnos()->wherePivot('periodo_actual_id', $periodoActual->id);
-        if ($excluirAlumnoId) {
-            $query->where('alumnos.id', '!=', $excluirAlumnoId);
-        }
-        $compañeros = $query->orderBy('apellidos')
-            ->get(['alumnos.id', 'alumnos.user_id', 'alumnos.ciclo_id', 'alumnos.nombres', 'alumnos.apellidos', 'alumnos.dni']);
-
-        // Sin asignaciones explícitas en alumno_cursos, el curso se toma por
-        // ciclo — los compañeros son el resto de alumnos de ese mismo ciclo.
-        if ($compañeros->isEmpty() && $curso->ciclo_id) {
-            $compañeros = Alumno::where('ciclo_id', $curso->ciclo_id)
+        // Compañeros = alumnos del MISMO ciclo que el curso, de cualquier programa que comparta su
+        // Proyecto Integrador (Inicial II con Primaria EIB II, etc.). No se mezclan ciclos distintos
+        // aunque compartan proyecto (I con II). Ver ciclosHermanos().
+        $compañeros = $curso->ciclo_id
+            ? Alumno::whereIn('ciclo_id', $this->ciclosHermanos((int) $curso->ciclo_id))
                 ->when($excluirAlumnoId, fn ($q) => $q->where('id', '!=', $excluirAlumnoId))
-                ->orderBy('apellidos')
-                ->get(['id', 'user_id', 'ciclo_id', 'nombres', 'apellidos', 'dni']);
-        }
+                ->orderBy('apellidos')->orderBy('nombres')
+                ->get(['id', 'user_id', 'ciclo_id', 'nombres', 'apellidos'])
+            : collect();
 
-        // Un alumno pertenece a un solo grupo Taq'e por periodo: quien ya está aceptado en uno
+        // Un alumno pertenece a un solo grupo de Investigaciones por periodo: quien ya está aceptado en uno
         // (de cualquier curso) no aparece como compañero disponible.
         $comprometidos = $this->alumnoIdsConGrupoEnPeriodo($periodoActual->id);
         $compañeros = $compañeros->reject(fn ($a) => $comprometidos->contains($a->id));
 
         // Ningún alumno inhabilitado (retirado, licencia, deuda, etc.) puede
-        // aparecer como compañero disponible para armar un grupo Taq'e.
-        $compañeros = $compañeros->load('user.roles', 'ciclo')
+        // aparecer como compañero disponible para armar un grupo de Investigaciones.
+        $compañeros = $compañeros->load('user.roles', 'ciclo.programa')
             ->reject(fn ($a) => (bool) $a->user?->roles->contains('name', 'inhabilitado'));
 
         // Solo compañeros del mismo Proyecto Integrador (el de su propio ciclo): quien lleva el curso
@@ -60,6 +54,20 @@ trait GestionaGruposTaqe
         if ($proyectoId) {
             $compañeros = $compañeros->filter(fn ($a) => (int) $a->ciclo?->proyecto_id === $proyectoId);
         }
+
+        // Programa de cada compañero (el grupo puede mezclarlos) para agruparlos en la lista.
+        $compañeros->each(fn ($a) => $a->setAttribute('programa_taqe', $this->programaCorto($a)));
+
+        // Orden: primero el programa del curso, luego los demás; dentro de cada uno, alfabético.
+        $programaCurso = (int) $curso->ciclo?->programa_id;
+        $compañeros = $compañeros->sortBy([
+            fn ($a, $b) => ((int) $a->ciclo?->programa_id !== $programaCurso) <=> ((int) $b->ciclo?->programa_id !== $programaCurso),
+            fn ($a, $b) => strcmp($a->programa_taqe, $b->programa_taqe),
+            fn ($a, $b) => strcmp(
+                \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($a->apellidos.' '.$a->nombres)),
+                \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($b->apellidos.' '.$b->nombres))
+            ),
+        ]);
 
         return $compañeros->values();
     }
@@ -74,7 +82,7 @@ trait GestionaGruposTaqe
     private function bloquearSiPeriodoCerrado(TaqeGrupo $grupo): void
     {
         if ($this->grupoDePeriodoCerrado($grupo)) {
-            throw new HttpResponseException(back()->with('error', "Ese grupo Taq'e es de un periodo anterior: queda como archivo de solo lectura."));
+            throw new HttpResponseException(back()->with('error', "Ese grupo de Investigaciones es de un periodo anterior: queda como archivo de solo lectura."));
         }
     }
 
@@ -99,20 +107,62 @@ trait GestionaGruposTaqe
         return $alumno->ciclo?->proyecto_id;
     }
 
-    /** De estos alumnos, los que NO pertenecen al Proyecto Integrador indicado. */
-    private function alumnoIdsDeOtroProyecto(Collection $alumnoIds, ?int $proyectoId): Collection
+    /**
+     * Ciclos con los que se puede formar grupo: el mismo número de ciclo (II, IV…) en cualquier
+     * programa que comparta el Proyecto Integrador (hoy Inicial y Primaria EIB). Un ciclo sin
+     * proyecto solo se empareja consigo mismo.
+     */
+    private function ciclosHermanos(?int $cicloId): Collection
     {
-        if (! $proyectoId || $alumnoIds->isEmpty()) {
+        $ciclo = $cicloId ? \App\Models\Ciclo::find($cicloId) : null;
+        if (! $ciclo) {
+            return collect();
+        }
+        if (! $ciclo->proyecto_id) {
+            return collect([$ciclo->id]);
+        }
+
+        return \App\Models\Ciclo::where('proyecto_id', $ciclo->proyecto_id)->get()
+            ->filter(fn ($c) => $c->numero_romano === $ciclo->numero_romano)
+            ->pluck('id')
+            ->values();
+    }
+
+    /** De estos alumnos, los que NO son del mismo ciclo (o ciclo hermano de otro programa) que el indicado. */
+    private function alumnoIdsDeOtroCiclo(Collection $alumnoIds, ?int $cicloId): Collection
+    {
+        if (! $cicloId || $alumnoIds->isEmpty()) {
             return collect();
         }
 
-        return Alumno::whereIn('alumnos.id', $alumnoIds)
-            ->leftJoin('ciclos', 'ciclos.id', '=', 'alumnos.ciclo_id')
-            ->where(fn ($q) => $q->whereNull('ciclos.proyecto_id')->orWhere('ciclos.proyecto_id', '!=', $proyectoId))
-            ->pluck('alumnos.id');
+        return Alumno::whereIn('id', $alumnoIds)
+            ->where(fn ($q) => $q->whereNull('ciclo_id')->orWhereNotIn('ciclo_id', $this->ciclosHermanos($cicloId)))
+            ->pluck('id');
     }
 
-    /** IDs de alumnos ya aceptados en algún grupo Taq'e del periodo (regla: un grupo por alumno y periodo). */
+    /** Nombre corto del programa del alumno («Inicial», «Primaria EIB»), para agrupar la lista. */
+    private function programaCorto(Alumno $a): string
+    {
+        $programa = trim(preg_replace('/^Programa\s+/i', '', (string) $a->ciclo?->programa?->nombre));
+
+        return $programa !== '' ? $programa : 'Sin programa';
+    }
+
+    /**
+     * Formato JSON común de la lista de compañeros (crear grupo, editar grupo y gestión del Super Admin).
+     * Sin DNI (protección de datos personales): ni se muestra ni viaja al navegador.
+     */
+    private function companerosJson(Collection $compañeros): array
+    {
+        return $compañeros->map(fn ($a) => [
+            'id' => $a->id,
+            'nombre' => $a->apellidos.', '.$a->nombres,
+            'programa' => $a->programa_taqe,
+        ])->values()->all();
+    }
+
+
+    /** IDs de alumnos ya aceptados en algún grupo de Investigaciones del periodo (regla: un grupo por alumno y periodo). */
     private function alumnoIdsConGrupoEnPeriodo(int $periodoActualId): Collection
     {
         return TaqeGrupo::where('periodo_actual_id', $periodoActualId)

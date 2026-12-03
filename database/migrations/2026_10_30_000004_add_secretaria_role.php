@@ -16,6 +16,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        // Se conserva el rol institucional y sus asignaciones al revertir el código.
+        Role::where('name', 'secretaria')->where('guard_name', 'web')->delete();
     }
 };

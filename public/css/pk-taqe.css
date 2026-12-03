@@ -1,4 +1,4 @@
-/* Taq'e (Ferias de Investigación): estilos compartidos por TODAS sus vistas (alumno, docente,
+/* Investigaciones (Ferias de Investigación): estilos compartidos por TODAS sus vistas (alumno, docente,
    Investigador, Super Admin). Se apoyan en las variables de pk-ui.css (.al-ui). */
     /* Invitaciones */
     .tq-invitacion {
@@ -51,6 +51,32 @@
     .al-ui .taqe-team-reinvite { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .4rem .1rem; font-size: .82rem; color: var(--al-suave); }
     .al-ui .taqe-companion-list { max-height: 220px; overflow-y: auto; border: 1px solid var(--al-borde); border-radius: 10px; padding: .5rem .7rem; background: var(--al-fondo-2); }
     .al-ui .taqe-companion-list label { display: block; font-size: .84rem; font-weight: 500; margin-bottom: .3rem; color: var(--al-texto); cursor: pointer; }
+
+    /* Lista de compañeros agrupada por programa con buscador (public/js/pk-taqe-companeros.js) */
+    .al-ui .taqe-companion-list.tq-comp { max-height: 320px; padding: 0; }
+    .al-ui .tq-comp-buscar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: .45rem; padding: .5rem .6rem; background: var(--al-fondo-2); border-bottom: 1px solid var(--al-borde); }
+    .al-ui .tq-comp-buscar i { color: var(--al-suave); font-size: .8rem; }
+    .al-ui .tq-comp-input { flex: 1; min-width: 0; border: 1px solid var(--al-borde); border-radius: 8px; padding: .35rem .6rem; font-size: .84rem; background: var(--al-fondo); color: var(--al-texto); outline: none; }
+    .al-ui .tq-comp-input:focus { border-color: var(--al-oro); box-shadow: 0 0 0 3px rgba(205, 146, 68, .18); }
+    .al-ui .tq-comp-grupos { padding: .35rem .45rem .45rem; }
+    .al-ui .tq-comp-grupo { border: 1px solid var(--al-borde); border-radius: 9px; background: var(--al-fondo); margin-bottom: .4rem; overflow: hidden; }
+    .al-ui .tq-comp-grupo:last-child { margin-bottom: 0; }
+    .al-ui .tq-comp-grupo > summary { list-style: none; display: flex; align-items: center; gap: .5rem; padding: .5rem .65rem; cursor: pointer; user-select: none; font-size: .8rem; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--al-petroleo); }
+    .al-ui .tq-comp-grupo > summary::-webkit-details-marker { display: none; }
+    .al-ui .tq-comp-flecha { font-size: .65rem; color: var(--al-suave); transition: transform .15s ease; }
+    .al-ui .tq-comp-grupo[open] > summary .tq-comp-flecha { transform: rotate(90deg); }
+    .al-ui .tq-comp-grupo[open] > summary { border-bottom: 1px solid var(--al-borde); }
+    .al-ui .tq-comp-programa { flex: 1; }
+    .al-ui .tq-comp-total { font-size: .68rem; font-weight: 800; padding: .1rem .5rem; border-radius: 999px; background: var(--al-fondo-2); color: var(--al-suave); }
+    .al-ui .tq-comp-sel { font-size: .66rem; font-weight: 800; text-transform: none; letter-spacing: 0; padding: .1rem .5rem; border-radius: 999px; background: rgba(205, 146, 68, .16); color: var(--al-oro-2); }
+    .al-ui .tq-comp-items { padding: .3rem .4rem; }
+    .al-ui .taqe-companion-list .tq-comp-item { display: flex; align-items: center; gap: .55rem; margin: 0; padding: .32rem .35rem; border-radius: 6px; font-size: .84rem; }
+    .al-ui .taqe-companion-list .tq-comp-item:hover { background: var(--al-fondo-2); }
+    .al-ui .tq-comp-item input { flex: none; margin: 0; }
+    .al-ui .tq-comp-nombre { flex: 1; min-width: 0; }
+    .al-ui .tq-comp-dni { flex: none; font-size: .72rem; color: var(--al-suave); font-variant-numeric: tabular-nums; }
+    .al-ui .tq-comp-sin { margin: 0; padding: .5rem .8rem .7rem; font-size: .8rem; color: var(--al-suave); }
+    .al-ui .tq-comp [hidden] { display: none !important; }
 
     /* Archivos */
     .tq-archivo { display: flex; align-items: center; gap: .7rem; padding: .6rem .7rem; border: 1px solid var(--al-borde); border-radius: 12px; margin-bottom: .45rem; background: var(--al-fondo); }
@@ -207,3 +233,138 @@
     .tq-franja-texto span { font-size: .8rem; color: var(--al-suave); }
     .tq-franja-acciones { display: flex; gap: .4rem; flex-wrap: wrap; }
     .tq-modal .tq-proyecto-descripcion { font-size: .92rem; line-height: 1.65; }
+
+    /* Programa debajo del nombre del integrante (grupos interprogramas) */
+    .al-ui .taqe-team-program {
+        display: flex; align-items: center; gap: .32rem;
+        font-size: .72rem; color: var(--al-suave); margin-top: .16rem; line-height: 1.25;
+    }
+    .al-ui .taqe-team-program i { color: var(--al-oro); font-size: .66rem; flex: none; }
+    .al-ui .taqe-team-program span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Barra de herramientas y tarjetas compactas (Super Admin / Investigador) */
+    .tq-barra-compacta {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .75rem;
+        padding: .65rem .9rem; margin-bottom: .75rem;
+        background: var(--al-fondo); border: 1px solid var(--al-borde); border-radius: 12px;
+    }
+    .tq-barra-buscar {
+        flex: 1 1 240px; min-width: 200px; display: flex; align-items: center; gap: .45rem;
+        padding: .35rem .65rem; border: 1px solid var(--al-borde); border-radius: 8px; background: var(--al-fondo-2);
+    }
+    .tq-barra-buscar:focus-within { border-color: var(--al-oro); box-shadow: 0 0 0 3px rgba(205, 146, 68, .16); }
+    .tq-barra-buscar i { color: var(--al-suave); font-size: .8rem; }
+    .tq-barra-input {
+        flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
+        font-size: .82rem; color: var(--al-texto);
+    }
+    .tq-barra-filtros { display: flex; flex-wrap: wrap; gap: .3rem; }
+    .tq-pill {
+        border: 1px solid var(--al-borde); background: var(--al-fondo-2); color: var(--al-suave);
+        font-size: .73rem; font-weight: 700; padding: .28rem .65rem; border-radius: 999px; cursor: pointer;
+        transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .tq-pill:hover { border-color: var(--al-oro); color: var(--al-texto); }
+    .tq-pill.is-activo { background: var(--al-petroleo); border-color: var(--al-petroleo); color: #fff; }
+    .tq-barra-acciones { display: flex; align-items: center; gap: .4rem; margin-left: auto; }
+
+    .al-card.tq-grupo.tq-grupo-compacto { margin-bottom: .5rem; border-left-width: 4px; }
+    .al-card.tq-grupo.tq-grupo-compacto[hidden] { display: none !important; }
+    .tq-grupo-resumen {
+        list-style: none; display: flex; align-items: center; gap: .75rem;
+        padding: .62rem .95rem; cursor: pointer; user-select: none;
+        transition: background-color .15s ease;
+    }
+    .tq-grupo-resumen::-webkit-details-marker { display: none; }
+    .tq-grupo-resumen:hover { background: color-mix(in srgb, var(--tq-tono) 6%, var(--al-fondo)); }
+    .tq-grupo-compacto[open] > .tq-grupo-resumen {
+        background: linear-gradient(90deg, color-mix(in srgb, var(--tq-tono) 12%, transparent), transparent 75%);
+        border-bottom: 1px solid var(--al-borde);
+    }
+    .tq-resumen-icono {
+        width: 30px; height: 30px; border-radius: 8px; flex: none;
+        display: flex; align-items: center; justify-content: center;
+        background: var(--tq-tono); color: #fff; font-size: .78rem;
+    }
+    .tq-resumen-main { flex: 1 1 260px; min-width: 0; }
+    .tq-resumen-titulo {
+        font-size: .88rem; font-weight: 800; color: var(--al-texto);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tq-resumen-meta {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .65rem;
+        font-size: .71rem; color: var(--al-suave); margin-top: .12rem;
+    }
+    .tq-resumen-meta .tq-meta-curso { font-weight: 700; color: var(--al-texto); opacity: .82; }
+    .tq-resumen-meta i { color: var(--al-oro); font-size: .66rem; }
+    .tq-resumen-kpis { display: flex; align-items: center; gap: .35rem; flex: none; }
+    .tq-kpi {
+        display: inline-flex; align-items: center; gap: .28rem;
+        padding: .18rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700;
+        background: var(--al-fondo-2); color: var(--al-suave); border: 1px solid var(--al-borde); white-space: nowrap;
+    }
+    .tq-kpi.is-ok { background: var(--al-ok-f); color: var(--al-ok); border-color: rgba(14, 148, 103, .28); }
+    .tq-kpi.is-warn { background: var(--al-warn-f); color: var(--al-warn); border-color: rgba(205, 146, 68, .35); }
+    .tq-kpi small { font-weight: 800; opacity: .85; }
+    .tq-resumen-estado { flex: none; }
+    .tq-resumen-flecha {
+        flex: none; width: 24px; height: 24px; border-radius: 6px;
+        display: flex; align-items: center; justify-content: center;
+        color: var(--al-suave); font-size: .72rem; transition: transform .18s ease;
+    }
+    .tq-grupo-compacto[open] > .tq-grupo-resumen .tq-resumen-flecha { transform: rotate(180deg); color: var(--tq-tono); }
+    .tq-detalle-subcab {
+        display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem;
+        padding: .65rem 1.15rem; background: var(--al-fondo-2); border-bottom: 1px solid var(--al-borde);
+    }
+    .tq-detalle-titulo { font-size: .86rem; font-weight: 800; color: var(--al-texto); flex: 1 1 100%; }
+    .tq-detalle-subcab .tq-proyecto { margin-top: 0; }
+    .tq-grupo-compacto .tq-pasos { padding: .6rem 1.15rem; }
+    .tq-grupo-compacto .tq-equipo { padding: .85rem 1.15rem .35rem; }
+    .tq-grupo-compacto .tq-archivos { padding: .75rem 1.15rem 1rem; }
+
+    @media (max-width: 991.98px) {
+        .tq-grupo-resumen { flex-wrap: wrap; gap: .45rem .6rem; }
+        .tq-resumen-kpis { order: 4; flex-basis: 100%; padding-left: 2.35rem; }
+    }
+
+    /* Nombre/título de investigación del grupo */
+    .tq-investigacion {
+        display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+        margin-top: .32rem; font-size: .8rem; color: var(--al-texto); line-height: 1.35;
+    }
+    .tq-investigacion > i { color: var(--al-oro); font-size: .76rem; flex: none; }
+    .tq-investigacion-editar {
+        border: 1px solid var(--al-borde); background: var(--al-fondo); color: var(--al-suave);
+        width: 24px; height: 24px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center;
+        font-size: .68rem; cursor: pointer; transition: border-color .15s ease, color .15s ease;
+    }
+    .tq-investigacion-editar:hover { border-color: var(--al-oro); color: var(--al-texto); }
+    .tq-resumen-meta .tq-meta-grupo { font-weight: 600; color: var(--al-suave); }
+
+
+/* ── Valoración 1–5 y Selección para Repositorio ───────────────────────────── */
+.tq-kpi.is-repo { background: rgba(16, 185, 129, .14); color: #047857; border-color: rgba(16, 185, 129, .35); }
+.tq-valoracion { margin-top: 1rem; padding: .9rem 1rem; border: 1px solid var(--al-borde); border-radius: 12px; background: var(--al-fondo); }
+.tq-val-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .65rem; }
+.tq-val-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-weight: 800; font-size: .88rem; color: var(--al-texto); }
+.tq-val-titulo > i { color: var(--al-oro); }
+.tq-val-lista { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .75rem; }
+.tq-val-item { padding: .5rem .7rem; border-radius: 8px; background: var(--al-superficie, #fff); border: 1px solid var(--al-borde); }
+.tq-val-item-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; font-size: .8rem; color: var(--al-texto); }
+.tq-val-rol { font-size: .7rem; font-weight: 700; text-transform: uppercase; padding: .1rem .45rem; border-radius: 999px; background: rgba(51, 68, 90, .1); color: var(--al-petroleo); }
+.tq-val-estrellas { display: inline-flex; align-items: center; gap: .2rem; font-size: .78rem; }
+.tq-val-estrellas .is-on { color: #d97706; }
+.tq-val-estrellas .is-off { color: var(--al-borde); }
+.tq-val-estrellas small { color: var(--al-suave); }
+.tq-val-comentario { margin: .3rem 0 0; font-size: .78rem; color: var(--al-suave); }
+.tq-val-form { display: flex; flex-direction: column; gap: .6rem; padding-top: .65rem; border-top: 1px dashed var(--al-borde); }
+.tq-val-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .4rem; }
+.tq-val-opcion { display: flex; align-items: flex-start; gap: .4rem; margin: 0; padding: .45rem .55rem; border: 1px solid var(--al-borde); border-radius: 8px; background: var(--al-superficie, #fff); cursor: pointer; transition: border-color .15s, background .15s; }
+.tq-val-opcion:has(input:checked) { border-color: var(--al-oro); background: rgba(205, 146, 68, .1); }
+.tq-val-opcion input { margin-top: .2rem; accent-color: var(--al-oro); }
+.tq-val-opcion span { display: flex; flex-direction: column; line-height: 1.2; }
+.tq-val-opcion strong { font-size: .8rem; color: var(--al-texto); }
+.tq-val-opcion small { font-size: .7rem; color: var(--al-suave); margin-top: .15rem; }
+.tq-val-acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.tq-val-acciones .form-control { flex: 1; min-width: 220px; }

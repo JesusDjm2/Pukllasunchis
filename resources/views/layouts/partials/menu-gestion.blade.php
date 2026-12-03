@@ -16,9 +16,9 @@
     // Patrones de ruta de cada submenú: si la página actual coincide, el submenú se abre.
     $grupos = [
         'mgAcademico' => ['programa.*', 'ciclo.*', 'curso.*', 'periodoactual.*', 'periodos.*', 'competencias.*', 'capacidades.*', 'estandares.*', 'enfoques.*', 'proyectos.*'],
-        'mgSeguimiento' => ['admin.asistencias.*', 'expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*'],
+        'mgSeguimiento' => ['admin.asistencias.*', 'expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*', 'admin.taqe.*'],
         'mgAdmision' => ['admin-fids.*', 'regulares.*', 'postulantes.ppd.*'],
-        'mgComunicacion' => ['bolsa-trabajo.*', 'admin.comunicados.*', 'admin.minkarikuy.*', 'trabajo.*', 'listaPostulantes', 'bitacora.*', 'admin.taqe.*'],
+        'mgComunicacion' => ['bolsa-trabajo.*', 'admin.comunicados.*', 'admin.minkarikuy.*', 'trabajo.*', 'listaPostulantes', 'bitacora.*', 'admin.reclamos.*'],
     ];
     $abierto = fn (string $id) => request()->routeIs(...$grupos[$id]);
     $activo = fn (...$patrones) => request()->routeIs(...$patrones) ? 'active' : '';
@@ -46,7 +46,9 @@
                 <a class="collapse-item {{ $activo('capacidades.*') }}" href="{{ route('capacidades.index') }}">Capacidades</a>
                 <a class="collapse-item {{ $activo('estandares.*') }}" href="{{ route('estandares.index') }}">Estándares</a>
                 <a class="collapse-item {{ $activo('enfoques.*') }}" href="{{ route('enfoques.index') }}">Enfoques</a>
-                <a class="collapse-item {{ $activo('proyectos.*') }}" href="{{ route('proyectos.index') }}">Proyectos integradores</a>
+                @if ($esSA)
+                    <a class="collapse-item {{ $activo('proyectos.*') }}" href="{{ route('proyectos.index') }}">Proyectos integradores</a>
+                @endif
             </div>
         </div>
     </li>
@@ -88,12 +90,15 @@
                 @if ($esSA && Route::has('titulacion.index'))
                     <a class="collapse-item {{ $activo('titulacion.*') }}" href="{{ route('titulacion.index') }}">Titulación</a>
                 @endif
+                @if ($esSA && Route::has('admin.taqe.index'))
+                    <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones</a>
+                @endif
             </div>
         </div>
     </li>
 
-    {{-- ══ ADMISIÓN Y ATENCIÓN ══ --}}
-    <div class="pk-sb-titulo">Admisión y atención</div>
+    {{-- ══ ADMISIÓN ══ --}}
+    <div class="pk-sb-titulo">Admisión</div>
 
     <li class="nav-item">
         <a class="nav-link pk-sb-link {{ $abierto('mgAdmision') ? 'is-activo' : 'collapsed' }}" href="#" data-toggle="collapse" data-target="#mgAdmision"
@@ -108,9 +113,14 @@
             </div>
         </div>
     </li>
+
+    {{-- ══ ACERVO HISTÓRICO: IESP RICARDO PALMA ══ --}}
+    <div class="pk-sb-titulo">Histórico</div>
+
+    {{-- Un solo enlace: las secciones (actas, estudiantes, carreras, carga) son pestañas dentro del módulo --}}
     <li class="nav-item">
-        <a class="nav-link pk-sb-link {{ $linkActivo('admin.reclamos.*') }}" href="{{ route('admin.reclamos.todas') }}" title="Libro de reclamaciones">
-            <span class="pk-sb-icono"><i class="fas fa-file-signature"></i></span><span class="pk-sb-texto">Libro de reclamaciones</span>
+        <a class="nav-link pk-sb-link {{ $linkActivo('rp.*') }}" href="{{ route('rp.dashboard') }}" title="IESP Ricardo Palma (1995-2015)">
+            <span class="pk-sb-icono"><i class="fas fa-archive"></i></span><span class="pk-sb-texto">Ricardo Palma</span>
         </a>
     </li>
 @endif
@@ -131,6 +141,7 @@
                     <a class="collapse-item {{ $activo('admin.comunicados.*') }}" href="{{ route('admin.comunicados.index') }}">Comunicados</a>
                     <a class="collapse-item {{ $activo('bolsa-trabajo.*') }}" href="{{ route('bolsa-trabajo.ofertas.index') }}">Bolsa de trabajo</a>
                     <a class="collapse-item {{ $activo('admin.minkarikuy.*') }}" href="{{ route('admin.minkarikuy.index') }}">Mink'arikuy</a>
+                    <a class="collapse-item {{ $activo('admin.reclamos.*') }}" href="{{ route('admin.reclamos.todas') }}">Libro de reclamaciones</a>
                 @endif
                 @if ($esAdminB)
                     <h6 class="collapse-header {{ $esAdmin ? 'mt-2' : '' }}">Bolsa (registros)</h6>
@@ -142,8 +153,13 @@
                     {{-- Solo super admin: sus rutas exigen role:super-admin --}}
                     <h6 class="collapse-header mt-2">Control del sistema</h6>
                     <a class="collapse-item {{ $activo('bitacora.*') }}" href="{{ route('bitacora.index') }}">Bitácora de accesos</a>
-                    @if (Route::has('admin.taqe.index'))
-                        <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Taq'e — Gestión</a>
+                    @if (Route::has('pukllabot.reindexar'))
+                        {{-- Tras editar storage/app/pukllabot (enlaces, FAQ): el chat responde con lo nuevo. --}}
+                        <form method="POST" action="{{ route('pukllabot.reindexar') }}" class="m-0"
+                              onsubmit="return confirm('¿Reindexar el conocimiento de PukllaBot con los textos actuales?');">
+                            @csrf
+                            <button type="submit" class="collapse-item border-0 bg-transparent w-100 text-left">Reindexar PukllaBot</button>
+                        </form>
                     @endif
                 @endif
             </div>

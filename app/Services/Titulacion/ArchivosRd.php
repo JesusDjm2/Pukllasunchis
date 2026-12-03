@@ -43,6 +43,33 @@ class ArchivosRd
         return $url && preg_match('~/titulacion/rd/archivo/([0-9a-f\-]{36}\.pdf)$~i', $url, $m) ? $m[1] : null;
     }
 
+    /** Texto del botón que abre el documento de una RD: «Ver PDF» (del sistema), «Ver en Drive» u «Ver enlace». */
+    public static function etiqueta(?string $url): string
+    {
+        return match (true) {
+            (bool) self::nombreDesdeUrl($url) => 'Ver PDF',
+            str_contains((string) parse_url((string) $url, PHP_URL_HOST), 'google.com') => 'Ver en Drive',
+            default => 'Ver enlace',
+        };
+    }
+
+    /**
+     * ¿El PDF lo generó el sistema (y no se subió firmado/escaneado)? No hay columna que lo diga:
+     * los PDF de dompdf llevan «Producer (dompdf … + CPDF)» en sus primeros bytes (en UTF-16).
+     */
+    public static function generadoPorSistema(?string $url): bool
+    {
+        $nombre = self::nombreDesdeUrl($url);
+        $ruta = $nombre ? self::ruta($nombre) : null;
+        if (! $ruta || ! ($f = @fopen($ruta, 'rb'))) {
+            return false;
+        }
+        $inicio = (string) fread($f, 4096);
+        fclose($f);
+
+        return stripos(str_replace("\0", '', $inicio), 'dompdf') !== false;
+    }
+
     public static function ruta(string $nombre): ?string
     {
         if (! preg_match('/^[0-9a-f\-]{36}\.pdf$/i', $nombre) || ! Storage::disk('local')->exists(self::CARPETA.'/'.$nombre)) {

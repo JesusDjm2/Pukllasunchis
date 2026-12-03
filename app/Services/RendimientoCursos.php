@@ -44,10 +44,47 @@ class RendimientoCursos
                 }
             }
         }
-        foreach (DB::table('calificacionesppds')->whereIn('curso_id', $ids)->get(['ppd_id', 'curso_id', 'calificacion_sistema']) as $f) {
-            $nota = self::numero($f->calificacion_sistema);
-            if ($nota !== null) {
-                $notas[$f->curso_id]['p'.$f->ppd_id] = $nota;
+        $filasPpd = DB::table('calificacionesppds')
+            ->whereIn('curso_id', $ids)
+            ->get(['ppd_id', 'user_id', 'curso_id', 'calificacion_sistema']);
+
+        if ($filasPpd->isNotEmpty()) {
+            $ppdUserMap = DB::table('ppds')
+                ->whereIn('id', $filasPpd->pluck('ppd_id')->filter()->unique())
+                ->pluck('user_id', 'id');
+
+            $programaPorCurso = DB::table('cursos')
+                ->join('ciclos', 'ciclos.id', '=', 'cursos.ciclo_id')
+                ->whereIn('cursos.id', $filasPpd->pluck('curso_id')->unique())
+                ->pluck('ciclos.programa_id', 'cursos.id');
+
+            // Misma cohorte vigente que Curso::porcentajePPD() y CalificacionesPpdService:
+            // excluye egresados y retirados de años anteriores para no mezclar notas históricas.
+            $usuariosVigentesPpd = \App\Models\User::where(function ($q) {
+                $q->whereHas('roles', fn ($r) => $r->where('name', 'alumnoB'))
+                    ->orWhere(function ($q2) {
+                        $q2->whereHas('roles', fn ($r) => $r->where('name', 'inhabilitado'))
+                            ->where('perfil', '!=', 'Retirado');
+                    });
+            })
+                ->where(function ($q) {
+                    $q->whereNull('condicion')->orWhere('condicion', '!=', 'Egresado');
+                })
+                ->pluck('programa_id', 'id');
+
+            foreach ($filasPpd as $f) {
+                $uid = $f->user_id ?? ($ppdUserMap[$f->ppd_id] ?? null);
+                if (! $uid || ! $usuariosVigentesPpd->has($uid)) {
+                    continue;
+                }
+                $programaCurso = $programaPorCurso[$f->curso_id] ?? null;
+                if ($programaCurso && (int) $usuariosVigentesPpd->get($uid) !== (int) $programaCurso) {
+                    continue;
+                }
+                $nota = self::numero($f->calificacion_sistema);
+                if ($nota !== null) {
+                    $notas[$f->curso_id]['p'.$uid] = $nota;
+                }
             }
         }
 

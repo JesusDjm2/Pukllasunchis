@@ -29,7 +29,7 @@ class TaqeController extends Controller
     {
         $alumno = auth()->user()?->alumno;
 
-        // Taq'e es un espacio de trabajo entre alumnos activos: uno inhabilitado
+        // Investigaciones es un espacio de trabajo entre alumnos activos: uno inhabilitado
         // (retirado, con licencia, con deuda o cualquier otro motivo — el
         // criterio es "tiene el rol inhabilitado", sin excepción, a diferencia
         // de otros módulos que sí dejan pasar Deuda/Licencia) no debe poder
@@ -70,7 +70,7 @@ class TaqeController extends Controller
             ? $alumno->taqeGrupos()
                 ->wherePivot('estado', 'aceptado')
                 ->where('periodo_actual_id', $periodoActual->id)
-                ->with(['curso', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+                ->with(['curso', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
                 ->get()
             : collect();
 
@@ -87,16 +87,17 @@ class TaqeController extends Controller
         $gruposAnteriores = $alumno->taqeGrupos()
             ->wherePivot('estado', 'aceptado')
             ->when($periodoActual, fn ($q) => $q->where('periodo_actual_id', '!=', $periodoActual->id))
-            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
             ->orderByDesc('periodo_actual_id')
             ->get();
 
-        // Proyecto Integrador del alumno = el de SU ciclo. Solo puede formar grupo en cursos de ese
-        // mismo proyecto (un alumno de Ciclo V no hace el proyecto de Ciclo II, aunque lleve un curso de II).
+        // Proyecto Integrador del alumno = el de SU ciclo. Solo puede formar grupo en cursos de SU mismo
+        // ciclo (un alumno de Ciclo I no arma grupo en un curso de Ciclo II aunque compartan proyecto).
         $alumno->loadMissing('ciclo.proyecto');
         $proyectoAlumno = $alumno->ciclo?->proyecto;
+        $ciclosPermitidos = $proyectoAlumno ? $this->ciclosHermanos($alumno->ciclo_id) : collect();
         $cursosSinGrupo = $misGrupos->isNotEmpty() ? collect() : $cursos
-            ->filter(fn ($curso) => $proyectoAlumno && (int) $curso->ciclo?->proyecto_id === (int) $proyectoAlumno->id)
+            ->filter(fn ($curso) => $ciclosPermitidos->contains((int) $curso->ciclo_id))
             ->values();
 
         // Para los grupos donde el propio alumno es el organizador, se
@@ -108,9 +109,10 @@ class TaqeController extends Controller
             foreach ($misGrupos as $grupo) {
                 if ($grupo->creador_alumno_id === $alumno->id) {
                     $yaEnGrupo = $grupo->alumnos->pluck('id');
-                    $companerosPorGrupo[$grupo->id] = $this->companerosDisponibles($grupo->curso, $periodoActual, $alumno->id, $grupo->proyecto_id)
-                        ->reject(fn ($a) => $yaEnGrupo->contains($a->id))
-                        ->values();
+                    $companerosPorGrupo[$grupo->id] = $this->companerosJson(
+                        $this->companerosDisponibles($grupo->curso, $periodoActual, $alumno->id, $grupo->proyecto_id)
+                            ->reject(fn ($a) => $yaEnGrupo->contains($a->id))
+                    );
                 }
             }
         }
@@ -139,10 +141,7 @@ class TaqeController extends Controller
 
         $compañeros = $this->companerosDisponibles($curso, $periodoActual, $alumno->id, $this->proyectoDelAlumno($alumno));
 
-        return response()->json($compañeros->map(fn ($a) => [
-            'id' => $a->id,
-            'nombre' => $a->apellidos.', '.$a->nombres.' — DNI '.$a->dni,
-        ]));
+        return response()->json($this->companerosJson($compañeros));
     }
 
     public function store(Request $request)
@@ -152,6 +151,7 @@ class TaqeController extends Controller
 
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
+            'titulo_investigacion' => 'nullable|string|max:500',
             'curso_id' => 'required|exists:cursos,id',
             'integrantes' => 'nullable|array',
             'integrantes.*' => 'exists:alumnos,id',
@@ -176,10 +176,10 @@ class TaqeController extends Controller
         // Proyecto Integrador: el curso debe tener uno y debe ser el del ciclo del propio alumno.
         $proyectoId = $curso->ciclo?->proyecto_id;
         if (! $proyectoId) {
-            return back()->withInput()->with('error', "El ciclo de ese curso no tiene un Proyecto Integrador asignado. Avisa a la coordinación para poder formar tu grupo Taq'e.");
+            return back()->withInput()->with('error', "El ciclo de ese curso no tiene un Proyecto Integrador asignado. Avisa a la coordinación para poder formar tu grupo de Investigaciones.");
         }
-        if ((int) $this->proyectoDelAlumno($alumno) !== (int) $proyectoId) {
-            return back()->withInput()->with('error', 'Ese curso pertenece al Proyecto Integrador de otro ciclo. Solo puedes formar grupo en el Proyecto Integrador de tu ciclo.');
+        if (! $this->ciclosHermanos($alumno->ciclo_id)->contains((int) $curso->ciclo_id)) {
+            return back()->withInput()->with('error', 'Ese curso es de otro ciclo. Solo puedes formar grupo en un curso de tu propio ciclo.');
         }
 
         // Un grupo por alumno y periodo (de cualquier curso).
@@ -188,11 +188,12 @@ class TaqeController extends Controller
             ->where('periodo_actual_id', $periodoActual->id)
             ->exists();
         if ($yaTieneGrupo) {
-            return back()->withInput()->with('error', "Ya perteneces a un grupo Taq'e este periodo. Solo se puede estar en un grupo por periodo.");
+            return back()->withInput()->with('error', "Ya perteneces a un grupo de Investigaciones este periodo. Solo se puede estar en un grupo por periodo.");
         }
 
         $grupo = TaqeGrupo::create([
             'nombre' => $data['nombre'],
+            'titulo_investigacion' => filled($data['titulo_investigacion'] ?? null) ? trim($data['titulo_investigacion']) : null,
             'curso_id' => $curso->id,
             'ciclo_id' => $curso->ciclo_id,
             'programa_id' => $curso->ciclo->programa_id,
@@ -220,7 +221,7 @@ class TaqeController extends Controller
             ->whereHas('user.roles', fn ($r) => $r->where('name', 'inhabilitado'))
             ->pluck('id');
 
-        $deOtroProyecto = $this->alumnoIdsDeOtroProyecto($integrantesIds, $proyectoId);
+        $deOtroProyecto = $this->alumnoIdsDeOtroCiclo($integrantesIds, $curso->ciclo_id);
 
         $integrantesOmitidosPorGrupo = $integrantesIds->intersect($comprometidos);
         $integrantesOmitidosPorInhabilitado = $integrantesIds->intersect($inhabilitados)->diff($integrantesOmitidosPorGrupo);
@@ -252,7 +253,7 @@ class TaqeController extends Controller
             $nombres = Alumno::whereIn('id', $integrantesOmitidosPorProyecto)->get()
                 ->map(fn ($a) => $a->apellidos.', '.$a->nombres)
                 ->implode('; ');
-            $mensaje .= ' No se pudo invitar a: '.$nombres.' (su ciclo tiene otro Proyecto Integrador).';
+            $mensaje .= ' No se pudo invitar a: '.$nombres.' (es de otro ciclo).';
         }
 
         return redirect()->route('taqe.index')->with('success', $mensaje);
@@ -280,11 +281,11 @@ class TaqeController extends Controller
                 ->exists();
 
             if ($yaTieneOtroGrupo) {
-                return back()->with('error', "Ya perteneces a un grupo Taq'e este periodo (solo se puede estar en uno). Sal de él primero si quieres cambiarte a este.");
+                return back()->with('error', "Ya perteneces a un grupo de Investigaciones este periodo (solo se puede estar en uno). Sal de él primero si quieres cambiarte a este.");
             }
 
-            if ($grupo->proyecto_id && (int) $this->proyectoDelAlumno($alumno) !== (int) $grupo->proyecto_id) {
-                return back()->with('error', 'No puedes unirte: ese grupo trabaja el Proyecto Integrador de otro ciclo. Solo puedes participar en el de tu ciclo.');
+            if ($grupo->ciclo_id && ! $this->ciclosHermanos((int) $grupo->ciclo_id)->contains((int) $alumno->ciclo_id)) {
+                return back()->with('error', 'No puedes unirte: ese grupo es de otro ciclo. Solo puedes participar en un grupo de tu mismo ciclo.');
             }
         }
 
@@ -307,7 +308,7 @@ class TaqeController extends Controller
                         try {
                             $integrante->user->notify(new TaqeMiembroAcepto($grupo, $alumno));
                         } catch (\Throwable $e) {
-                            Log::warning("Notificación de nuevo integrante Taq'e a alumno {$integrante->id}: ".$e->getMessage());
+                            Log::warning("Notificación de nuevo integrante de Investigaciones a alumno {$integrante->id}: ".$e->getMessage());
                         }
                     }
                 });
@@ -360,7 +361,7 @@ class TaqeController extends Controller
                 try {
                     $integrante->user->notify(new TaqeMiembroSalio($grupo, $alumno, $huboCambioDeOrganizador));
                 } catch (\Throwable $e) {
-                    Log::warning("Notificación de salida de grupo Taq'e a alumno {$integrante->id}: ".$e->getMessage());
+                    Log::warning("Notificación de salida de grupo de Investigaciones a alumno {$integrante->id}: ".$e->getMessage());
                 }
             }
         }
@@ -391,7 +392,7 @@ class TaqeController extends Controller
             try {
                 $integrante->user->notify(new TaqeIntegranteRetirado($grupo));
             } catch (\Throwable $e) {
-                Log::warning("Notificación de retiro de grupo Taq'e a alumno {$integrante->id}: ".$e->getMessage());
+                Log::warning("Notificación de retiro de grupo de Investigaciones a alumno {$integrante->id}: ".$e->getMessage());
             }
         }
 
@@ -435,7 +436,7 @@ class TaqeController extends Controller
             ->whereHas('user.roles', fn ($r) => $r->where('name', 'inhabilitado'))
             ->pluck('id');
 
-        $deOtroProyecto = $this->alumnoIdsDeOtroProyecto($integrantesIds, $grupo->proyecto_id);
+        $deOtroProyecto = $this->alumnoIdsDeOtroCiclo($integrantesIds, $grupo->ciclo_id);
 
         $omitidosPorGrupo = $integrantesIds->intersect($comprometidos);
         $omitidosPorInhabilitado = $integrantesIds->intersect($inhabilitados)->diff($omitidosPorGrupo);
@@ -475,7 +476,7 @@ class TaqeController extends Controller
             $nombres = Alumno::whereIn('id', $omitidosPorProyecto)->get()
                 ->map(fn ($a) => $a->apellidos.', '.$a->nombres)
                 ->implode('; ');
-            $mensaje .= ' No se pudo invitar a: '.$nombres.' (su ciclo tiene otro Proyecto Integrador).';
+            $mensaje .= ' No se pudo invitar a: '.$nombres.' (es de otro ciclo).';
         }
 
         return back()->with('success', $mensaje);
@@ -715,11 +716,29 @@ class TaqeController extends Controller
             try {
                 $nuevoOrganizador->user->notify(new TaqeOrganizadorCambiado($grupo));
             } catch (\Throwable $e) {
-                Log::warning("Notificación de nuevo organizador Taq'e a alumno {$nuevoOrganizador->id}: ".$e->getMessage());
+                Log::warning("Notificación de nuevo organizador de Investigaciones a alumno {$nuevoOrganizador->id}: ".$e->getMessage());
             }
         }
 
         return back()->with('success', $nuevoOrganizador->apellidos.', '.$nuevoOrganizador->nombres.' ahora es el organizador del grupo.');
+    }
+
+    /** Registra o actualiza el nombre/título de la investigación del grupo (cualquier integrante aceptado). */
+    public function actualizarInvestigacion(Request $request, TaqeGrupo $grupo)
+    {
+        $alumno = $this->alumnoActual();
+        abort_unless($alumno, 403);
+        $this->verificarIntegranteAceptado($grupo, $alumno);
+        $this->bloquearSiPeriodoCerrado($grupo);
+
+        $data = $request->validate([
+            'titulo_investigacion' => 'required|string|max:500',
+        ]);
+
+        $grupo->titulo_investigacion = trim($data['titulo_investigacion']);
+        $grupo->save();
+
+        return back()->with('success', 'Nombre de la investigación actualizado.');
     }
 
     /**
@@ -753,7 +772,7 @@ class TaqeController extends Controller
             try {
                 $investigador->notify(new TaqeSolicitudAyudaCreada($solicitud));
             } catch (\Throwable $e) {
-                Log::warning("Notificación de solicitud de ayuda Taq'e a investigador {$investigador->id}: ".$e->getMessage());
+                Log::warning("Notificación de solicitud de ayuda de Investigaciones a investigador {$investigador->id}: ".$e->getMessage());
             }
         }
 

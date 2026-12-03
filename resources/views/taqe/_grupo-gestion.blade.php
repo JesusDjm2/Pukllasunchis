@@ -1,5 +1,5 @@
 {{--
-    Tarjeta de un grupo Taq'e para docente, Investigador y Super Admin — misma estructura que la del
+    Tarjeta de un grupo de Investigaciones para docente, Investigador y Super Admin — misma estructura que la del
     alumno (alumnos/taqe/index): cabecera con el tono de su Proyecto Integrador, avance en 3 pasos, equipo a
     todo el ancho y debajo Evidencias (izquierda) | Trabajo final (derecha).
     Espera: $grupo; opcionales:
@@ -14,15 +14,111 @@
     $superAdmin = $superAdmin ?? false;
     $mostrarContexto = $mostrarContexto ?? true;
     $soloLectura = $soloLectura ?? false;
+    $compacto = $compacto ?? false;
     $integrantes = $grupo->alumnos->reject(fn ($i) => $i->pivot->estado === 'rechazado')
         ->sortBy(fn ($i) => [$i->id === $grupo->creador_alumno_id ? 0 : 1, $i->pivot->estado === 'aceptado' ? 0 : 1]);
+    $aceptados = $integrantes->where('pivot.estado', 'aceptado')->count();
+    $pendientes = $integrantes->where('pivot.estado', 'pendiente')->count();
+    $nEvid = $grupo->evidencias->count();
+    $nFinal = $grupo->finales->count();
+    $entregado = $grupo->estaEntregado();
+    $promedioValoracion = $grupo->promedioValoracion();
+    $programasIntegrantes = $integrantes->map(fn ($i) => optional($i->programa)->nombre)->filter()->unique()->values();
+    $textoBusqueda = $compacto
+        ? mb_strtolower(implode(' ', array_filter([
+            $grupo->nombre,
+            $grupo->titulo_investigacion,
+            optional($grupo->curso)->nombre,
+            optional($grupo->proyecto)->nombre,
+            optional($grupo->proyecto)->producto,
+            optional($grupo->periodoActual)->nombre,
+            optional($grupo->programa)->nombre,
+            optional($grupo->ciclo)->nombre ? 'ciclo '.$grupo->ciclo->nombre : null,
+            $integrantes->map(fn ($i) => $i->apellidos.' '.$i->nombres.' '.optional($i->programa)->nombre)->implode(' '),
+        ])))
+        : '';
 @endphp
+
+@if ($compacto)
+<details class="al-card tq-grupo tq-grupo-compacto" data-tono="{{ $grupo->proyecto_id ? $grupo->proyecto_id % 6 : '' }}"
+    data-tq-grupo data-estado="{{ $grupo->estado }}" data-entregado="{{ $entregado ? '1' : '0' }}"
+    data-promedio="{{ $promedioValoracion !== null ? $promedioValoracion : '' }}"
+    data-repositorio="{{ $grupo->seleccionado_repositorio ? '1' : '0' }}"
+    data-buscar="{{ $textoBusqueda }}">
+    <summary class="tq-grupo-resumen">
+        <span class="tq-resumen-icono"><i class="fas fa-flask"></i></span>
+        <div class="tq-resumen-main">
+            <div class="tq-resumen-titulo" title="{{ $grupo->titulo_investigacion ?: $grupo->nombre }}">
+                {{ $grupo->titulo_investigacion ?: $grupo->nombre }}
+            </div>
+            <div class="tq-resumen-meta">
+                @if ($grupo->titulo_investigacion)<span class="tq-meta-grupo"><i class="fas fa-users"></i> {{ $grupo->nombre }}</span>@endif
+                @if ($grupo->curso)<span class="tq-meta-curso">{{ $grupo->curso->nombre }}</span>@endif
+                @if ($mostrarContexto)
+                    @if ($grupo->periodoActual)<span><i class="far fa-calendar-alt"></i> {{ $grupo->periodoActual->nombre }}</span>@endif
+                    @if ($programasIntegrantes->isNotEmpty())
+                        <span title="{{ $programasIntegrantes->implode(' · ') }}"><i class="fas fa-graduation-cap"></i> {{ $programasIntegrantes->count() > 1 ? $programasIntegrantes->count().' programas' : $programasIntegrantes->first() }}</span>
+                    @elseif ($grupo->programa)
+                        <span><i class="fas fa-graduation-cap"></i> {{ $grupo->programa->nombre }}</span>
+                    @endif
+                    @if ($grupo->ciclo)<span><i class="fas fa-layer-group"></i> Ciclo {{ $grupo->ciclo->nombre }}</span>@endif
+                @endif
+            </div>
+        </div>
+        <div class="tq-resumen-kpis">
+            <span class="tq-kpi {{ $aceptados > 1 ? 'is-ok' : '' }}" title="Integrantes aceptados{{ $pendientes ? ' (+'.$pendientes.' pendientes)' : '' }}">
+                <i class="fas fa-users"></i> {{ $aceptados }}@if ($pendientes > 0)<small>+{{ $pendientes }}</small>@endif
+            </span>
+            <span class="tq-kpi {{ $nEvid > 0 ? 'is-ok' : '' }}" title="Evidencias subidas">
+                <i class="fas fa-images"></i> {{ $nEvid }}
+            </span>
+            <span class="tq-kpi {{ $entregado ? 'is-ok' : ($nFinal > 0 ? 'is-warn' : '') }}" title="Trabajo final">
+                <i class="fas fa-flag-checkered"></i> {{ $entregado ? 'Entregado' : ($nFinal > 0 ? $nFinal.' borrador' : 'Pendiente') }}
+            </span>
+            @if ($promedioValoracion !== null)
+                <span class="tq-kpi is-warn" title="Valoración promedio ({{ $grupo->valoraciones->count() }})">
+                    <i class="fas fa-star"></i> {{ number_format($promedioValoracion, 1) }}
+                </span>
+            @endif
+            @if ($grupo->seleccionado_repositorio)
+                <span class="tq-kpi is-repo" title="Seleccionado para Repositorio / Tesis">
+                    <i class="fas fa-bookmark"></i> <span class="d-none d-lg-inline">Repositorio</span>
+                </span>
+            @endif
+        </div>
+        <span class="al-badge {{ $grupo->estado === 'finalizado' ? 'is-ok' : 'is-info' }} tq-resumen-estado">
+            <i class="fas {{ $grupo->estado === 'finalizado' ? 'fa-flag-checkered' : 'fa-spinner' }}"></i>
+            <span class="d-none d-md-inline">{{ $grupo->estado === 'finalizado' ? 'Finalizado' : 'En proceso' }}</span>
+        </span>
+        <span class="tq-resumen-flecha" aria-hidden="true"><i class="fas fa-chevron-down"></i></span>
+    </summary>
+    <div class="tq-grupo-detalle">
+        <div class="tq-detalle-subcab">
+            <div class="tq-detalle-titulo">
+                @if ($grupo->titulo_investigacion)
+                    <span><i class="fas fa-book-open mr-1" style="color: var(--tq-tono);"></i> {{ $grupo->titulo_investigacion }}</span>
+                    <small class="d-block font-weight-normal text-muted mt-1">Grupo: {{ $grupo->nombre }}</small>
+                @else
+                    {{ $grupo->nombre }}
+                @endif
+            </div>
+            @if ($grupo->proyecto)
+                <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
+            @endif
+            @if ($soloLectura)
+                <span class="al-badge is-muted"><i class="fas fa-lock"></i> Solo lectura</span>
+            @endif
+        </div>
+@else
 <article class="al-card tq-grupo" data-tono="{{ $grupo->proyecto_id ? $grupo->proyecto_id % 6 : '' }}">
     <div class="al-card-cab">
         <span class="al-card-cab-icono"><i class="fas fa-flask"></i></span>
         <div style="flex:1; min-width:0;">
             <h2>{{ $grupo->nombre }}</h2>
             <p>{{ optional($grupo->curso)->nombre }}</p>
+            @if ($grupo->titulo_investigacion)
+                <div class="tq-investigacion"><i class="fas fa-book-open"></i> <span><strong>Investigación:</strong> {{ $grupo->titulo_investigacion }}</span></div>
+            @endif
             @if ($grupo->proyecto)
                 <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
             @endif
@@ -42,6 +138,7 @@
             {{ $grupo->estado === 'finalizado' ? 'Finalizado' : 'En proceso' }}
         </span>
     </div>
+@endif
 
     @include('taqe._pasos')
 
@@ -87,7 +184,21 @@
 
     {{-- Evidencias (izquierda) | Trabajo final (derecha) --}}
     @include('taqe._archivos', ['grupo' => $grupo, 'rutaVer' => $rutaVer ?? null, 'rutaEliminar' => $rutaEliminar ?? null])
+
+    {{-- Valoración 1–5 (Encargados/Organizadores/Super Admin) y Selección para Repositorio --}}
+    @if (! $soloLectura)
+        @include('taqe._valoracion', [
+            'grupo' => $grupo,
+            'rutaValorar' => $rutaValorar ?? null,
+            'rutaRepositorio' => $rutaRepositorio ?? null,
+        ])
+    @endif
+@if ($compacto)
+    </div>
+</details>
+@else
 </article>
+@endif
 
 @if ($superAdmin)
     {{-- ── Gestionar integrantes (Super Admin): la lista de compañeros se carga al abrir ── --}}
@@ -117,7 +228,7 @@
                         @endforeach
                     @endif
 
-                    <p class="tq-modal-etiqueta mt-3">Invitar a compañeros del mismo curso</p>
+                    <p class="tq-modal-etiqueta mt-3">Invitar a compañeros del mismo ciclo (cualquier programa)</p>
                     <form action="{{ route('admin.taqe.integrantes.agregar', $grupo->id) }}" method="POST" class="taqe-sa-form-invitar" data-grupo="{{ $grupo->id }}">
                         @csrf
                         <div class="taqe-companion-list mb-2" data-lista-companeros>

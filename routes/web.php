@@ -518,3 +518,19 @@ Route::middleware('auth')->prefix('red-puklla')->name('red.')->group(function ()
     Route::get('/moderacion', [App\Http\Controllers\RedPukllaController::class,'moderacion'])->name('moderacion');
     Route::post('/moderacion', [App\Http\Controllers\RedPukllaController::class,'moderar'])->middleware('throttle:20,1')->name('moderar');
 });
+
+// ── Vistas previas para capturas de la Guía del Estudiante ───────────────
+Route::get('/guia-preview/{modo}', function ($modo) {
+    $alumno = App\Models\Alumno::find(361);
+    if (! $alumno) {
+        $alumno = App\Models\Alumno::where('ciclo_id', 2)->first();
+    }
+    if ($alumno && $alumno->user) {
+        auth()->login($alumno->user);
+    }
+    $periodoActual = App\Models\PeriodoActual::where('actual', true)->first();
+    return view('alumnos.taqe.guia_preview', compact('alumno', 'periodoActual', 'modo'));
+})->name('guia.preview');
+
+
+
