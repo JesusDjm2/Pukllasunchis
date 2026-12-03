@@ -94,6 +94,14 @@ class SincronizacionController extends TitulacionController
         return [sprintf('%04d-%02d-%02d', $anio, $meses[substr($m[2], 0, 3)], $m[1]), empty($m[3])];
     }
 
+    private const PATRONES_HOJA_XLSX = [
+        'exp-ppd-marilyn' => '/^EXP\.?\s*\(?PPD\)?/i',
+        'exp-fid-marilyn' => '/^EXP\.?\s*\(?FID\)?/i',
+        'expo-sust-marilyn' => '/^EXPO[\s\-]*SUST/i',
+        'ppd-carlos' => '/^PPD\s+ARCHIVO\s+GENERAL/i',
+        'fid-carlos' => '/^FID\s+ARCHIVO\s+GENERAL/i',
+    ];
+
     public function form()
     {
         return view('titulacion.sincronizar', ['paso' => 'subir', 'origenes' => self::ORIGENES]);
@@ -102,21 +110,27 @@ class SincronizacionController extends TitulacionController
     public function previsualizar(Request $request)
     {
         $data = $request->validate([
-            'archivo' => 'required|file|mimes:csv,txt,xlsx|max:10240',
+            'archivo' => 'required|file|mimes:csv,txt,xlsx|max:15360',
             'origen' => 'required|in:' . implode(',', array_keys(self::ORIGENES)),
         ], [
-            'archivo.mimes' => 'Sube la hoja exportada como CSV (Archivo › Descargar › Valores separados por comas) o, para los enlaces de las RD, el Excel (.xlsx).',
+            'archivo.mimes' => 'Sube el archivo Excel (.xlsx) o la hoja exportada como CSV (.csv).',
         ]);
         $esExcel = strtolower($request->file('archivo')->getClientOriginalExtension()) === 'xlsx';
         $pideExcel = self::ORIGENES[$data['origen']]['tipo'] === 'enlaces';
-        if ($esExcel !== $pideExcel) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['archivo' => $pideExcel
-                ? 'Los enlaces de las RD se leen del Excel: en Google Sheets, Archivo › Descargar › Microsoft Excel (.xlsx).'
-                : 'Esta hoja se sube como CSV (Archivo › Descargar › Valores separados por comas). El Excel es solo para «Enlaces de las RD».']);
+        if ($pideExcel && ! $esExcel) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'archivo' => 'Los enlaces de las RD se leen del Excel (.xlsx), porque el CSV pierde los hipervínculos.',
+            ]);
         }
 
         $token = (string) Str::uuid();
-        $request->file('archivo')->storeAs(self::CARPETA, $token . ($esExcel ? '.xlsx' : '.csv'), 'local');
+        if ($pideExcel) {
+            $request->file('archivo')->storeAs(self::CARPETA, $token . '.xlsx', 'local');
+        } elseif ($esExcel) {
+            $this->extraerHojaXlsxACsv($request->file('archivo')->getRealPath(), $data['origen'], storage_path('app/' . self::CARPETA . '/' . $token . '.csv'));
+        } else {
+            $request->file('archivo')->storeAs(self::CARPETA, $token . '.csv', 'local');
+        }
         session(["titulacion_sync.{$token}" => [
             'origen' => $data['origen'],
             'nombre' => $request->file('archivo')->getClientOriginalName(),
@@ -156,6 +170,41 @@ class SincronizacionController extends TitulacionController
         $base = storage_path('app/' . self::CARPETA . '/' . $token);
 
         return is_file($base . '.xlsx') ? $base . '.xlsx' : $base . '.csv';
+    }
+
+    /** Extrae solo la hoja correspondiente del .xlsx y la guarda como CSV UTF-8 para procesarla con el importador. */
+    private function extraerHojaXlsxACsv(string $rutaXlsx, string $origen, string $destinoCsv): void
+    {
+        @set_time_limit(300);
+        $patron = self::PATRONES_HOJA_XLSX[$origen] ?? null;
+        if (! $patron) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['archivo' => 'Este origen no admite conversión automática desde Excel.']);
+        }
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx');
+            $hojas = $reader->listWorksheetNames($rutaXlsx);
+            $hoja = collect($hojas)->first(fn (string $n) => preg_match($patron, trim($n)));
+            if (! $hoja) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'archivo' => 'El Excel no contiene la hoja esperada para «' . self::ORIGENES[$origen]['etiqueta'] . '». Hojas encontradas: ' . implode(', ', $hojas),
+                ]);
+            }
+            $reader->setReadDataOnly(true);
+            $reader->setLoadSheetsOnly([$hoja]);
+            $libro = $reader->load($rutaXlsx);
+            \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($destinoCsv));
+            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Csv($libro);
+            $writer->setDelimiter(',');
+            $writer->setEnclosure('"');
+            $writer->setLineEnding("\n");
+            $writer->setUseBOM(true);
+            $writer->save($destinoCsv);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            throw \Illuminate\Validation\ValidationException::withMessages(['archivo' => 'No se pudo leer el archivo Excel (.xlsx). Verifica que no esté dañado.']);
+        }
     }
 
     /**

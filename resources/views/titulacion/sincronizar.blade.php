@@ -57,9 +57,9 @@
                     <div class="col-lg-7">
                         <form method="POST" action="{{ route('titulacion.sincronizar.previa') }}" enctype="multipart/form-data" class="al-card">
                             @csrf
-                            <div class="al-card-cab">
+                                <div class="al-card-cab">
                                 <span class="al-card-cab-icono"><i class="fas fa-upload"></i></span>
-                                <div><h2>1. Sube la planilla</h2><p>Desde Google Sheets: Archivo › Descargar › Valores separados por comas (.csv), de la hoja correspondiente.</p></div>
+                                <div><h2>1. Sube la planilla</h2><p>Sube directamente el archivo Excel (.xlsx) o la hoja exportada en CSV (.csv).</p></div>
                             </div>
                             <div class="al-card-cuerpo">
                                 <div class="form-group">
@@ -72,8 +72,8 @@
                                     @endforeach
                                 </div>
                                 <div class="form-group">
-                                    <label class="font-weight-bold small text-uppercase text-muted" for="archivo">Archivo CSV (para «Enlaces de las RD», Excel .xlsx)</label>
-                                    <input type="file" name="archivo" id="archivo" accept=".csv,text/csv,.xlsx" class="form-control-file" required>
+                                    <label class="font-weight-bold small text-uppercase text-muted" for="archivo">Archivo Excel (.xlsx) o CSV (.csv)</label>
+                                    <input type="file" name="archivo" id="archivo" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="form-control-file" required>
                                 </div>
                                 <button type="submit" class="al-btn al-btn-petroleo" data-cargando="Analizando la planilla…"><i class="fas fa-search"></i> Ver vista previa</button>
                             </div>
