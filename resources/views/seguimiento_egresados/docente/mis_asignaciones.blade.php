@@ -1,7 +1,8 @@
 @extends('layouts.seguimiento')
 @section('titulo','Mis entrevistas · Red Puklla')
 @section('contenido')
-<h1>Mis entrevistas</h1><p>Tu trabajo docente, tutoría y otras funciones siguen disponibles en el menú institucional. Aquí aparecen únicamente tus asignaciones vigentes.</p>
+<x-seguimiento.encabezado seccion="entrevistas" titulo="Mis entrevistas"
+    subtitulo="Tus asignaciones vigentes de seguimiento. Tu trabajo docente, tutoría y otras funciones siguen en el menú institucional." />
 @include('seguimiento_egresados.partials.grupo_formacion')
 <form method="get"><input type="hidden" name="grupo_formacion" value="{{ $grupoFormacion }}"><label>Campaña <select name="campana_id"><option value="">Todas mis campañas vigentes</option>@foreach($campanas as $c)<option value="{{ $c->id }}" @selected($campanaId==$c->id)>{{ $c->nombre }} {{ $c->es_ensayo ? '(ensayo)' : '' }}</option>@endforeach</select></label><button class="btn btn-primary">Consultar</button></form>
 @include('seguimiento_egresados.partials.avance_grupos',['avancePorGrupo'=>$metricasDocente['por_grupo']??[]])

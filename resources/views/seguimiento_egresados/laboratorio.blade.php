@@ -3,226 +3,15 @@
 @section('contenido')
 <style>@scope (.seguimiento-panel) {
 
-        :scope {
-            --puklla-crema: #FAF8F5;
-            --puklla-ocre: #C88219;
-            --puklla-granate: #832128;
-            --puklla-granate-dark: #5C151B;
-            --puklla-verde: #1B7A49;
-            --puklla-azul: #2B579A;
-            --sidebar-bg: #1A1F2B;
-            --sidebar-hover: #262D3D;
-            --card-bg: #FFFFFF;
-            --ink: #2D3748;
-            --ink-muted: #718096;
-            --border-line: #E2E8F0;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            --radius: 12px;
-        }
+        :scope { --puklla-crema: var(--al-fondo-2); --puklla-ocre: var(--al-oro); --puklla-granate: var(--al-petroleo); --puklla-granate-dark: var(--al-petroleo-2); --puklla-verde: var(--al-ok); --puklla-azul: var(--al-petroleo); --card-bg: var(--al-fondo); --ink: var(--al-texto); --ink-muted: var(--al-suave); --border-line: var(--al-borde); --shadow: var(--al-sombra); --radius: 14px; color: var(--al-texto); }
         * { box-sizing: border-box; }
-        :scope, :scope {
-            margin: 0;
-            min-height: 100%;
-            font: 14px/1.5 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            color: var(--ink);
-            background: var(--puklla-crema);
-        }
         button, input, select, textarea { font: inherit; }
         button { cursor: pointer; }
-        a { color: var(--puklla-azul); text-decoration: none; }
-        a:hover { text-decoration: underline; }
 
-        #app-layout {
-            display: flex;
-            min-height: 100vh;
-        }
 
-        /* Sidebar */
-        .sidebar {
-            width: 275px;
-            background: var(--sidebar-bg);
-            color: var(--al-suave, #E2E8F0);
-            flex: none;
-            display: flex;
-            flex-direction: column;
-            position: sticky;
-            top: 0;
-            height: 100vh;
-            overflow-y: auto;
-            padding: 20px 16px;
-            border-right: 1px solid rgba(255,255,255,0.08);
-            z-index: 100;
-        }
-        .brand-box {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding-bottom: 18px;
-            margin-bottom: 16px;
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-        }
-        .brand-box img {
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-            border-radius: 8px;
-            background: var(--al-fondo, #fff);
-            padding: 4px;
-        }
-        .brand-title {
-            font-size: 15px;
-            font-weight: 800;
-            letter-spacing: -0.3px;
-            color: #FFF;
-            line-height: 1.2;
-        }
-        .brand-subtitle {
-            font-size: 11px;
-            color: var(--al-suave, #A0AEC0);
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .nav-label {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1.2px;
-            color: var(--al-suave, #718096);
-            font-weight: 800;
-            margin: 18px 8px 8px;
-        }
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            color: var(--al-suave, #CBD5E0);
-            border-radius: 8px;
-            font-weight: 600;
-            margin-bottom: 4px;
-            transition: all 0.2s;
-            border: 0;
-            background: transparent;
-            width: 100%;
-            text-align: left;
-        }
-        .nav-item:hover {
-            background: var(--sidebar-hover);
-            color: #FFF;
-            text-decoration: none;
-        }
-        .nav-item.active {
-            background: var(--puklla-granate);
-            color: #FFF;
-            box-shadow: 0 2px 8px rgba(131, 33, 40, 0.4);
-        }
-        .nav-icon {
-            font-size: 16px;
-            width: 24px;
-            text-align: center;
-        }
 
-        /* Main Workspace */
-        .main-content {
-            flex: 1;
-            min-width: 0;
-            display: flex;
-            flex-direction: column;
-        }
-        .top-navbar {
-            background: var(--al-fondo, #FFF);
-            height: 72px;
-            padding: 0 32px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            border-bottom: 1px solid var(--border-line);
-            box-shadow: 0 2px 10px rgba(0,0,0,0.03);
-            position: sticky;
-            top: 0;
-            z-index: 90;
-        }
-        .top-badge {
-            background: var(--al-warn-f, #FEF3C7);
-            color: var(--al-warn, #92400E);
-            border: 1px solid var(--al-warn-f, #FDE68A);
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .top-user {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        .user-avatar {
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            background: var(--puklla-granate);
-            color: #FFF;
-            display: grid;
-            place-items: center;
-            font-weight: 800;
-            font-size: 13px;
-        }
 
-        /* Container & Grid */
-        .container {
-            max-width: 1540px;
-            margin: 0 auto;
-            padding: 28px 32px 60px;
-            width: 100%;
-        }
 
-        /* Banner Hero */
-        .hero-banner {
-            background: linear-gradient(135deg, var(--puklla-granate) 0%, var(--puklla-granate-dark) 100%);
-            color: #FFF;
-            padding: 30px 36px;
-            border-radius: var(--radius);
-            box-shadow: var(--shadow);
-            margin-bottom: 28px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 24px;
-            position: relative;
-            overflow: hidden;
-        }
-        .hero-banner::after {
-            content: "";
-            position: absolute;
-            right: -40px;
-            bottom: -40px;
-            width: 220px;
-            height: 220px;
-            background: rgba(200, 130, 25, 0.15);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-        .hero-text h1 {
-            font-size: 26px;
-            font-weight: 850;
-            margin: 0 0 8px;
-            letter-spacing: -0.5px;
-        }
-        .hero-text p {
-            margin: 0;
-            color: #FED7D7;
-            font-size: 14px;
-            max-width: 780px;
-            line-height: 1.5;
-        }
-        .hero-controls {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
 
         /* Buttons */
         .btn {
@@ -485,7 +274,6 @@
         }
         @media (max-width: 1024px) {
             .two-cols { grid-template-columns: 1fr; }
-            .sidebar { display: none; }
         }
 
         /* Observatory Cards & Agendas */
@@ -526,16 +314,17 @@
 
 }</style>
 <div class="seguimiento-panel">
+<x-seguimiento.encabezado seccion="laboratorio" titulo="Cruces y exportaciones"
+    subtitulo="Analítica de trayectorias formativas, calidad del empleo, inserción docente y distribución territorial, con conteos de personas únicas.">
+    <button type="button" class="al-btn al-btn-oro" onclick="exportarDatos('csv')"><i class="fas fa-file-csv"></i> Exportar cruce (CSV)</button>
+    <button type="button" class="al-btn al-btn-borde" onclick="exportarInformeCohortes()"><i class="fas fa-file-excel"></i> Informe por cohorte (.xlsx)</button>
+</x-seguimiento.encabezado>
 @php
     $fuenteActiva = $fuenteDatos ?? request('fuente_datos', 'seguimiento_vigente');
     $catalogoFuentes = $fuentesDatos ?? \App\Services\SeguimientoEgresado\SeguimientoAnaliticaService::FUENTES_DATOS;
 @endphp
 @include('seguimiento_egresados.partials.grupo_formacion')
 @include('seguimiento_egresados.partials.comparativa_grupos')
-@if(app(App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esPersonalGestion())
-<p style="padding:12px"><a href="{{ route('seguimiento.observatorio-conectado') }}">Observatorio conectado · Residencia, trabajo y comunidades</a></p>
-@endif
-
 <div id="loading-overlay">
     <div style="text-align:center;">
         <div class="spinner"></div>
@@ -549,44 +338,7 @@
 
     <!-- Main Workspace -->
     <div class="main-content">
-        <!-- Top Navbar -->
-        <header class="top-navbar">
-            <div class="top-badge">
-                <span>🏛️</span>
-                <span>Fase 2A · Laboratorio de Inteligencia y Observatorio Territorial</span>
-            </div>
-            <div class="top-user">
-                <span style="font-size:13px;font-weight:700;color:var(--al-suave, #4A5568);">
-                    {{ auth()->check() ? auth()->user()->name : 'Usuario Institucional' }}
-                </span>
-                <div class="user-avatar">
-                    {{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 1) . substr(auth()->user()->apellidos ?? 'P', 0, 1)) : 'PU' }}
-                </div>
-            </div>
-        </header>
-
         <div class="container">
-            <!-- Hero Banner -->
-            <div class="hero-banner">
-                <div class="hero-text">
-                    <h1>Laboratorio de Inteligencia Institucional</h1>
-                    <p>
-                        Analítica longitudinal de trayectorias formativas, calidad del empleo, inserción docente y distribución territorial de egresados de la EESP Pukllasunchis, mostrando los conteos exactos de personas únicas (incluidos los menores a 5).
-                    </p>
-                </div>
-                <div class="hero-controls">
-                    <button type="button" class="btn btn-ocre" onclick="exportarDatos('csv')">
-                        <span>📥</span> Exportar Cruce (CSV)
-                    </button>
-                    <button type="button" class="btn btn-light" onclick="exportarInformeCohortes()">
-                        <span>📊</span> Exportar informe por cohorte (.xlsx)
-                    </button>
-                    <a href="{{ route('seguimiento.index') }}" class="btn btn-light">
-                        <span>📋</span> Ver Padrón Operativo
-                    </a>
-                </div>
-            </div>
-
             <!-- Panel de Fuente de Datos, Vínculos Conciliados, Personas Únicas y Denominadores -->
             <div class="analytics-card" id="resumen-fuente-conciliacion" style="margin-bottom:24px;border-left:5px solid var(--puklla-granate);">
                 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px;">

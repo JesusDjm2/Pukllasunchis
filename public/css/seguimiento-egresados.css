@@ -1,288 +1,118 @@
-/*
- * Sistema visual para Ficha de Verificación y Seguimiento de Egresados (.seguimiento-panel)
- * Integrado con los tokens institucionales (pk-tokens.css) y Bootstrap 4.
- */
+/* ═══════════════════════════════════════════════════════════════════════════
+   Seguimiento de Egresados — capa de adaptación al sistema de diseño .al-ui (public/css/pk-ui.css).
+   Todas las pantallas del módulo se dibujan dentro de <div class="al-ui pk-seg"> (layouts.seguimiento)
+   y empiezan con <x-seguimiento.encabezado> (hero + pestañas del módulo).
+   Aquí no hay paleta propia: todo color, radio y sombra sale de las variables --al-*, así que el módulo
+   sigue la paleta institucional (petróleo + oro) y los modos claro, tenue y oscuro igual que el resto.
+   Los selectores genéricos usan :where() para no ganarle a los componentes .al-* (hero, pestañas, botones).
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Base: mismo ancho, tipografía y color que cualquier pantalla del sistema ── */
+.pk-seg { color: var(--al-texto); }
+.pk-seg-hero { margin-bottom: 1rem; }
+.pk-seg-tabs { position: sticky; top: 0; z-index: 20; }
+.pk-seg :where(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) { color: var(--al-texto); font-weight: 800; letter-spacing: -.01em; }
+.pk-seg :where(h1, .h1) { font-size: 1.35rem; }
+.pk-seg :where(h2, .h2, .h4) { font-size: 1.05rem; }
+.pk-seg :where(h3, .h3, .h5, .h6) { font-size: .95rem; }
+.pk-seg :where(p, li, td, th, label, summary) { color: inherit; }
+.pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var(--al-petroleo); }
+body.dark-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)),
+body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var(--al-oro); }
+.pk-seg :where(.text-muted, small) { color: var(--al-suave) !important; }
+
+/* ── Bootstrap dentro del módulo, con el aspecto de .al-card / .al-btn ── */
+.pk-seg :where(.card) { background: var(--al-fondo); border: 1px solid var(--al-borde); border-radius: 14px; box-shadow: var(--al-sombra); color: var(--al-texto); }
+.pk-seg :where(.card-header) { background: transparent; border-bottom: 1px solid var(--al-borde); font-weight: 800; }
+.pk-seg :where(details > summary) { cursor: pointer; font-weight: 700; color: var(--al-texto); }
+.pk-seg :where(.border, .rounded.border) { border-color: var(--al-borde) !important; }
+.pk-seg :where(.btn) { border-radius: 10px; font-weight: 700; font-size: .84rem; }
+.pk-seg :where(.btn-primary, .btn-success) { background: var(--al-oro); border-color: var(--al-oro); color: #fff; box-shadow: 0 6px 16px rgba(205, 146, 68, .3); }
+.pk-seg :where(.btn-primary, .btn-success):hover { background: var(--al-oro-2); border-color: var(--al-oro-2); color: #fff; }
+.pk-seg :where(.btn-outline-primary, .btn-outline-secondary, .btn-light, .btn-secondary) { background: var(--al-fondo); border-color: var(--al-borde); color: var(--al-texto); }
+.pk-seg :where(.btn-outline-primary, .btn-outline-secondary, .btn-light, .btn-secondary):hover { border-color: var(--al-oro); background: var(--al-fondo); color: var(--al-texto); }
+.pk-seg :where(.btn-danger) { background: var(--al-mal); border-color: var(--al-mal); }
+.pk-seg :where(.form-control, .custom-select, select, input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea) {
+    background: var(--al-fondo); color: var(--al-texto); border: 1px solid var(--al-borde); border-radius: 10px;
+}
+.pk-seg :where(.form-control, select, input, textarea):focus { border-color: var(--al-oro); box-shadow: 0 0 0 3px rgba(205, 146, 68, .2); outline: none; }
+.pk-seg :where(.table) { color: var(--al-texto); }
+.pk-seg :where(.table th, .table td) { border-color: var(--al-borde); }
+.pk-seg :where(.table thead th) { color: var(--al-suave); font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; border-bottom-width: 1px; }
+.pk-seg :where(.badge-success) { background: var(--al-ok-f); color: var(--al-ok); }
+.pk-seg :where(.badge-warning) { background: var(--al-warn-f); color: var(--al-warn); }
+.pk-seg :where(.badge-danger) { background: var(--al-mal-f); color: var(--al-mal); }
+.pk-seg :where(.badge-info, .badge-primary) { background: var(--al-info-f); color: var(--al-info); }
+.pk-seg :where(.badge-secondary, .badge-light) { background: var(--al-fondo-2); color: var(--al-suave); }
+.pk-seg :where(.alert-info) { background: var(--al-info-f); border-color: transparent; color: var(--al-texto); }
+.pk-seg :where(.alert-warning) { background: var(--al-warn-f); border-color: transparent; color: var(--al-texto); }
+.pk-seg :where(.alert-success) { background: var(--al-ok-f); border-color: transparent; color: var(--al-texto); }
+.pk-seg :where(.alert-danger) { background: var(--al-mal-f); border-color: transparent; color: var(--al-texto); }
+.pk-seg :where(progress) { accent-color: var(--al-oro); }
+
+/* ── Ficha del egresado, observatorio y piezas antiguas (.seguimiento-panel) ──
+   Sus variables apuntan ahora a los tokens del sistema; sin fuente, fondo ni ancho propios. */
 .seguimiento-panel {
-    --pk-seg-azul: #1f459b;
-    --pk-seg-oro: #bf7b16;
-    --pk-seg-fucsia: #ad2474;
-    --pk-seg-borde: #dbe3f0;
-    --pk-seg-fondo: #f4f7fc;
-    --pk-seg-superficie: #ffffff;
-    --pk-seg-texto: #1e293b;
-    --pk-seg-muted: #52627a;
-    margin: 0;
-    background: var(--pk-seg-fondo);
+    --pk-seg-azul: var(--al-petroleo);
+    --pk-seg-oro: var(--al-oro);
+    --pk-seg-fucsia: var(--al-oro-2);
+    --pk-seg-borde: var(--al-borde);
+    --pk-seg-fondo: var(--al-fondo-2);
+    --pk-seg-superficie: var(--al-fondo);
+    --pk-seg-texto: var(--al-texto);
+    --pk-seg-muted: var(--al-suave);
     color: var(--pk-seg-texto);
-    font: 15px/1.55 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    border-radius: 14px;
 }
+.seguimiento-panel .seg-contenedor { max-width: none; margin: 0; padding: 0; }
 
-body.dark-mode .seguimiento-panel {
-    --pk-seg-azul: #7aa2f7;
-    --pk-seg-oro: #e0af68;
-    --pk-seg-borde: #2e3c54;
-    --pk-seg-fondo: #161b26;
-    --pk-seg-superficie: #1f2737;
-    --pk-seg-texto: #e2e8f0;
-    --pk-seg-muted: #94a3b8;
+.seguimiento-panel :where(header:not(.al-hero), section:not(.al-hero), details) {
+    background: var(--pk-seg-superficie); border-radius: 14px; padding: 1.1rem 1.25rem; margin: 0 0 1.1rem;
+    border: 1px solid var(--pk-seg-borde); box-shadow: var(--al-sombra);
 }
+.seguimiento-panel :where(label) { display: block; margin: .75rem 0 .3rem; font-weight: 700; font-size: .85rem; }
+.seguimiento-panel :where(input, select, textarea) { font: inherit; padding: .55rem .75rem; width: 100%; }
+.seguimiento-panel :where(input[type=checkbox], input[type=radio]) { width: auto; margin-right: 8px; }
 
-.seguimiento-panel .seg-contenedor {
-    max-width: 960px;
-    margin: 0 auto;
-    padding: 18px 16px 32px;
+/* Botones genéricos del panel (no tocan .al-btn, .al-tab ni los controles de Leaflet) */
+.seguimiento-panel :where(button:not(.al-btn):not(.al-tab):not([class*="leaflet-"]), .button) {
+    display: inline-flex; align-items: center; gap: .45rem; width: auto; margin: 6px 4px 6px 0; padding: .55rem 1.1rem;
+    border-radius: 10px; border: 1px solid transparent; font: inherit; font-weight: 700; font-size: .84rem;
+    background: var(--al-oro); color: #fff; cursor: pointer; text-decoration: none;
 }
+.seguimiento-panel :where(button.secondary, .button.secondary) { background: var(--al-fondo); color: var(--al-texto); border-color: var(--al-borde); }
 
-.seguimiento-panel header,
-.seguimiento-panel section,
-.seguimiento-panel details {
-    background: var(--pk-seg-superficie);
-    border-radius: 14px;
-    padding: 20px 22px;
-    margin: 14px 0;
-    border: 1px solid var(--pk-seg-borde);
-    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
-}
-
-.seguimiento-panel h1,
-.seguimiento-panel h2,
-.seguimiento-panel h3 {
-    color: var(--pk-seg-azul);
-    font-weight: 700;
-}
-
-.seguimiento-panel h1 {
-    font-size: 1.45rem;
-    margin: 0.45rem 0 0.6rem;
-}
-
-.seguimiento-panel h2 {
-    font-size: 1.15rem;
-    margin-top: 0;
-    margin-bottom: 0.75rem;
-}
-
-.seguimiento-panel h3 {
-    font-size: 1rem;
-    margin-top: 0.75rem;
-}
-
-.seguimiento-panel label {
-    display: block;
-    margin: 12px 0 4px;
-    font-weight: 600;
-    font-size: 0.9rem;
-}
-
-.seguimiento-panel input,
-.seguimiento-panel select,
-.seguimiento-panel textarea,
-.seguimiento-panel button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out):not(.leaflet-popup-close-button) {
-    font: inherit;
-    padding: 9px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--al-borde, #b9c8dc);
-    width: 100%;
-    background: var(--pk-seg-superficie);
-    color: inherit;
-}
-
-.seguimiento-panel input:focus,
-.seguimiento-panel select:focus,
-.seguimiento-panel textarea:focus,
-.seguimiento-panel button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out):not(.leaflet-popup-close-button):focus {
-    outline: 2px solid var(--pk-seg-azul);
-    outline-offset: 1px;
-    border-color: var(--pk-seg-azul);
-}
-
-.seguimiento-panel button:not(.leaflet-control-zoom-in):not(.leaflet-control-zoom-out):not(.leaflet-popup-close-button),
-.seguimiento-panel .button {
-    background: var(--pk-seg-azul);
-    color: #ffffff;
-    cursor: pointer;
-    text-decoration: none;
-    padding: 10px 18px;
-    border-radius: 8px;
-    font-weight: 600;
-    border: 1px solid transparent;
-    display: inline-block;
-    width: auto;
-    margin: 6px 4px 6px 0;
-}
-
-/* Protección del contenedor Leaflet dentro de .seguimiento-panel */
-.seguimiento-panel #mapa {
-    height: 560px;
-    min-height: 520px;
-    width: 100%;
-    border-radius: 16px;
-    border: 1px solid var(--pk-seg-borde);
-    z-index: 1;
-}
-
-.seguimiento-panel .leaflet-container img.leaflet-tile {
-    max-width: none !important;
-    max-height: none !important;
-}
-
-.seguimiento-panel .leaflet-container a {
-    color: var(--al-info, #0078A8);
-}
-
+.seguimiento-panel #mapa { height: 560px; min-height: 520px; width: 100%; border-radius: 14px; border: 1px solid var(--pk-seg-borde); z-index: 1; }
+.seguimiento-panel .leaflet-container img.leaflet-tile { max-width: none !important; max-height: none !important; }
+.seguimiento-panel .leaflet-container a { color: var(--al-info); }
 .seguimiento-panel .leaflet-bar a {
-    background-color: var(--al-fondo, #fff);
-    color: var(--al-texto, #1e293b);
-    width: 30px;
-    height: 30px;
-    line-height: 30px;
-    padding: 0;
-    margin: 0;
-    display: block;
-    text-align: center;
-    text-decoration: none;
+    background-color: var(--al-fondo); color: var(--al-texto); width: 30px; height: 30px; line-height: 30px;
+    padding: 0; margin: 0; display: block; text-align: center; text-decoration: none;
 }
 
-.seguimiento-panel button.secondary,
-.seguimiento-panel .button.secondary {
-    background: var(--pk-seg-superficie);
-    color: var(--pk-seg-azul);
-    border-color: var(--pk-seg-azul);
-}
-
-.seguimiento-panel .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 0 18px;
-}
-
-.seguimiento-panel progress {
-    width: 100%;
-    height: 18px;
-    accent-color: var(--pk-seg-oro);
-}
-
-.seguimiento-panel small {
-    color: var(--pk-seg-muted);
-}
-
-.seguimiento-panel .job {
-    border-left: 4px solid var(--pk-seg-oro);
-    padding: 12px 14px;
-    margin: 14px 0;
-    background: rgba(191, 123, 22, 0.05);
-    border-radius: 8px;
-}
-
-.seguimiento-panel fieldset {
-    border: 1px solid var(--pk-seg-borde);
-    border-radius: 10px;
-    padding: 14px;
-    margin: 14px 0;
-}
-
-.seguimiento-panel legend {
-    font-weight: 700;
-    font-size: 0.95rem;
-    padding: 0 6px;
-    width: auto;
-}
-
-.seguimiento-panel input[type=checkbox] {
-    width: auto;
-    margin-right: 8px;
-}
-
+.seguimiento-panel .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 18px; }
+.seguimiento-panel progress { width: 100%; height: 18px; accent-color: var(--al-oro); }
+.seguimiento-panel small { color: var(--pk-seg-muted); }
+.seguimiento-panel .job { border-left: 4px solid var(--al-oro); padding: 12px 14px; margin: 14px 0; background: var(--al-warn-f); border-radius: 10px; }
+.seguimiento-panel fieldset { border: 1px solid var(--pk-seg-borde); border-radius: 12px; padding: 14px; margin: 14px 0; }
+.seguimiento-panel legend { font-weight: 800; font-size: .95rem; padding: 0 6px; width: auto; }
 .seguimiento-panel .sticky {
-    position: sticky;
-    bottom: 0;
-    z-index: 20;
-    background: var(--pk-seg-superficie);
-    padding: 12px 16px;
-    border-top: 2px solid var(--pk-seg-oro);
-    border-radius: 0 0 12px 12px;
-    box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+    position: sticky; bottom: 0; z-index: 20; background: var(--pk-seg-superficie); padding: 12px 16px;
+    border-top: 2px solid var(--al-oro); border-radius: 0 0 12px 12px; box-shadow: 0 -4px 12px rgba(15, 23, 42, .06);
 }
+.seguimiento-panel [hidden] { display: none !important; }
+.seguimiento-panel #estado { white-space: pre-line; margin-bottom: 0; font-weight: 600; }
+.seguimiento-panel .results button { display: block; width: 100%; text-align: left; background: var(--al-info-f); color: var(--al-texto); margin: 3px 0; }
 
-.seguimiento-panel [hidden] {
-    display: none !important;
-}
-
-.seguimiento-panel a {
-    color: var(--pk-seg-azul);
-}
-
-.seguimiento-panel #estado {
-    white-space: pre-line;
-    margin-bottom: 0;
-    font-weight: 600;
-}
-
-.seguimiento-panel .results button {
-    display: block;
-    width: 100%;
-    text-align: left;
-    background: var(--al-info-f, #eef3ff);
-    color: var(--al-petroleo, #223f73);
-    margin: 3px 0;
-}
-
-.seguimiento-panel summary {
-    cursor: pointer;
-    font-weight: 700;
-}
-
-/* Tarjetas de Trayectoria Oficial y Procedencia */
+/* Procedencia de los datos y hitos de trayectoria */
 .seguimiento-panel .seg-origen-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 3px 10px;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    margin-right: 6px;
-    margin-bottom: 4px;
+    display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px;
+    font-size: .74rem; font-weight: 700; margin: 0 6px 4px 0;
 }
-
-.seguimiento-panel .seg-origen-institucional {
-    background: var(--al-info-f, #e0f2fe);
-    color: var(--al-info, #075985);
-    border: 1px solid var(--al-info-f, #bae6fd);
-}
-
-.seguimiento-panel .seg-origen-confirmado {
-    background: var(--al-ok-f, #dcfce7);
-    color: var(--al-ok, #166534);
-    border: 1px solid var(--al-ok-f, #bbf7d0);
-}
-
-.seguimiento-panel .seg-origen-verificar {
-    background: var(--al-warn-f, #fef3c7);
-    color: var(--al-warn, #92400e);
-    border: 1px solid var(--al-warn-f, #fde68a);
-}
-
-.seguimiento-panel .seg-hitos-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 12px;
-    margin: 12px 0;
-}
-
-.seguimiento-panel .seg-hito-card {
-    border: 1px solid var(--pk-seg-borde);
-    border-radius: 10px;
-    padding: 12px 14px;
-    background: rgba(31, 69, 155, 0.02);
-}
-
+.seguimiento-panel .seg-origen-institucional { background: var(--al-info-f); color: var(--al-info); }
+.seguimiento-panel .seg-origen-confirmado { background: var(--al-ok-f); color: var(--al-ok); }
+.seguimiento-panel .seg-origen-verificar { background: var(--al-warn-f); color: var(--al-warn); }
+.seguimiento-panel .seg-hitos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+.seguimiento-panel .seg-hito-card { border: 1px solid var(--pk-seg-borde); border-radius: 12px; padding: 12px 14px; background: var(--al-fondo-2); }
 .seguimiento-panel .seg-hito-card strong {
-    display: block;
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--pk-seg-muted);
-    margin-bottom: 4px;
+    display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--pk-seg-muted); margin-bottom: 4px;
 }

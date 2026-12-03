@@ -48,7 +48,7 @@
 }
 .sin-ubicacion-banner {
     background: var(--al-warn-f, #FFFBEB);
-    border: 1px solid #FCD34D;
+    border: 1px solid var(--al-borde);
     border-radius: 10px;
     padding: 14px 18px;
     margin-bottom: 16px;
@@ -63,23 +63,13 @@
 @section('contenido')
 <div class="seguimiento-panel">
 <div class="seg-contenedor">
+<x-seguimiento.encabezado seccion="observatorio" titulo="Visor territorial"
+    subtitulo="Concentración territorial de residencia, empleo y cobertura de contacto según el catálogo oficial.">
+    <button id="actualizar" type="button" class="al-btn al-btn-oro"><i class="fas fa-sync-alt"></i> Actualizar mapa</button>
+</x-seguimiento.encabezado>
 @include('seguimiento_egresados.partials.grupo_formacion')
-<div class="d-flex flex-wrap align-items-center mb-2" style="gap:10px;">
-    <a class="button secondary" href="{{ route('seguimiento.panel.coordinacion', ['grupo_formacion' => $grupoFormacion]) }}">← Coordinación de egresados</a>
-    <a class="button secondary" href="{{ route('seguimiento.campanas.gestion', ['grupo_formacion' => $grupoFormacion]) }}">Padrón y Campañas</a>
-    <a class="button secondary" href="{{ route('seguimiento.laboratorio', ['grupo_formacion' => $grupoFormacion]) }}">Cruces y exportaciones</a>
-</div>
 
 <section>
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
-        <div>
-            <h1 style="margin-bottom:4px;">Observatorio territorial conectado</h1>
-            <p style="margin-bottom:0;color:var(--al-suave, #4A5568);">Visualización de concentración territorial, residencia, empleo y cobertura de contacto según el catálogo oficial.</p>
-        </div>
-        <button id="actualizar" type="button" class="btn btn-primary" style="padding:8px 20px;border-radius:8px;font-weight:700;">
-            <i class="fas fa-sync-alt"></i> Actualizar mapa
-        </button>
-    </div>
 
     <!-- Controles Principales -->
     <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;margin-bottom:14px;">

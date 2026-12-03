@@ -3,163 +3,14 @@
 @section('contenido')
 <style>@scope (.seguimiento-panel) {
 
-        :scope {
-            --puklla-crema: #FAF8F5;
-            --puklla-ocre: #C88219;
-            --puklla-granate: #832128;
-            --puklla-granate-dark: #5C151B;
-            --puklla-verde: #1B7A49;
-            --puklla-azul: #2B579A;
-            --sidebar-bg: #1A1F2B;
-            --sidebar-hover: #262D3D;
-            --card-bg: #FFFFFF;
-            --ink: #2D3748;
-            --ink-muted: #718096;
-            --border-line: #E2E8F0;
-            --shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-            --radius: 12px;
-        }
+        :scope { --puklla-crema: var(--al-fondo-2); --puklla-ocre: var(--al-oro); --puklla-granate: var(--al-petroleo); --puklla-granate-dark: var(--al-petroleo-2); --puklla-verde: var(--al-ok); --puklla-azul: var(--al-petroleo); --card-bg: var(--al-fondo); --ink: var(--al-texto); --ink-muted: var(--al-suave); --border-line: var(--al-borde); --shadow: var(--al-sombra); --radius: 14px; color: var(--al-texto); }
         * { box-sizing: border-box; }
-        :scope, :scope {
-            margin: 0;
-            min-height: 100%;
-            font: 14px/1.5 Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            color: var(--ink);
-            background: var(--puklla-crema);
-        }
         button, input, select, textarea { font: inherit; }
         button { cursor: pointer; }
-        a { color: var(--puklla-azul); text-decoration: none; }
-        a:hover { text-decoration: underline; }
 
-        #app-layout { display: flex; min-height: 100vh; }
 
-        /* Sidebar */
-        .sidebar {
-            width: 275px;
-            background: var(--sidebar-bg);
-            color: var(--al-suave, #E2E8F0);
-            flex: none;
-            display: flex;
-            flex-direction: column;
-            padding: 24px 16px;
-        }
-        .brand-box {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            padding: 0 8px 24px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            margin-bottom: 20px;
-        }
-        .brand-box img {
-            width: 44px;
-            height: 44px;
-            object-fit: contain;
-            border-radius: 8px;
-            background: var(--al-fondo, #fff);
-            padding: 4px;
-        }
-        .brand-title {
-            font-size: 15px;
-            font-weight: 800;
-            letter-spacing: -0.3px;
-            color: #FFF;
-            line-height: 1.2;
-        }
-        .brand-subtitle {
-            font-size: 11px;
-            color: var(--al-suave, #A0AEC0);
-            font-weight: 600;
-            letter-spacing: 0.5px;
-            text-transform: uppercase;
-        }
-        .nav-label {
-            font-size: 10px;
-            text-transform: uppercase;
-            letter-spacing: 1.2px;
-            color: var(--al-suave, #718096);
-            font-weight: 800;
-            margin: 18px 8px 8px;
-        }
-        .nav-item {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 10px 12px;
-            color: var(--al-suave, #CBD5E0);
-            border-radius: 8px;
-            font-weight: 600;
-            margin-bottom: 4px;
-            transition: all 0.2s;
-            border: 0;
-            background: transparent;
-            width: 100%;
-            text-align: left;
-        }
-        .nav-item:hover {
-            background: var(--sidebar-hover);
-            color: #FFF;
-            text-decoration: none;
-        }
-        .nav-item.active {
-            background: var(--puklla-granate);
-            color: #FFF;
-            box-shadow: 0 2px 8px rgba(131, 33, 40, 0.4);
-        }
-        .nav-icon {
-            font-size: 16px;
-            width: 24px;
-            text-align: center;
-        }
 
-        /* Main Content */
-        .main-content {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-        .top-navbar {
-            background: var(--al-fondo, #FFF);
-            border-bottom: 1px solid var(--border-line);
-            padding: 14px 32px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        .top-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: rgba(131, 33, 40, 0.08);
-            color: var(--puklla-granate);
-            font-weight: 700;
-            font-size: 12px;
-            padding: 4px 10px;
-            border-radius: 20px;
-        }
-        .container {
-            max-width: 1400px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 28px 32px;
-        }
 
-        /* Hero Banner */
-        .hero-banner {
-            background: linear-gradient(135deg, var(--puklla-granate) 0%, var(--puklla-granate-dark) 100%);
-            color: #FFF;
-            padding: 24px 30px;
-            border-radius: var(--radius);
-            margin-bottom: 24px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            box-shadow: 0 10px 25px -5px rgba(131, 33, 40, 0.3);
-        }
-        .hero-title { font-size: 22px; font-weight: 800; margin: 0 0 6px; }
-        .hero-desc { font-size: 13px; opacity: 0.9; margin: 0; max-width: 750px; }
 
         /* Card Styles */
         .card {
@@ -302,6 +153,11 @@
 
 }</style>
 <div class="seguimiento-panel">
+<x-seguimiento.encabezado seccion="campanas" :titulo="'Monitoreo de avance · ' . $campana->nombre"
+    subtitulo="Progreso de cada docente entrevistador, cobertura de llamadas, actualizaciones logradas y calidad de los datos recopilados.">
+    <a href="{{ route('seguimiento.campanas.gestion') }}?campana_id={{ $campana->id }}" class="al-btn al-btn-borde"><i class="fas fa-cog"></i> Configuración de la campaña</a>
+    <a href="{{ route('seguimiento.campanas.territorio', ['campanaId' => $campana->id]) }}" class="al-btn al-btn-oro"><i class="fas fa-map-marked-alt"></i> Territorio de la campaña</a>
+</x-seguimiento.encabezado>
 @include('seguimiento_egresados.partials.grupo_formacion')
 @include('seguimiento_egresados.partials.avance_grupos', ['avancePorGrupo' => $metricas['por_grupo'] ?? []])
 <div id="app-layout">
@@ -310,38 +166,7 @@
 
     <!-- Main Workspace -->
     <div class="main-content">
-        <header class="top-navbar">
-            <div class="top-badge">
-                <i class="fas fa-eye mr-1"></i>
-                <span>Monitoreo en Tiempo Real · Coordinación de Empleabilidad</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="font-size:13px;font-weight:700;color:var(--al-suave, #4A5568);">
-                    {{ auth()->user()->name }} (Coordinación)
-                </span>
-                <span class="badge badge-green">Sesión Segura</span>
-            </div>
-        </header>
-
         <div class="container">
-            <!-- Hero Banner -->
-            <div class="hero-banner">
-                <div>
-                    <h1 class="hero-title">Monitoreo de Avance: {{ $campana->nombre }}</h1>
-                    <p class="hero-desc">
-                        Supervisa el progreso individual de los docentes entrevistadores, la cobertura de llamadas, las actualizaciones logradas y la calidad de los datos recopilados en tiempo real.
-                    </p>
-                </div>
-                <div style="display: flex; gap: 10px;">
-                    <a href="{{ route('seguimiento.campanas.gestion') }}?campana_id={{ $campana->id }}" class="btn btn-outline" style="color: #FFF; border-color: rgba(255,255,255,0.4);">
-                        <i class="fas fa-cog"></i> Configuración Campaña
-                    </a>
-                    <a href="{{ route('seguimiento.campanas.territorio', ['campanaId' => $campana->id]) }}" class="btn btn-verde">
-                        <i class="fas fa-map-marked-alt"></i> Observatorio Territorial
-                    </a>
-                </div>
-            </div>
-
             @if ($campana->es_ensayo)
                 <div style="background: var(--al-warn-f, #FEF3C7); border: 1px solid var(--al-warn, #F59E0B); padding: 10px 16px; border-radius: 8px; color: var(--al-warn, #92400E); font-size: 13px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
                     <i class="fas fa-vial"></i>
