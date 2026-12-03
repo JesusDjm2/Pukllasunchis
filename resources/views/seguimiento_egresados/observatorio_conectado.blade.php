@@ -2,11 +2,10 @@
 @section('titulo','Visor territorial conectado · Seguimiento de Egresados')
 @push('styles')
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="{{ asset('css/seguimiento-egresados.css') }}?v={{ filemtime(public_path('css/seguimiento-egresados.css')) }}">
 <style>
 .filtro-card {
-    background: #fff;
-    border: 1px solid #E2E8F0;
+    background: var(--al-fondo, #fff);
+    border: 1px solid var(--al-borde, #E2E8F0);
     border-radius: 10px;
     padding: 12px 14px;
     box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -14,7 +13,7 @@
 .filtro-label {
     font-weight: 700;
     font-size: 0.82rem;
-    color: #4A5568;
+    color: var(--al-suave, #4A5568);
     text-transform: uppercase;
     letter-spacing: 0.5px;
     margin-bottom: 6px;
@@ -23,11 +22,11 @@
 .filtro-select {
     width: 100%;
     padding: 7px 10px;
-    border: 1px solid #CBD5E0;
+    border: 1px solid var(--al-borde, #CBD5E0);
     border-radius: 6px;
-    background: #fff;
+    background: var(--al-fondo, #fff);
     font-size: 0.9rem;
-    color: #2D3748;
+    color: var(--al-texto, #2D3748);
 }
 .legend-chip {
     display: inline-flex;
@@ -37,8 +36,8 @@
     border-radius: 6px;
     font-size: 0.82rem;
     font-weight: 600;
-    background: #EDF2F7;
-    color: #2D3748;
+    background: var(--al-fondo-2, #EDF2F7);
+    color: var(--al-texto, #2D3748);
 }
 .legend-dot {
     width: 12px;
@@ -48,7 +47,7 @@
     flex-shrink: 0;
 }
 .sin-ubicacion-banner {
-    background: #FFFBEB;
+    background: var(--al-warn-f, #FFFBEB);
     border: 1px solid #FCD34D;
     border-radius: 10px;
     padding: 14px 18px;
@@ -75,7 +74,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
         <div>
             <h1 style="margin-bottom:4px;">Observatorio territorial conectado</h1>
-            <p style="margin-bottom:0;color:#4A5568;">Visualización de concentración territorial, residencia, empleo y cobertura de contacto según el catálogo oficial.</p>
+            <p style="margin-bottom:0;color:var(--al-suave, #4A5568);">Visualización de concentración territorial, residencia, empleo y cobertura de contacto según el catálogo oficial.</p>
         </div>
         <button id="actualizar" type="button" class="btn btn-primary" style="padding:8px 20px;border-radius:8px;font-weight:700;">
             <i class="fas fa-sync-alt"></i> Actualizar mapa
@@ -174,45 +173,45 @@
     <!-- Banner Sin Ubicación Verificable (Fuera del mapa) -->
     <div id="sin-ubicacion-card" class="sin-ubicacion-banner" style="display:none;">
         <div>
-            <div style="font-weight:800;color:#92400E;font-size:0.95rem;display:flex;align-items:center;gap:6px;">
+            <div style="font-weight:800;color:var(--al-warn, #92400E);font-size:0.95rem;display:flex;align-items:center;gap:6px;">
                 <i class="fas fa-map-marker-slash"></i>
                 <span>Sin ubicación verificable: <strong id="sin-ubicacion-total">0</strong> personas</span>
             </div>
-            <div style="font-size:0.85rem;color:#78350F;margin-top:4px;">
+            <div style="font-size:0.85rem;color:var(--al-warn, #78350F);margin-top:4px;">
                 Registros del padrón con coordenadas pendientes de precisar o en trámite de validación institucional.
                 <span id="sin-ubicacion-desglose" style="font-weight:600;margin-left:6px;"></span>
             </div>
         </div>
         <div>
-            <a id="btn-ver-padron-sin-ubicacion" href="#" class="button secondary" style="background:#fff;border:1px solid #D97706;color:#92400E;font-weight:700;padding:6px 14px;border-radius:6px;">
+            <a id="btn-ver-padron-sin-ubicacion" href="#" class="button secondary" style="background:var(--al-fondo, #fff);border:1px solid var(--al-warn, #D97706);color:var(--al-warn, #92400E);font-weight:700;padding:6px 14px;border-radius:6px;">
                 <i class="fas fa-list-ul"></i> Ver en padrón (Sin ubicación)
             </a>
         </div>
     </div>
 
     <!-- Estado de Carga / Filtro -->
-    <p id="estado" role="status" style="font-size:0.86rem;color:#4A5568;margin-bottom:12px;background:#F1F5F9;padding:10px 14px;border-radius:8px;border:1px solid #CBD5E0;"></p>
+    <p id="estado" role="status" style="font-size:0.86rem;color:var(--al-suave, #4A5568);margin-bottom:12px;background:var(--al-fondo-2, #F1F5F9);padding:10px 14px;border-radius:8px;border:1px solid var(--al-borde, #CBD5E0);"></p>
 
     <!-- Leyendas Dinámicas -->
     <div id="contenedor-leyendas" style="margin-bottom:12px;">
         <!-- Leyenda Calor Total -->
-        <div id="leyenda-calor" class="d-flex flex-wrap align-items-center" style="gap:14px;font-size:0.88rem;background:#F8FAFC;padding:10px 16px;border-radius:10px;border:1px solid #CBD5E0;">
-            <span style="font-weight:700;color:#1A202C;">🔥 Concentración de calor territorial:</span>
-            <div id="barra-gradiente" style="height:14px;width:220px;border-radius:7px;border:1px solid #A0AEC0;"></div>
-            <span id="texto-escala-calor" style="font-size:0.84rem;color:#4A5568;">Baja (1-2) → Moderada (5-10) → Alta concentración (15-50+ egresados)</span>
-            <small style="margin-left:auto;color:#718096;font-style:italic;">* Haz clic en cualquier núcleo para consultar la localidad y acceder a «Ver en padrón»</small>
+        <div id="leyenda-calor" class="d-flex flex-wrap align-items-center" style="gap:14px;font-size:0.88rem;background:var(--al-fondo-2, #F8FAFC);padding:10px 16px;border-radius:10px;border:1px solid var(--al-borde, #CBD5E0);">
+            <span style="font-weight:700;color:var(--al-texto, #1A202C);">🔥 Concentración de calor territorial:</span>
+            <div id="barra-gradiente" style="height:14px;width:220px;border-radius:7px;border:1px solid var(--al-borde, #A0AEC0);"></div>
+            <span id="texto-escala-calor" style="font-size:0.84rem;color:var(--al-suave, #4A5568);">Baja (1-2) → Moderada (5-10) → Alta concentración (15-50+ egresados)</span>
+            <small style="margin-left:auto;color:var(--al-suave, #718096);font-style:italic;">* Haz clic en cualquier núcleo para consultar la localidad y acceder a «Ver en padrón»</small>
         </div>
 
         <!-- Leyenda Categórica (Marcadores y Calor por Categoría) -->
-        <div id="leyenda-categorica" class="d-flex flex-wrap align-items-center" style="display:none;gap:12px;background:#F8FAFC;padding:10px 16px;border-radius:10px;border:1px solid #CBD5E0;">
-            <span style="font-weight:700;color:#1A202C;" id="leyenda-cat-titulo">Categorías:</span>
+        <div id="leyenda-categorica" class="d-flex flex-wrap align-items-center" style="display:none;gap:12px;background:var(--al-fondo-2, #F8FAFC);padding:10px 16px;border-radius:10px;border:1px solid var(--al-borde, #CBD5E0);">
+            <span style="font-weight:700;color:var(--al-texto, #1A202C);" id="leyenda-cat-titulo">Categorías:</span>
             <div id="leyenda-cat-items" class="d-flex flex-wrap" style="gap:8px;"></div>
-            <small style="margin-left:auto;color:#718096;">* Haz clic en los puntos para ver el desglose exacto y enlace al padrón</small>
+            <small style="margin-left:auto;color:var(--al-suave, #718096);">* Haz clic en los puntos para ver el desglose exacto y enlace al padrón</small>
         </div>
     </div>
 
     <!-- Contenedor del Mapa -->
-    <div id="mapa" style="height:580px;min-height:520px;width:100%;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);border:1px solid #CBD5E0;"></div>
+    <div id="mapa" style="height:580px;min-height:520px;width:100%;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.08);border:1px solid var(--al-borde, #CBD5E0);"></div>
 </section>
 
 <!-- Resumen Territorial por Localidad / Distrito -->
@@ -223,7 +222,7 @@
     </div>
     <div class="table-responsive">
         <table class="table table-sm table-bordered mb-0" id="tabla-puntos-territorio">
-            <thead style="background:#F8FAFC;">
+            <thead style="background:var(--al-fondo-2, #F8FAFC);">
                 <tr>
                     <th>Tipo</th>
                     <th>Localidad / Distrito</th>
@@ -245,7 +244,7 @@
 <section>
     <h2>Vínculo comunitario y necesidades</h2>
     <div id="indicadores" class="grid" style="display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px;margin-bottom:12px;"></div>
-    <p style="font-size:0.85rem;color:#718096;">Indicadores declarados y registrados en la base institucional. La cobertura corresponde a perfiles integrados de egresados.</p>
+    <p style="font-size:0.85rem;color:var(--al-suave, #718096);">Indicadores declarados y registrados en la base institucional. La cobertura corresponde a perfiles integrados de egresados.</p>
 </section>
 </div></div>
 @endsection
@@ -464,25 +463,25 @@ function construirPopupHtml(p, estadoContacto, grupoFormacion) {
     const sinContacto = p.por_contacto?.sin_contacto_efectivo ?? 0;
     const efectivo = p.por_contacto?.contacto_efectivo ?? 0;
     const badgeTipo = p.tipo === 'trabajo'
-        ? '<span class="badge badge-warning" style="background:#ea580c;color:#fff;">Trabajo</span>'
-        : '<span class="badge badge-primary" style="background:#2563eb;color:#fff;">Residencia</span>';
+        ? '<span class="badge badge-warning" style="background:var(--al-warn, #ea580c);color:#fff;">Trabajo</span>'
+        : '<span class="badge badge-primary" style="background:var(--al-info, #2563eb);color:#fff;">Residencia</span>';
 
     const urlPadron = `{{ route('seguimiento.campanas.gestion') }}?distrito=${encodeURIComponent(p.distrito || p.nombre)}&provincia=${encodeURIComponent(p.provincia || '')}&departamento=${encodeURIComponent(p.departamento || '')}&estado_contacto=${encodeURIComponent(estadoContacto)}&grupo_formacion=${encodeURIComponent(grupoFormacion)}&tipo_ubicacion=${encodeURIComponent(p.tipo)}`;
 
     return `
-        <div style="font-family:system-ui,-apple-system,sans-serif;font-size:13px;line-height:1.4;min-width:210px;">
+        <div style="font-size:13px;line-height:1.4;min-width:210px;">
             <div style="font-size:11px;margin-bottom:4px;">${badgeTipo}</div>
-            <strong style="font-size:14px;color:#1e293b;display:block;">${p.nombre}</strong>
-            <div style="color:#64748b;font-size:11px;margin-bottom:8px;">${p.distrito || ''} · ${p.provincia || ''} (${p.departamento || ''})</div>
+            <strong style="font-size:14px;color:var(--al-texto, #1e293b);display:block;">${p.nombre}</strong>
+            <div style="color:var(--al-suave, #64748b);font-size:11px;margin-bottom:8px;">${p.distrito || ''} · ${p.provincia || ''} (${p.departamento || ''})</div>
             
-            <div style="background:#f8fafc;padding:6px 8px;border-radius:6px;border:1px solid #e2e8f0;margin-bottom:8px;">
+            <div style="background:var(--al-fondo-2, #f8fafc);padding:6px 8px;border-radius:6px;border:1px solid var(--al-borde, #e2e8f0);margin-bottom:8px;">
                 <div>Total egresados: <strong>${p.suprimido ? '<5 (Protegido)' : p.n}</strong></div>
-                <div style="font-size:11px;color:#475569;">FID: <strong>${fid}</strong> · PPD: <strong>${ppd}</strong></div>
+                <div style="font-size:11px;color:var(--al-suave, #475569);">FID: <strong>${fid}</strong> · PPD: <strong>${ppd}</strong></div>
                 <div style="font-size:11px;color:#0d9488;">Contacto efectivo: <strong>${efectivo}</strong></div>
-                <div style="font-size:11px;color:#dc2626;">Sin contacto efectivo: <strong>${sinContacto}</strong></div>
+                <div style="font-size:11px;color:var(--al-mal, #dc2626);">Sin contacto efectivo: <strong>${sinContacto}</strong></div>
             </div>
 
-            <a href="${urlPadron}" class="button" style="display:block;text-align:center;padding:6px 12px;background:#2563eb;color:#fff;border-radius:6px;text-decoration:none;font-weight:700;font-size:12px;">
+            <a href="${urlPadron}" class="button" style="display:block;text-align:center;padding:6px 12px;background:var(--al-info, #2563eb);color:#fff;border-radius:6px;text-decoration:none;font-weight:700;font-size:12px;">
                 <i class="fas fa-list-ul mr-1"></i> Ver en padrón (${p.distrito || p.nombre}) →
             </a>
         </div>
@@ -515,8 +514,8 @@ function draw() {
                 const ppd = p.por_grupo?.PPD ?? 0;
                 const sinContacto = p.por_contacto?.sin_contacto_efectivo ?? 0;
                 const badge = p.tipo === 'trabajo'
-                    ? '<span class="badge" style="background:#ea580c;color:#fff;padding:2px 8px;border-radius:4px;">Trabajo</span>'
-                    : '<span class="badge" style="background:#2563eb;color:#fff;padding:2px 8px;border-radius:4px;">Residencia</span>';
+                    ? '<span class="badge" style="background:var(--al-warn, #ea580c);color:#fff;padding:2px 8px;border-radius:4px;">Trabajo</span>'
+                    : '<span class="badge" style="background:var(--al-info, #2563eb);color:#fff;padding:2px 8px;border-radius:4px;">Residencia</span>';
                 const urlPadronRow = `{{ route('seguimiento.campanas.gestion') }}?distrito=${encodeURIComponent(p.distrito || p.nombre)}&estado_contacto=${encodeURIComponent(estadoContacto)}&grupo_formacion=${encodeURIComponent(grupoFormacion)}&tipo_ubicacion=${encodeURIComponent(p.tipo)}`;
                 const totalText = p.suprimido ? '<span title="Protección de celda pequeña (<5)">&lt;5</span>' : p.n;
                 return `
@@ -527,7 +526,7 @@ function draw() {
                         <td><strong>${totalText}</strong></td>
                         <td>${fid}</td>
                         <td>${ppd}</td>
-                        <td><span style="color:#dc2626;font-weight:700;">${sinContacto}</span></td>
+                        <td><span style="color:var(--al-mal, #dc2626);font-weight:700;">${sinContacto}</span></td>
                         <td><a href="${urlPadronRow}" class="button secondary" style="padding:2px 8px;font-size:11px;">Ver en padrón</a></td>
                     </tr>
                 `;
@@ -698,10 +697,10 @@ async function refresh() {
         };
         const indContainer = document.getElementById('indicadores');
         indContainer.innerHTML = Object.entries(data.indicadores || {}).map(([key, val]) => `
-            <div style="background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:12px 14px;">
-                <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;">${labels[key] || key}</div>
-                <div style="font-size:22px;font-weight:800;color:#1e3a8a;margin-top:2px;">${val.valor}</div>
-                ${val.suprimido ? '<small style="color:#d97706;font-size:10px;">(Celda protegida &lt;5)</small>' : ''}
+            <div style="background:var(--al-fondo, #fff);border:1px solid var(--al-borde, #e2e8f0);border-radius:8px;padding:12px 14px;">
+                <div style="font-size:11px;font-weight:700;color:var(--al-suave, #64748b);text-transform:uppercase;">${labels[key] || key}</div>
+                <div style="font-size:22px;font-weight:800;color:var(--al-petroleo, #1e3a8a);margin-top:2px;">${val.valor}</div>
+                ${val.suprimido ? '<small style="color:var(--al-warn, #d97706);font-size:10px;">(Celda protegida &lt;5)</small>' : ''}
             </div>
         `).join('');
 

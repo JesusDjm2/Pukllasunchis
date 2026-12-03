@@ -1083,19 +1083,19 @@
             $tieneRolSeguimiento = auth()->user()?->hasRole('seguimiento-egresados') || auth()->user()?->can('seguimiento-egresados.ver-dashboard');
         @endphp
         @if ($tieneRolSeguimiento || $asigsCount > 0)
-            <div class="card docente-ui-card mb-3 mb-md-4" style="border-left: 4px solid #832128; background: #fffdfd;">
+            <div class="card docente-ui-card mb-3 mb-md-4" style="border-left: 4px solid var(--pk-petroleo); background: var(--pk-superficie);">
                 <div class="card-body p-3 d-flex flex-wrap align-items-center justify-content-between" style="gap:.5rem .75rem;">
                     <div class="d-flex align-items-center" style="gap: .75rem;">
-                        <div style="width: 44px; height: 44px; border-radius: 8px; background: #fce8e9; color: #832128; display: grid; place-items: center; font-size: 1.2rem;">
+                        <div style="width: 44px; height: 44px; border-radius: 8px; background: var(--pk-superficie-suave); color: var(--pk-petroleo); display: grid; place-items: center; font-size: 1.2rem;">
                             <i class="fas fa-network-wired"></i>
                         </div>
                         <div>
                             <div class="d-flex align-items-center" style="gap: .5rem;">
-                                <span class="font-weight-bold" style="color: #832128; font-size: 0.95rem;">
-                                    Seguimiento de Egresados — Puklla en Red
+                                <span class="font-weight-bold" style="color: var(--pk-petroleo); font-size: 0.95rem;">
+                                    Seguimiento de egresados
                                 </span>
                                 @if ($asigsCount > 0)
-                                    <span class="badge badge-success" style="background: #10b981; color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 12px; padding: 2px 8px;">
+                                    <span class="badge badge-success" style="background: var(--pk-ok); color: #fff; font-size: 0.75rem; font-weight: 700; border-radius: 12px; padding: 2px 8px;">
                                         {{ $asigsCount }} egresados asignados
                                     </span>
                                 @endif
@@ -1111,12 +1111,12 @@
                     </div>
                     <div class="d-flex align-items-center" style="gap: .5rem;">
                         @if ($asigsCount > 0 && Route::has('seguimiento-egresados.mis-asignaciones'))
-                            <a href="{{ route('seguimiento-egresados.mis-asignaciones') }}" class="btn btn-sm text-white font-weight-bold" style="background: #10b981; border-radius: 20px; padding: 0.4rem 1.1rem;">
+                            <a href="{{ route('seguimiento-egresados.mis-asignaciones') }}" class="btn btn-sm text-white font-weight-bold" style="background: var(--pk-ok); border-radius: 20px; padding: 0.4rem 1.1rem;">
                                 <i class="fas fa-clipboard-list mr-1"></i> Mis Egresados Asignados
                             </a>
                         @endif
-                        <a href="{{ route('seguimiento-egresados.index') }}" class="btn btn-sm text-white font-weight-bold" style="background: #832128; border-radius: 20px; padding: 0.4rem 1.1rem;">
-                            <i class="fas fa-external-link-alt mr-1"></i> Padrón Puklla en Red
+                        <a href="{{ route('seguimiento-egresados.index') }}" class="btn btn-sm text-white font-weight-bold" style="background: var(--pk-petroleo); border-radius: 20px; padding: 0.4rem 1.1rem;">
+                            <i class="fas fa-external-link-alt mr-1"></i> Padrón de egresados
                         </a>
                     </div>
                 </div>
@@ -1140,40 +1140,6 @@
             </div>
         @endif
 
-        {{-- Sistema de Seguimiento de Egresados (Acceso rápido exclusivo para Coordinación y Dirección) --}}
-        @if (auth()->user()?->hasAnyRole(['admin', 'super-admin', 'seguimiento-egresados']) && Route::has('seguimiento-egresados.index'))
-            <div class="card docente-ui-card mb-3 mb-md-4" style="border-left: 4px solid #10b981; background: linear-gradient(to right, #f0fdf4, #ffffff);">
-                <div class="card-body p-3 p-md-4">
-                    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between" style="gap: 1rem;">
-                        <div class="d-flex align-items-center" style="gap: 1rem;">
-                            <div style="width: 48px; height: 48px; border-radius: 12px; background: rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center; color: #059669; font-size: 1.4rem;">
-                                <i class="fas fa-user-graduate"></i>
-                            </div>
-                            <div>
-                                <div class="d-flex align-items-center" style="gap: 0.5rem;">
-                                    <h5 class="mb-0 font-weight-bold" style="color: #065f46;">Sistema de seguimiento de egresados</h5>
-                                    <span class="badge" style="background: #d1fae5; color: #047857; font-size: 0.75rem; font-weight: 600;">Institucional EESP</span>
-                                </div>
-                                <p class="mb-0 text-muted small mt-1">
-                                    Panel de coordinación: gestión de egresados institucionales, grupos de entrevistadores y campañas semestrales vía WhatsApp.
-                                </p>
-                            </div>
-                        </div>
-                        <div class="d-flex flex-wrap align-items-center" style="gap: .5rem;">
-                            <a href="{{ route('seguimiento-egresados.index') }}" class="btn btn-sm" style="background: #059669; color: #fff; font-weight: 600; border-radius: 8px; padding: 0.45rem 0.9rem;">
-                                <i class="fas fa-external-link-alt mr-1"></i> Abrir módulo
-                            </a>
-                            <a href="{{ route('seguimiento-egresados.index') }}#grupos" class="btn btn-sm btn-outline-success" style="font-weight: 600; border-radius: 8px; padding: 0.45rem 0.9rem;">
-                                <i class="fas fa-users mr-1"></i> Grupos de entrevistadores
-                            </a>
-                            <a href="{{ route('seguimiento-egresados.index') }}#whatsapp" class="btn btn-sm btn-outline-secondary" style="font-weight: 600; border-radius: 8px; padding: 0.45rem 0.9rem;">
-                                <i class="fab fa-whatsapp text-success mr-1"></i> Link de WhatsApp
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        @endif
         
 
         <div class="row pb-5">

@@ -1,5 +1,5 @@
 @if(isset($avancePorGrupo))
-<section style="padding:16px;margin:12px;background:white;border:1px solid #c8d5ec;border-radius:10px;color:#25344b">
+<section style="padding:16px;margin:12px;background:white;border:1px solid var(--al-borde, #c8d5ec);border-radius:10px;color:var(--al-petroleo, #25344b)">
 <h2>Avance de seguimiento · FID / PPD</h2>
 <div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>Grupo</th><th>Asignados únicos</th><th>Contactados</th><th>Actualizados</th><th>Pendientes</th><th>Avance</th></tr></thead><tbody>
 @foreach($avancePorGrupo as $grupo => $dato)

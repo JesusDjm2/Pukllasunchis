@@ -1,1 +1,115 @@
-.rp-red{--azul:#244fbd;--oro:var(--pk-oro,#bc801d);--papel:var(--pk-superficie,#fff);--fondo:var(--pk-fondo-pagina,#f1f5fc);--tinta:var(--pk-texto,#283b55);--linea:var(--pk-borde,#dbe4f1);max-width:1400px;margin:auto;padding:16px;background:var(--fondo);color:var(--tinta);border-radius:20px}.rp-red a{color:var(--azul)}.rp-hero{padding:30px;border-radius:22px;background:linear-gradient(120deg,#254bb0,#4559a7);border-top:6px solid #e7a72b;color:white;display:flex;gap:20px;align-items:center;justify-content:space-between}.rp-hero h1{font-size:clamp(1.6rem,3vw,2.5rem);font-weight:800;margin:10px 0}.rp-red a.rp-pill{border:1px solid #ffffff80;border-radius:30px;padding:10px 16px;color:white}.rp-tabs{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0;position:sticky;top:64px;background:var(--fondo);z-index:5}.rp-tabs a{padding:10px 18px;border-radius:25px;background:var(--papel);border:1px solid var(--linea);font-weight:700}.rp-tabs a.activo{background:var(--azul);color:white}.rp-columns{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px}.rp-card{padding:22px;border-radius:18px;background:var(--papel);border:1px solid var(--linea);margin:0 0 18px;box-shadow:0 4px 18px #244fbd05}.rp-card h2,.rp-card h3{font-size:1.18rem;font-weight:800}.rp-post{border-top:4px solid var(--oro)}.rp-byline{display:flex;gap:12px;align-items:center;font-size:.85rem;margin-bottom:14px}.rp-avatar{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e9effd;color:var(--azul);font-weight:800;font-size:1.1rem}.rp-badge{display:inline-block;padding:5px 10px;border-radius:20px;background:#f7e9f2;color:#a8256e;font-size:.78rem;font-weight:700;margin:3px}.rp-purpose{padding:10px;border-left:3px solid var(--oro);background:#bc801d12}.rp-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}.rp-red button,.rp-red .rp-button{display:inline-block;padding:8px 14px;border-radius:20px;border:1px solid var(--azul);background:var(--azul);color:white;cursor:pointer;font:inherit}.rp-red .rp-secondary{background:var(--papel);color:var(--azul)}.rp-red input:not([type=checkbox]),.rp-red select,.rp-red textarea{width:100%;padding:10px;border:1px solid #b6c7df;border-radius:9px;background:var(--papel);color:var(--tinta)}.rp-red label{display:block;font-weight:700;margin:12px 0 5px}.rp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 15px}.rp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}.rp-muted,.rp-footer{font-size:.86rem;color:#566b86}.rp-body{white-space:pre-wrap;overflow-wrap:anywhere}.rp-red summary{cursor:pointer;font-weight:700;color:var(--azul);padding:5px 0}.rp-message{padding:12px;border-radius:12px;border:1px solid var(--linea);margin:10px 0;background:var(--papel)}.rp-chat{max-height:360px;overflow:auto;background:var(--fondo);padding:12px}.rp-embed iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:12px}.rp-red [hidden]{display:none!important}.rp-footer{padding:24px 0}.rp-red :focus-visible{outline:3px solid #df991e;outline-offset:3px}body.dark-mode .rp-red,body.dim-mode .rp-red{--papel:#202d42;--fondo:#172337;--tinta:#e8eef8;--linea:#45536a}body.dark-mode .rp-muted,body.dim-mode .rp-muted{color:#c4d0e2}@media(max-width:1000px){.rp-columns{grid-template-columns:1fr}.rp-hero{flex-direction:column;align-items:flex-start}.rp-red{padding:8px}.rp-tabs{top:0}.rp-tabs a{padding:9px 12px}}
+/* ═══════════════════════════════════════════════════════════════════════════
+   Red de Egresados (Red Puklla) — piezas propias, sobre el sistema de diseño .al-ui.
+   Todo color, radio y sombra sale de las variables --al-* de public/css/pk-ui.css, así que
+   hereda la paleta institucional (petróleo + oro) y los modos claro, tenue y oscuro sin reglas
+   propias de tema. La vista vive dentro de <div class="al-ui pk-seg"> (layouts.seguimiento).
+   Equivalencias: hero = .al-hero · pestañas = .al-tabs/.al-tab · tarjeta = .al-card ·
+   botón = .al-btn(-oro|-borde) · insignia = .al-badge.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.rp-red { color: var(--al-texto); }
+.rp-red a { color: var(--al-petroleo); }
+body.dark-mode .rp-red a, body.dim-mode .rp-red a { color: var(--al-oro); }
+
+/* ── Hero: mismo componente que .al-hero ── */
+.rp-hero {
+    position: relative; overflow: hidden; display: flex; gap: 1.25rem; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; padding: 1.5rem 1.75rem; margin-bottom: 1.1rem; border-radius: 16px; color: #fff;
+    background: linear-gradient(135deg, var(--al-petroleo) 0%, var(--al-petroleo-2) 100%);
+    box-shadow: 0 10px 30px rgba(37, 52, 73, .22);
+}
+.rp-hero::after {
+    content: ''; position: absolute; right: -60px; top: -60px; width: 240px; height: 240px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(205, 146, 68, .35) 0%, rgba(205, 146, 68, 0) 70%); pointer-events: none;
+}
+.rp-hero > * { position: relative; z-index: 1; }
+.rp-hero small { font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #f2c88e; }
+.rp-hero h1 { font-size: 1.55rem; font-weight: 800; margin: .2rem 0 .5rem; color: #fff; letter-spacing: -.02em; line-height: 1.2; }
+.rp-hero p { color: rgba(255, 255, 255, .78); font-size: .9rem; margin: 0; max-width: 46rem; }
+.rp-red a.rp-pill {
+    display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.1rem; border-radius: 10px; font-weight: 700;
+    font-size: .84rem; color: #fff; border: 1px solid rgba(255, 255, 255, .35); text-decoration: none;
+}
+.rp-red a.rp-pill:hover { background: rgba(255, 255, 255, .1); }
+
+/* ── Pestañas: mismo componente que .al-tabs ── */
+.rp-tabs {
+    display: flex; gap: .3rem; padding: .3rem; margin-bottom: 1.1rem; background: var(--al-fondo-2);
+    border: 1px solid var(--al-borde); border-radius: 12px; overflow-x: auto; scrollbar-width: none;
+}
+.rp-tabs::-webkit-scrollbar { display: none; }
+.rp-red .rp-tabs a {
+    white-space: nowrap; color: var(--al-suave); font-size: .85rem; font-weight: 700; padding: .55rem 1rem;
+    border-radius: 9px; text-decoration: none; transition: background-color .15s ease, color .15s ease;
+}
+.rp-red .rp-tabs a:hover { color: var(--al-texto); }
+.rp-red .rp-tabs a.activo { background: var(--al-fondo); color: var(--al-texto); box-shadow: 0 1px 3px rgba(15, 23, 42, .12); }
+body.dark-mode .rp-red .rp-tabs a.activo, body.dim-mode .rp-red .rp-tabs a.activo { box-shadow: none; }
+
+/* ── Estructura ── */
+.rp-columns { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1.25rem; }
+.rp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.1rem; }
+.rp-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 1rem; }
+
+/* ── Tarjeta: mismo componente que .al-card ── */
+.rp-card {
+    padding: 1.1rem 1.25rem; margin: 0 0 1.25rem; background: var(--al-fondo); border: 1px solid var(--al-borde);
+    border-radius: 14px; box-shadow: var(--al-sombra);
+}
+.rp-card h2, .rp-card h3 { font-size: 1rem; font-weight: 800; color: var(--al-texto); letter-spacing: -.01em; }
+.rp-post { border-top: 3px solid var(--al-oro); }
+.rp-byline { display: flex; gap: .75rem; align-items: center; font-size: .8rem; color: var(--al-suave); margin-bottom: .85rem; }
+.rp-byline strong { color: var(--al-texto); }
+.rp-avatar {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+    background: var(--al-fondo-2); color: var(--al-petroleo); font-weight: 800; font-size: 1rem;
+}
+.rp-message { padding: .75rem 1rem; margin: .6rem 0; border: 1px solid var(--al-borde); border-radius: 12px; background: var(--al-fondo); }
+.rp-chat { max-height: 360px; overflow: auto; padding: .75rem; border-radius: 12px; background: var(--al-fondo-2); }
+.rp-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* ── Insignia y propósito: mismos colores que .al-badge / .al-aviso ── */
+.rp-badge {
+    display: inline-flex; align-items: center; gap: .3rem; margin: 2px; padding: .2rem .6rem; border-radius: 999px;
+    font-size: .7rem; font-weight: 700; white-space: nowrap; background: var(--al-warn-f); color: var(--al-warn);
+}
+.rp-badge.is-info { background: var(--al-info-f); color: var(--al-info); }
+.rp-purpose {
+    padding: .6rem .85rem; border-left: 3px solid var(--al-oro); border-radius: 0 10px 10px 0;
+    background: var(--al-warn-f); color: var(--al-texto); font-size: .88rem;
+}
+.rp-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .85rem; }
+
+/* ── Botones: mismo componente que .al-btn-oro / .al-btn-borde ── */
+.rp-red button, .rp-red .rp-button {
+    display: inline-flex; align-items: center; gap: .45rem; padding: .55rem 1.1rem; border-radius: 10px; font: inherit;
+    font-weight: 700; font-size: .84rem; line-height: 1.2; cursor: pointer; text-decoration: none;
+    border: 1px solid transparent; background: var(--al-oro); color: #fff;
+    box-shadow: 0 6px 16px rgba(205, 146, 68, .35); transition: transform .15s ease, background-color .15s ease;
+}
+.rp-red button:hover, .rp-red .rp-button:hover { background: var(--al-oro-2); transform: translateY(-1px); color: #fff; }
+.rp-red .rp-secondary, .rp-red button.rp-secondary {
+    background: var(--al-fondo); color: var(--al-texto); border-color: var(--al-borde); box-shadow: none;
+}
+.rp-red .rp-secondary:hover { border-color: var(--al-oro); background: var(--al-fondo); color: var(--al-texto); }
+
+/* ── Formularios ── */
+.rp-red label { display: block; font-weight: 700; font-size: .85rem; color: var(--al-texto); margin: .75rem 0 .3rem; }
+.rp-red input:not([type=checkbox]):not([type=radio]), .rp-red select, .rp-red textarea {
+    width: 100%; padding: .55rem .75rem; font: inherit; font-size: .9rem; color: var(--al-texto);
+    background: var(--al-fondo); border: 1px solid var(--al-borde); border-radius: 10px;
+}
+.rp-red input:focus, .rp-red select:focus, .rp-red textarea:focus { outline: none; border-color: var(--al-oro); box-shadow: 0 0 0 3px rgba(205, 146, 68, .2); }
+.rp-red summary { cursor: pointer; font-weight: 700; color: var(--al-texto); padding: .3rem 0; }
+.rp-red :focus-visible { outline: 2px solid var(--al-oro); outline-offset: 2px; }
+
+/* ── Textos de apoyo ── */
+.rp-muted, .rp-footer { font-size: .82rem; color: var(--al-suave); }
+.rp-footer { padding: 1.25rem 0; text-align: center; }
+.rp-embed iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; }
+.rp-red [hidden] { display: none !important; }
+
+@media (max-width: 1000px) {
+    .rp-columns { grid-template-columns: 1fr; }
+    .rp-hero { flex-direction: column; align-items: flex-start; }
+}

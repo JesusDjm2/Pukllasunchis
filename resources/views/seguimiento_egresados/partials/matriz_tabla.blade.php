@@ -48,7 +48,7 @@
             </tr>
         @endforeach
 
-        <tr style="border-top:2px solid #CBD5E0;background:#EDF2F7;">
+        <tr style="border-top:2px solid var(--al-borde, #CBD5E0);background:var(--al-fondo-2, #EDF2F7);">
             <td><strong>Total Columna</strong></td>
             @foreach($matriz['valores_columna'] ?? [] as $col)
                 @php
@@ -82,7 +82,7 @@
 </table>
 
 @if(!empty($matriz['nota_privacidad']))
-    <div style="margin-top:10px;font-size:11px;color:#718096;font-style:italic;">
+    <div style="margin-top:10px;font-size:11px;color:var(--al-suave, #718096);font-style:italic;">
         🔒 {{ $matriz['nota_privacidad'] }}
     </div>
 @endif

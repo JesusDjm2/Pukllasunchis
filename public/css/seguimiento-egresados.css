@@ -82,7 +82,7 @@ body.dark-mode .seguimiento-panel {
     font: inherit;
     padding: 9px 12px;
     border-radius: 8px;
-    border: 1px solid #b9c8dc;
+    border: 1px solid var(--al-borde, #b9c8dc);
     width: 100%;
     background: var(--pk-seg-superficie);
     color: inherit;
@@ -128,12 +128,12 @@ body.dark-mode .seguimiento-panel {
 }
 
 .seguimiento-panel .leaflet-container a {
-    color: #0078A8;
+    color: var(--al-info, #0078A8);
 }
 
 .seguimiento-panel .leaflet-bar a {
-    background-color: #fff;
-    color: #1e293b;
+    background-color: var(--al-fondo, #fff);
+    color: var(--al-texto, #1e293b);
     width: 30px;
     height: 30px;
     line-height: 30px;
@@ -223,8 +223,8 @@ body.dark-mode .seguimiento-panel {
     display: block;
     width: 100%;
     text-align: left;
-    background: #eef3ff;
-    color: #223f73;
+    background: var(--al-info-f, #eef3ff);
+    color: var(--al-petroleo, #223f73);
     margin: 3px 0;
 }
 
@@ -247,21 +247,21 @@ body.dark-mode .seguimiento-panel {
 }
 
 .seguimiento-panel .seg-origen-institucional {
-    background: #e0f2fe;
-    color: #075985;
-    border: 1px solid #bae6fd;
+    background: var(--al-info-f, #e0f2fe);
+    color: var(--al-info, #075985);
+    border: 1px solid var(--al-info-f, #bae6fd);
 }
 
 .seguimiento-panel .seg-origen-confirmado {
-    background: #dcfce7;
-    color: #166534;
-    border: 1px solid #bbf7d0;
+    background: var(--al-ok-f, #dcfce7);
+    color: var(--al-ok, #166534);
+    border: 1px solid var(--al-ok-f, #bbf7d0);
 }
 
 .seguimiento-panel .seg-origen-verificar {
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #fde68a;
+    background: var(--al-warn-f, #fef3c7);
+    color: var(--al-warn, #92400e);
+    border: 1px solid var(--al-warn-f, #fde68a);
 }
 
 .seguimiento-panel .seg-hitos-grid {

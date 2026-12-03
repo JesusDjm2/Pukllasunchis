@@ -41,7 +41,7 @@
         .sidebar {
             width: 275px;
             background: var(--sidebar-bg);
-            color: #E2E8F0;
+            color: var(--al-suave, #E2E8F0);
             flex: none;
             display: flex;
             flex-direction: column;
@@ -66,7 +66,7 @@
             height: 44px;
             object-fit: contain;
             border-radius: 8px;
-            background: #fff;
+            background: var(--al-fondo, #fff);
             padding: 4px;
         }
         .brand-title {
@@ -78,7 +78,7 @@
         }
         .brand-subtitle {
             font-size: 11px;
-            color: #A0AEC0;
+            color: var(--al-suave, #A0AEC0);
             font-weight: 600;
             letter-spacing: 0.5px;
             text-transform: uppercase;
@@ -87,7 +87,7 @@
             font-size: 10px;
             text-transform: uppercase;
             letter-spacing: 1.2px;
-            color: #718096;
+            color: var(--al-suave, #718096);
             font-weight: 800;
             margin: 18px 8px 8px;
         }
@@ -96,7 +96,7 @@
             align-items: center;
             gap: 10px;
             padding: 10px 12px;
-            color: #CBD5E0;
+            color: var(--al-suave, #CBD5E0);
             border-radius: 8px;
             font-weight: 600;
             margin-bottom: 4px;
@@ -130,7 +130,7 @@
             flex-direction: column;
         }
         .top-navbar {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             height: 72px;
             padding: 0 32px;
             display: flex;
@@ -143,9 +143,9 @@
             z-index: 90;
         }
         .top-badge {
-            background: #FEF3C7;
-            color: #92400E;
-            border: 1px solid #FDE68A;
+            background: var(--al-warn-f, #FEF3C7);
+            color: var(--al-warn, #92400E);
+            border: 1px solid var(--al-warn-f, #FDE68A);
             padding: 6px 14px;
             border-radius: 20px;
             font-size: 12px;
@@ -247,12 +247,12 @@
             text-decoration: none;
         }
         .btn-light {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             color: var(--ink);
-            border-color: #CBD5E0;
+            border-color: var(--al-borde, #CBD5E0);
         }
         .btn-light:hover {
-            background: #F7FAFC;
+            background: var(--al-fondo-2, #F7FAFC);
             color: var(--ink);
             text-decoration: none;
         }
@@ -278,7 +278,7 @@
             flex-direction: column;
             justify-content: space-between;
         }
-        .universe-card.c-padron { border-color: #4A5568; }
+        .universe-card.c-padron { border-color: var(--al-borde, #4A5568); }
         .universe-card.c-elegibles { border-color: var(--puklla-azul); }
         .universe-card.c-contactados { border-color: var(--puklla-ocre); }
         .universe-card.c-respondientes { border-color: var(--puklla-verde); }
@@ -301,7 +301,7 @@
         }
         .u-subtitle {
             font-size: 12px;
-            color: #718096;
+            color: var(--al-suave, #718096);
             margin-top: 6px;
             display: flex;
             align-items: center;
@@ -314,16 +314,16 @@
             font-size: 11px;
             font-weight: 750;
         }
-        .badge-green { background: #DEF7EC; color: #03543F; }
-        .badge-amber { background: #FEF08A; color: #713F12; }
-        .badge-blue { background: #E1EFFE; color: #1E429F; }
-        .badge-red { background: #FDE8E8; color: #9B1C1C; }
+        .badge-green { background: var(--al-ok-f, #DEF7EC); color: var(--al-ok, #03543F); }
+        .badge-amber { background: var(--al-warn-f, #FEF08A); color: #713F12; }
+        .badge-blue { background: var(--al-info-f, #E1EFFE); color: var(--al-info, #1E429F); }
+        .badge-red { background: var(--al-mal-f, #FDE8E8); color: var(--al-mal, #9B1C1C); }
 
         /* Methodological Warning Alert */
         .alert-metodologica {
-            background: #FFFBEB;
-            border: 1px solid #FDE68A;
-            border-left: 5px solid #D97706;
+            background: var(--al-warn-f, #FFFBEB);
+            border: 1px solid var(--al-warn-f, #FDE68A);
+            border-left: 5px solid var(--al-warn, #D97706);
             padding: 14px 20px;
             border-radius: 8px;
             margin-bottom: 28px;
@@ -331,7 +331,7 @@
             align-items: flex-start;
             gap: 14px;
             font-size: 13px;
-            color: #92400E;
+            color: var(--al-warn, #92400E);
         }
         .alert-icon {
             font-size: 20px;
@@ -377,7 +377,7 @@
             gap: 16px;
             align-items: center;
             padding: 16px 20px;
-            background: #F8FAFC;
+            background: var(--al-fondo-2, #F8FAFC);
             border-radius: 8px;
             margin-bottom: 20px;
             border: 1px solid var(--border-line);
@@ -398,8 +398,8 @@
         .filter-select {
             padding: 7px 12px;
             border-radius: 6px;
-            border: 1px solid #CBD5E0;
-            background: #FFF;
+            border: 1px solid var(--al-borde, #CBD5E0);
+            background: var(--al-fondo, #FFF);
             font-size: 13px;
             color: var(--ink);
             outline: none;
@@ -420,51 +420,51 @@
             font-size: 13px;
         }
         .matrix-table th {
-            background: #EDF2F7;
+            background: var(--al-fondo-2, #EDF2F7);
             padding: 12px 16px;
             font-weight: 750;
             text-align: left;
-            color: #2D3748;
-            border-bottom: 2px solid #CBD5E0;
+            color: var(--al-texto, #2D3748);
+            border-bottom: 2px solid var(--al-borde, #CBD5E0);
             white-space: nowrap;
         }
         .matrix-table td {
             padding: 12px 16px;
-            border-bottom: 1px solid #E2E8F0;
-            color: #4A5568;
+            border-bottom: 1px solid var(--al-borde, #E2E8F0);
+            color: var(--al-suave, #4A5568);
         }
         .matrix-table tr:hover td {
-            background: #F7FAFC;
+            background: var(--al-fondo-2, #F7FAFC);
         }
         .matrix-cell-val {
             font-weight: 800;
             font-size: 14px;
-            color: #1A202C;
+            color: var(--al-texto, #1A202C);
         }
         .matrix-cell-pct {
             font-size: 11px;
-            color: #718096;
+            color: var(--al-suave, #718096);
             margin-left: 4px;
         }
         .privacy-masked {
-            background: #FEF3C7;
-            color: #92400E;
+            background: var(--al-warn-f, #FEF3C7);
+            color: var(--al-warn, #92400E);
             padding: 3px 8px;
             border-radius: 6px;
             font-weight: 800;
             font-size: 12px;
             display: inline-block;
-            border: 1px dashed #D97706;
+            border: 1px dashed var(--al-warn, #D97706);
         }
         .matrix-table .col-total, .matrix-table .row-total {
-            background: #F8FAFC;
+            background: var(--al-fondo-2, #F8FAFC);
             font-weight: 800;
-            color: #1A202C;
+            color: var(--al-texto, #1A202C);
         }
 
         /* Chart Visualizer */
         .chart-box {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             border-radius: 8px;
             padding: 16px;
             border: 1px solid var(--border-line);
@@ -490,7 +490,7 @@
 
         /* Observatory Cards & Agendas */
         .agenda-card {
-            background: #F8FAFC;
+            background: var(--al-fondo-2, #F8FAFC);
             border-left: 4px solid var(--puklla-verde);
             padding: 14px 18px;
             border-radius: 6px;
@@ -500,7 +500,7 @@
         .agenda-card h4 {
             margin: 0 0 4px;
             font-size: 14px;
-            color: #1A202C;
+            color: var(--al-texto, #1A202C);
             font-weight: 800;
         }
 
@@ -517,7 +517,7 @@
         .spinner {
             width: 48px;
             height: 48px;
-            border: 5px solid #E2E8F0;
+            border: 5px solid var(--al-borde, #E2E8F0);
             border-top-color: var(--puklla-granate);
             border-radius: 50%;
             animation: spin 0.8s linear infinite;
@@ -539,7 +539,7 @@
 <div id="loading-overlay">
     <div style="text-align:center;">
         <div class="spinner"></div>
-        <p style="margin-top:12px;font-weight:750;color:#2D3748;">Recalculando analítica institucional...</p>
+        <p style="margin-top:12px;font-weight:750;color:var(--al-texto, #2D3748);">Recalculando analítica institucional...</p>
     </div>
 </div>
 
@@ -556,7 +556,7 @@
                 <span>Fase 2A · Laboratorio de Inteligencia y Observatorio Territorial</span>
             </div>
             <div class="top-user">
-                <span style="font-size:13px;font-weight:700;color:#4A5568;">
+                <span style="font-size:13px;font-weight:700;color:var(--al-suave, #4A5568);">
                     {{ auth()->check() ? auth()->user()->name : 'Usuario Institucional' }}
                 </span>
                 <div class="user-avatar">
@@ -612,49 +612,49 @@
                 </div>
 
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-bottom:14px;">
-                    <div style="background:#F8FAFC;padding:12px 16px;border-radius:8px;border:1px solid #E2E8F0;">
-                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:#718096;">Registros Vinculados</div>
+                    <div style="background:var(--al-fondo-2, #F8FAFC);padding:12px 16px;border-radius:8px;border:1px solid var(--al-borde, #E2E8F0);">
+                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:var(--al-suave, #718096);">Registros Vinculados</div>
                         <div style="font-size:24px;font-weight:900;color:var(--puklla-granate);" id="u-registros-vinculados">
                             {{ $universos['registros_vinculados'] ?? 0 }}
                         </div>
-                        <div style="font-size:12px;color:#4A5568;" id="u-registros-sub">
+                        <div style="font-size:12px;color:var(--al-suave, #4A5568);" id="u-registros-sub">
                             {{ ($universos['fuente_datos'] ?? $fuenteActiva) === 'encuesta_depurada_2026' ? 'Vínculos confirmados en Conciliación histórica 2026' : 'Fichas de actualización verificadas' }}
                         </div>
                     </div>
-                    <div style="background:#F8FAFC;padding:12px 16px;border-radius:8px;border:1px solid #E2E8F0;">
-                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:#718096;">Personas Únicas (users.id)</div>
+                    <div style="background:var(--al-fondo-2, #F8FAFC);padding:12px 16px;border-radius:8px;border:1px solid var(--al-borde, #E2E8F0);">
+                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:var(--al-suave, #718096);">Personas Únicas (users.id)</div>
                         <div style="font-size:24px;font-weight:900;color:var(--puklla-azul);" id="u-personas-unicas">
                             {{ $universos['personas_unicas'] ?? ($universos['total_padron'] ?? 0) }}
                         </div>
-                        <div style="font-size:12px;color:#4A5568;">
+                        <div style="font-size:12px;color:var(--al-suave, #4A5568);">
                             Denominador general de personas únicas
                         </div>
                     </div>
-                    <div style="background:#F8FAFC;padding:12px 16px;border-radius:8px;border:1px solid #E2E8F0;">
-                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:#718096;">Con Situación Laboral Declarada</div>
+                    <div style="background:var(--al-fondo-2, #F8FAFC);padding:12px 16px;border-radius:8px;border:1px solid var(--al-borde, #E2E8F0);">
+                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:var(--al-suave, #718096);">Con Situación Laboral Declarada</div>
                         <div style="font-size:24px;font-weight:900;color:var(--puklla-verde);" id="u-con-info-laboral">
                             {{ $universos['con_info_laboral'] ?? 0 }}
                         </div>
-                        <div style="font-size:12px;color:#4A5568;">
+                        <div style="font-size:12px;color:var(--al-suave, #4A5568);">
                             Denominador de Docencia Directa y Retención en Educación
                         </div>
                     </div>
-                    <div style="background:#F8FAFC;padding:12px 16px;border-radius:8px;border:1px solid #E2E8F0;">
-                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:#718096;">Casos con Fechas para 1.ᵉʳ Empleo</div>
-                        <div style="font-size:24px;font-weight:900;color:#2D3748;" id="u-casos-tiempo-empleo">
+                    <div style="background:var(--al-fondo-2, #F8FAFC);padding:12px 16px;border-radius:8px;border:1px solid var(--al-borde, #E2E8F0);">
+                        <div style="font-size:11px;font-weight:750;text-transform:uppercase;color:var(--al-suave, #718096);">Casos con Fechas para 1.ᵉʳ Empleo</div>
+                        <div style="font-size:24px;font-weight:900;color:var(--al-texto, #2D3748);" id="u-casos-tiempo-empleo">
                             {{ $universos['casos_tiempo_primer_empleo'] ?? 0 }}
                         </div>
-                        <div style="font-size:12px;color:#4A5568;">
+                        <div style="font-size:12px;color:var(--al-suave, #4A5568);">
                             Denominador de Tiempo al 1.ᵉʳ Empleo
                         </div>
                     </div>
                 </div>
 
-                <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:12px 16px;font-size:12.5px;color:#78350F;">
+                <div style="background:var(--al-warn-f, #FFFBEB);border:1px solid var(--al-warn-f, #FDE68A);border-radius:8px;padding:12px 16px;font-size:12.5px;color:var(--al-warn, #78350F);">
                     <div id="u-explicacion-diferencia" style="margin-bottom:6px;font-weight:600;">
                         {{ $universos['explicacion_diferencia'] ?? '' }}
                     </div>
-                    <div id="u-denominadores-resumen" style="color:#92400E;">
+                    <div id="u-denominadores-resumen" style="color:var(--al-warn, #92400E);">
                         <strong>Denominadores por indicador:</strong>
                         Respondientes y Tasa de Titulación: <span id="den-personas">{{ $universos['personas_unicas'] ?? ($universos['total_padron'] ?? 0) }}</span> personas únicas |
                         En Docencia Directa y Retención en Educación: <span id="den-laboral">{{ $universos['con_info_laboral'] ?? 0 }}</span> personas únicas con situación laboral declarada |
@@ -794,8 +794,8 @@
                 <!-- Dynamic Chart Container -->
                 <div class="chart-box">
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                        <span style="font-size:13px;font-weight:750;color:#2D3748;">Visualización de Distribución Cruzada</span>
-                        <span style="font-size:11px;color:#718096;" id="chart-legend-text">Personas por categoría</span>
+                        <span style="font-size:13px;font-weight:750;color:var(--al-texto, #2D3748);">Visualización de Distribución Cruzada</span>
+                        <span style="font-size:11px;color:var(--al-suave, #718096);" id="chart-legend-text">Personas por categoría</span>
                     </div>
                     <div id="matrix-svg-chart">
                         <!-- Rendered via JS -->
@@ -862,7 +862,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" style="text-align:center;color:#718096;font-style:italic;">
+                                    <td colspan="7" style="text-align:center;color:var(--al-suave, #718096);font-style:italic;">
                                         Sin registros para los filtros seleccionados en esta fuente.
                                     </td>
                                 </tr>
@@ -871,7 +871,7 @@
                         <tfoot id="longitudinal-tfoot">
                             @if(isset($longitudinalInicial['totales']))
                                 @php $tot = $longitudinalInicial['totales']; @endphp
-                                <tr style="border-top:2px solid #CBD5E0;background:#EDF2F7;font-weight:800;">
+                                <tr style="border-top:2px solid var(--al-borde, #CBD5E0);background:var(--al-fondo-2, #EDF2F7);font-weight:800;">
                                     <td><strong>{{ $tot['cohorte'] }}</strong></td>
                                     <td>{{ $tot['padron_texto'] }}</td>
                                     <td>{{ $tot['respondientes_texto'] }}</td>
@@ -887,32 +887,32 @@
 
                 <!-- Program Comparative Callout -->
                 <div class="two-cols" style="margin-top:20px;margin-bottom:0;">
-                    <div style="background:#F7FAFC;border-radius:8px;padding:16px;border:1px solid #E2E8F0;" id="comparativa-programas-box">
+                    <div style="background:var(--al-fondo-2, #F7FAFC);border-radius:8px;padding:16px;border:1px solid var(--al-borde, #E2E8F0);" id="comparativa-programas-box">
                         <h4 style="margin:0 0 8px;font-size:14px;color:var(--puklla-granate);">Educación Inicial vs Educación Primaria EIB</h4>
-                        <p style="font-size:12px;color:#4A5568;margin-bottom:12px;">
+                        <p style="font-size:12px;color:var(--al-suave, #4A5568);margin-bottom:12px;">
                             Comparativa de inserción en docencia directa sobre personas con información laboral válida.
                         </p>
                         <div style="display:flex;gap:16px;">
                             <div style="flex:1;">
-                                <div style="font-size:11px;color:#718096;font-weight:700;">INICIAL</div>
-                                <div style="font-size:18px;font-weight:800;color:#2D3748;" id="comp-inicial-docencia">
+                                <div style="font-size:11px;color:var(--al-suave, #718096);font-weight:700;">INICIAL</div>
+                                <div style="font-size:18px;font-weight:800;color:var(--al-texto, #2D3748);" id="comp-inicial-docencia">
                                     {{ $longitudinalInicial['comparativa_programas']['Inicial']['en_docencia_texto'] ?? 'Sin dato (0/0)' }}
                                 </div>
-                                <div style="font-size:11px;color:#718096;">en docencia directa en aula</div>
+                                <div style="font-size:11px;color:var(--al-suave, #718096);">en docencia directa en aula</div>
                             </div>
                             <div style="flex:1;">
-                                <div style="font-size:11px;color:#718096;font-weight:700;">PRIMARIA EIB</div>
+                                <div style="font-size:11px;color:var(--al-suave, #718096);font-weight:700;">PRIMARIA EIB</div>
                                 <div style="font-size:18px;font-weight:800;color:var(--puklla-verde);" id="comp-eib-docencia">
                                     {{ $longitudinalInicial['comparativa_programas']['Primaria EIB']['en_docencia_texto'] ?? 'Sin dato (0/0)' }}
                                 </div>
-                                <div style="font-size:11px;color:#718096;">en docencia directa en aula</div>
+                                <div style="font-size:11px;color:var(--al-suave, #718096);">en docencia directa en aula</div>
                             </div>
                         </div>
                     </div>
 
-                    <div style="background:#F7FAFC;border-radius:8px;padding:16px;border:1px solid #E2E8F0;" id="progreso-titulacion-box">
+                    <div style="background:var(--al-fondo-2, #F7FAFC);border-radius:8px;padding:16px;border:1px solid var(--al-borde, #E2E8F0);" id="progreso-titulacion-box">
                         <h4 style="margin:0 0 8px;font-size:14px;color:var(--puklla-azul);">Progreso del Proceso de Titulación</h4>
-                        <p style="font-size:12px;color:#4A5568;margin-bottom:12px;">
+                        <p style="font-size:12px;color:var(--al-suave, #4A5568);margin-bottom:12px;">
                             Transición desde Bachillerato / PTI hacia Título Profesional Pedagógico en el universo filtrado.
                         </p>
                         <div style="display:flex;gap:12px;flex-wrap:wrap;">
@@ -938,12 +938,12 @@
                                 Concentración de egresados por departamento y provincias del departamento de Cusco.
                             </p>
                         </div>
-                        <a href="{{ route('seguimiento.observatorio-conectado') }}" class="btn btn-sm" style="background:#2B6CB0;color:#fff;border-radius:6px;font-size:12px;padding:6px 14px;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;">
+                        <a href="{{ route('seguimiento.observatorio-conectado') }}" class="btn btn-sm" style="background:var(--al-info, #2B6CB0);color:#fff;border-radius:6px;font-size:12px;padding:6px 14px;text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:6px;">
                             🔥 Ver Mapa Territorial (Calor y Geolocalización) →
                         </a>
                     </div>
 
-                    <h4 style="font-size:12px;text-transform:uppercase;color:#718096;margin:12px 0 6px;">Provincias de Cusco (Zona de Influencia)</h4>
+                    <h4 style="font-size:12px;text-transform:uppercase;color:var(--al-suave, #718096);margin:12px 0 6px;">Provincias de Cusco (Zona de Influencia)</h4>
                     <div class="table-responsive">
                         <table class="matrix-table">
                             <thead>
@@ -988,7 +988,7 @@
                         @foreach($territorialInicial['agenda_accion'] ?? [] as $agenda)
                             <div class="agenda-card">
                                 <h4>{{ $agenda['titulo'] }}</h4>
-                                <p style="margin:0 0 6px;color:#4A5568;">{{ $agenda['descripcion'] }}</p>
+                                <p style="margin:0 0 6px;color:var(--al-suave, #4A5568);">{{ $agenda['descripcion'] }}</p>
                                 <span class="badge badge-amber">{{ $agenda['territorio'] }}</span>
                                 <span class="badge badge-blue">Prioridad {{ $agenda['prioridad'] }}</span>
                             </div>
@@ -1013,11 +1013,11 @@
 
                 <div class="two-cols" style="margin-bottom:0;">
                     <div>
-                        <h4 style="font-size:13px;color:#2D3748;margin:0 0 10px;">Temas de Capacitación Más Solicitados</h4>
+                        <h4 style="font-size:13px;color:var(--al-texto, #2D3748);margin:0 0 10px;">Temas de Capacitación Más Solicitados</h4>
                         <div id="temas-formativos-list">
                             @foreach($demandasInicial['temas_formativos'] ?? [] as $tema)
-                                <div style="display:flex;justify-content:space-between;padding:8px 12px;background:#F8FAFC;border-radius:6px;margin-bottom:6px;border:1px solid #E2E8F0;">
-                                    <span style="font-weight:700;color:#2D3748;">{{ $tema['tema'] }}</span>
+                                <div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--al-fondo-2, #F8FAFC);border-radius:6px;margin-bottom:6px;border:1px solid var(--al-borde, #E2E8F0);">
+                                    <span style="font-weight:700;color:var(--al-texto, #2D3748);">{{ $tema['tema'] }}</span>
                                     <span class="badge badge-green">{{ $tema['solicitudes'] }} egresados</span>
                                 </div>
                             @endforeach
@@ -1025,12 +1025,12 @@
                     </div>
 
                     <div>
-                        <h4 style="font-size:13px;color:#2D3748;margin:0 0 10px;">Acompañamiento y Casos Prioritarios</h4>
-                        <div style="background:#FFFBEB;border:1px solid #FDE68A;border-radius:8px;padding:16px;">
-                            <div style="font-size:24px;font-weight:900;color:#92400E;margin-bottom:4px;">
+                        <h4 style="font-size:13px;color:var(--al-texto, #2D3748);margin:0 0 10px;">Acompañamiento y Casos Prioritarios</h4>
+                        <div style="background:var(--al-warn-f, #FFFBEB);border:1px solid var(--al-warn-f, #FDE68A);border-radius:8px;padding:16px;">
+                            <div style="font-size:24px;font-weight:900;color:var(--al-warn, #92400E);margin-bottom:4px;">
                                 {{ $demandasInicial['casos_atencion_urgente']['total'] ?? 0 }} Casos
                             </div>
-                            <div style="font-size:12px;color:#78350F;margin-bottom:12px;">
+                            <div style="font-size:12px;color:var(--al-warn, #78350F);margin-bottom:12px;">
                                 Egresados con solicitud de acompañamiento en inserción laboral, titulación o bienestar.
                             </div>
                             <a href="{{ route('seguimiento.index') }}" class="btn btn-sm btn-ocre">
@@ -1194,7 +1194,7 @@
 
         const cohortes = longitudinal.cohortes || [];
         if (cohortes.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#718096;font-style:italic;">Sin registros para los filtros seleccionados en esta fuente.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--al-suave, #718096);font-style:italic;">Sin registros para los filtros seleccionados en esta fuente.</td></tr>';
         } else {
             let html = '';
             cohortes.forEach(c => {
@@ -1215,7 +1215,7 @@
 
         if (tfoot && longitudinal.totales) {
             const t = longitudinal.totales;
-            tfoot.innerHTML = '<tr style="border-top:2px solid #CBD5E0;background:#EDF2F7;font-weight:800;">'
+            tfoot.innerHTML = '<tr style="border-top:2px solid var(--al-borde, #CBD5E0);background:var(--al-fondo-2, #EDF2F7);font-weight:800;">'
                 + '<td><strong>' + t.cohorte + '</strong></td>'
                 + '<td>' + t.padron_texto + '</td>'
                 + '<td>' + t.respondientes_texto + '</td>'
@@ -1282,7 +1282,7 @@
         });
 
         // Fila de totales por columna
-        html += '<tr style="border-top:2px solid #CBD5E0;background:#EDF2F7;">';
+        html += '<tr style="border-top:2px solid var(--al-borde, #CBD5E0);background:var(--al-fondo-2, #EDF2F7);">';
         html += '<td><strong>Total Columna</strong></td>';
         matriz.valores_columna.forEach(col => {
             const totCol = matriz.totales_columna[col];
@@ -1294,7 +1294,7 @@
         html += '</tr></tbody></table>';
 
         if (matriz.nota_privacidad) {
-            html += '<div style="margin-top:10px;font-size:11px;color:#718096;font-style:italic;">🔒 ' + matriz.nota_privacidad + '</div>';
+            html += '<div style="margin-top:10px;font-size:11px;color:var(--al-suave, #718096);font-style:italic;">🔒 ' + matriz.nota_privacidad + '</div>';
         }
 
         document.getElementById('matrix-table-wrapper').innerHTML = html;
@@ -1306,7 +1306,7 @@
     function dibujarGraficoSvg(matriz) {
         const container = document.getElementById('matrix-svg-chart');
         if (!container || !matriz || !matriz.valores_fila || matriz.valores_fila.length === 0) {
-            if (container) container.innerHTML = '<div style="padding:16px;color:#718096;font-style:italic;">Sin datos para graficar en este filtro.</div>';
+            if (container) container.innerHTML = '<div style="padding:16px;color:var(--al-suave, #718096);font-style:italic;">Sin datos para graficar en este filtro.</div>';
             return;
         }
 

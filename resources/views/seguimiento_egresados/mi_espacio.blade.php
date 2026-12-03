@@ -1,7 +1,6 @@
 @extends('layouts.seguimiento')
 @section('titulo', $esEntrevista ? 'Entrevista de campaña · '.$titular->name.' '.$titular->apellidos : 'Actualizar mis datos y solicitar apoyo · Seguimiento de Egresados')
 @push('styles')
-<link rel="stylesheet" href="{{ asset('css/seguimiento-egresados.css') }}?v={{ filemtime(public_path('css/seguimiento-egresados.css')) }}">
 @endpush
 @section('contenido')
 <div class="seguimiento-panel"><div class="seg-contenedor">
@@ -40,10 +39,10 @@
 </header>
 
 @if(!empty($esPiloto))
-    <div id="banner-piloto-beta" style="background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%); color: #fff; padding: 18px 22px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);">
+    <div id="banner-piloto-beta" style="background: linear-gradient(135deg, var(--al-petroleo, #1e3a8a) 0%, var(--al-petroleo, #1e40af) 100%); color: #fff; padding: 18px 22px; border-radius: 12px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(30, 58, 138, 0.25);">
         <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
             <div>
-                <span class="badge" style="background: #fbbf24; color: #78350f; font-weight: 800; padding: 4px 10px; border-radius: 12px; margin-bottom: 6px; display: inline-block;">
+                <span class="badge" style="background: #fbbf24; color: var(--al-warn, #78350f); font-weight: 800; padding: 4px 10px; border-radius: 12px; margin-bottom: 6px; display: inline-block;">
                     🚀 PILOTO DE LA RED: {{ $codigoPiloto ?? 'PUKLLA-BETA-PILOTO' }}
                 </span>
                 <h3 style="margin: 4px 0; color: #fff; font-size: 1.15rem;">Bienvenido/a al Piloto de la Red de Egresados Pukllasunchis</h3>
@@ -52,7 +51,7 @@
                 </p>
             </div>
             <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                <button type="button" id="btn-confirmar-sin-cambios" style="background: #10b981; color: #fff; font-weight: 700; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
+                <button type="button" id="btn-confirmar-sin-cambios" style="background: var(--al-ok, #10b981); color: #fff; font-weight: 700; border: none; padding: 10px 18px; border-radius: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">
                     <i class="fas fa-check-circle"></i> Confirmar mis datos sin cambios
                 </button>
                 <a href="{{ route('red.inicio') }}" id="btn-ir-red-puklla" style="background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); font-weight: 600; padding: 10px 18px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9rem;">

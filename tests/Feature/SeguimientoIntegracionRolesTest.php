@@ -220,17 +220,23 @@ class SeguimientoIntegracionRolesTest extends TestCase
      */
     public function test_06_docente_autorizado_ve_puklla_en_red_en_su_dashboard(): void
     {
+        // Entrevistar no es un rol: el docente queda autorizado por su asignación en un grupo activo.
         $docenteUser = $this->crearDocenteSintetico();
-        $docenteUser->assignRole('seguimiento-egresados');
+        GrupoEntrevistador::create([
+            'codigo' => 'GRP-T06-' . rand(100, 999),
+            'nombre' => 'Grupo Test 06',
+            'periodo_campana' => '2026-II',
+            'entrevistadores' => [$docenteUser->id],
+            'egresados_ids' => [$this->crearEgresadoSintetico('Egresado T06')->id],
+            'estado' => 'activo',
+        ]);
 
-        $docenteModel = $docenteUser->docente;
-
-        $response = $this->actingAs($docenteUser)->get(route('vistaDocente', ['docente' => $docenteModel->id]));
+        $response = $this->actingAs($docenteUser)->get(route('vistaDocente', ['docente' => $docenteUser->docente->id]));
         $response->assertStatus(200);
 
-        // Debe contener la entrada tanto en el menú lateral como en la tarjeta del dashboard
-        $response->assertSee('Seguimiento de Egresados — Puklla en Red');
-        $response->assertSee(route('seguimiento-egresados.index'));
+        // Un solo botón del módulo en «Mis funciones» del menú lateral, hacia sus entrevistas.
+        $response->assertSee('Seguimiento de egresados');
+        $response->assertSee(route('seguimiento-egresados.mis-asignaciones'));
     }
 
     /**
@@ -246,7 +252,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
 
         $response = $this->actingAs($docenteUser)->get(route('vistaDocente', ['docente' => $docenteModel->id]));
         $response->assertStatus(200);
-        $response->assertDontSee('Seguimiento de Egresados — Puklla en Red');
+        $response->assertDontSee(route('seguimiento-egresados.mis-asignaciones'));
     }
 
     /**
@@ -298,7 +304,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
 
         // Ya no aparece en su dashboard
         $responseDashboard = $this->actingAs($docente)->get(route('vistaDocente', ['docente' => $docente->docente->id]));
-        $responseDashboard->assertDontSee('Seguimiento de Egresados — Puklla en Red');
+        $responseDashboard->assertDontSee(route('seguimiento.panel.coordinacion'));
     }
 
     /**
@@ -329,12 +335,11 @@ class SeguimientoIntegracionRolesTest extends TestCase
     }
 
     /**
-     * Test 11: Los entrevistadores/docentes con 'seguimiento-egresados' NO pueden consultar egresados no asignados (HTTP 403).
+     * Test 11: Los docentes entrevistadores NO pueden consultar egresados no asignados (HTTP 403); sí a sus asignados.
      */
     public function test_11_entrevistadores_no_pueden_consultar_egresados_no_asignados(): void
     {
-        $docenteEntrevistador = $this->crearDocenteSintetico();
-        $docenteEntrevistador->assignRole('seguimiento-egresados');
+        $docenteEntrevistador = $this->crearDocenteSintetico(); // sin rol: entrevista solo por asignación
 
         $egresadoNoAsignado = $this->crearEgresadoSintetico('Egresado Ajeno');
 
@@ -364,8 +369,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
      */
     public function test_12_separacion_estricta_de_permisos_operativos_y_analitica(): void
     {
-        $docenteEntrevistador = $this->crearDocenteSintetico();
-        $docenteEntrevistador->assignRole('seguimiento-egresados');
+        $docenteEntrevistador = $this->crearDocenteSintetico(); // sin rol: entrevista solo por asignación
 
         // Por defecto, solo tiene permisos operativos de mínimo privilegio (no tiene ver-analitica)
         $this->assertFalse($docenteEntrevistador->can('seguimiento-egresados.ver-analitica'));
@@ -400,7 +404,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
         // 1. Super-admin autenticado busca al docente en adminEdit
         $resEdit = $this->actingAs($superAdmin)->get(route('adminEdit', $docente->id));
         $resEdit->assertStatus(200);
-        $resEdit->assertSee('Seguimiento Egresados');
+        $resEdit->assertSee('Seguimiento de Egresados');
 
         // 2. Super-admin asigna el rol
         $resAsignar = $this->actingAs($superAdmin)->put(route('adminUpdate', $docente->id), [
@@ -418,7 +422,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
 
         $resDashboard = $this->actingAs($docente)->get(route('vistaDocente', $docente->docente->id));
         $resDashboard->assertStatus(200);
-        $resDashboard->assertSee('Seguimiento de Egresados — Puklla en Red');
+        $resDashboard->assertSee(route('seguimiento.panel.coordinacion'));
 
         // 4. Docente accede al padrón del módulo Puklla en Red (redirige a su panel de asignaciones)
         $resModulo = $this->actingAs($docente)->followingRedirects()->get(route('seguimiento-egresados.index'));
@@ -439,7 +443,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
         $this->assertFalse($docente->hasRole('seguimiento-egresados'));
 
         $resDashboardFinal = $this->actingAs($docente)->get(route('vistaDocente', $docente->docente->id));
-        $resDashboardFinal->assertDontSee('Seguimiento de Egresados — Puklla en Red');
+        $resDashboardFinal->assertDontSee(route('seguimiento.panel.coordinacion'));
     }
 
     /**
@@ -496,8 +500,7 @@ class SeguimientoIntegracionRolesTest extends TestCase
      */
     public function test_asignacion_expediente_requiere_campana_activa_y_vigente(): void
     {
-        $docente = $this->crearDocenteSintetico();
-        $docente->assignRole('seguimiento-egresados');
+        $docente = $this->crearDocenteSintetico(); // sin rol: entrevista solo por asignación
         $egresado = $this->crearEgresadoSintetico();
 
         // Crear una campaña institucional vencida

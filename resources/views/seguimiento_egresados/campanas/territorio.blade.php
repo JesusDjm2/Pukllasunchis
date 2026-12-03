@@ -38,7 +38,7 @@
         .sidebar {
             width: 275px;
             background: var(--sidebar-bg);
-            color: #E2E8F0;
+            color: var(--al-suave, #E2E8F0);
             flex: none;
             display: flex;
             flex-direction: column;
@@ -57,7 +57,7 @@
             height: 44px;
             object-fit: contain;
             border-radius: 8px;
-            background: #fff;
+            background: var(--al-fondo, #fff);
             padding: 4px;
         }
         .brand-title {
@@ -69,7 +69,7 @@
         }
         .brand-subtitle {
             font-size: 11px;
-            color: #A0AEC0;
+            color: var(--al-suave, #A0AEC0);
             font-weight: 600;
             letter-spacing: 0.5px;
             text-transform: uppercase;
@@ -78,7 +78,7 @@
             font-size: 10px;
             text-transform: uppercase;
             letter-spacing: 1.2px;
-            color: #718096;
+            color: var(--al-suave, #718096);
             font-weight: 800;
             margin: 18px 8px 8px;
         }
@@ -87,7 +87,7 @@
             align-items: center;
             gap: 10px;
             padding: 10px 12px;
-            color: #CBD5E0;
+            color: var(--al-suave, #CBD5E0);
             border-radius: 8px;
             font-weight: 600;
             margin-bottom: 4px;
@@ -121,7 +121,7 @@
             overflow-y: auto;
         }
         .top-navbar {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             border-bottom: 1px solid var(--border-line);
             padding: 14px 32px;
             display: flex;
@@ -148,7 +148,7 @@
 
         /* Hero Banner */
         .hero-banner {
-            background: linear-gradient(135deg, #1B7A49 0%, #064E3B 100%);
+            background: linear-gradient(135deg, var(--al-ok, #1B7A49) 0%, #064E3B 100%);
             color: #FFF;
             padding: 24px 30px;
             border-radius: var(--radius);
@@ -172,7 +172,7 @@
         }
         .card-header {
             padding: 16px 20px;
-            background: #FAFAFA;
+            background: var(--al-fondo-2, #FAFAFA);
             border-bottom: 1px solid var(--border-line);
             display: flex;
             align-items: center;
@@ -202,7 +202,7 @@
 
         /* KPI Card */
         .kpi-card {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             border: 1px solid var(--border-line);
             border-radius: 10px;
             padding: 16px;
@@ -229,8 +229,8 @@
             gap: 12px;
             margin-bottom: 10px;
         }
-        .geo-label { width: 140px; font-weight: 700; font-size: 12px; color: #374151; }
-        .geo-track { flex: 1; background: #E5E7EB; height: 16px; border-radius: 8px; overflow: hidden; }
+        .geo-label { width: 140px; font-weight: 700; font-size: 12px; color: var(--al-texto, #374151); }
+        .geo-track { flex: 1; background: var(--al-fondo-2, #E5E7EB); height: 16px; border-radius: 8px; overflow: hidden; }
         .geo-fill { background: var(--puklla-verde); height: 100%; border-radius: 8px; }
         .geo-count { width: 45px; text-align: right; font-weight: 800; font-size: 13px; color: var(--ink); }
 
@@ -268,10 +268,10 @@
                 <span>Observatorio Territorial · Geografía de Egresados</span>
             </div>
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="font-size:13px;font-weight:700;color:#4A5568;">
+                <span style="font-size:13px;font-weight:700;color:var(--al-suave, #4A5568);">
                     {{ auth()->user()->name }}
                 </span>
-                <span style="background: #DEF7EC; color: #03543F; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700;">
+                <span style="background: var(--al-ok-f, #DEF7EC); color: var(--al-ok, #03543F); padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700;">
                     Privacidad Estadística Activa
                 </span>
             </div>
@@ -294,7 +294,7 @@
             </div>
 
             <!-- Privacidad Estadística y UBIGEO Notice -->
-            <div style="background: #F0FDF4; border: 1px solid #BBF7D0; padding: 12px 18px; border-radius: 8px; color: #166534; font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
+            <div style="background: var(--al-ok-f, #F0FDF4); border: 1px solid var(--al-ok-f, #BBF7D0); padding: 12px 18px; border-radius: 8px; color: var(--al-ok, #166534); font-size: 13px; margin-bottom: 24px; display: flex; align-items: center; gap: 10px;">
                 <i class="fas fa-shield-alt fa-lg"></i>
                 <span>
                     <strong>Criterio de Privacidad Institucional:</strong> Las representaciones territoriales se agregan por Departamento, Provincia y Distrito con codificación oficial UBIGEO. No se exponen coordenadas exactas ni direcciones domiciliarias privadas.
@@ -310,37 +310,37 @@
                             <i class="fas fa-history text-secondary"></i>
                             <span>Estado Basal Previo a la Campaña</span>
                         </h2>
-                        <span style="background: #F3F4F6; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: #374151;">
+                        <span style="background: var(--al-fondo-2, #F3F4F6); padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: var(--al-texto, #374151);">
                             Padrón: {{ $metricasTerritoriales['total_padron'] }}
                         </span>
                     </div>
                     <div class="card-body">
                         <div class="kpi-card">
                             <div class="kpi-label">Residencia Previa Registrada</div>
-                            <div class="kpi-value" style="color: #2563EB;">
+                            <div class="kpi-value" style="color: var(--al-info, #2563EB);">
                                 {{ $metricasTerritoriales['basal']['residencia_conocida'] }}
                             </div>
-                            <div style="font-size: 12px; color: #718096;">
+                            <div style="font-size: 12px; color: var(--al-suave, #718096);">
                                 Cobertura basal: <strong>{{ round(($metricasTerritoriales['basal']['residencia_conocida'] / $metricasTerritoriales['total_padron']) * 100, 1) }}%</strong>
                             </div>
                         </div>
 
                         <div class="kpi-card">
                             <div class="kpi-label">Residencia Previa Desconocida</div>
-                            <div class="kpi-value" style="color: #D97706;">
+                            <div class="kpi-value" style="color: var(--al-warn, #D97706);">
                                 {{ $metricasTerritoriales['basal']['residencia_desconocida'] }}
                             </div>
-                            <div style="font-size: 12px; color: #718096;">
+                            <div style="font-size: 12px; color: var(--al-suave, #718096);">
                                 Casos sin departamento/provincia en ficha histórica
                             </div>
                         </div>
 
                         <div class="kpi-card">
                             <div class="kpi-label">Lugar de Trabajo Previo Conocido</div>
-                            <div class="kpi-value" style="color: #059669;">
+                            <div class="kpi-value" style="color: var(--al-ok, #059669);">
                                 {{ $metricasTerritoriales['basal']['trabajo_conocido'] }}
                             </div>
-                            <div style="font-size: 12px; color: #718096;">
+                            <div style="font-size: 12px; color: var(--al-suave, #718096);">
                                 Con institución empleadora y ubicación declarada
                             </div>
                         </div>
@@ -354,27 +354,27 @@
                             <i class="fas fa-sync-alt text-success"></i>
                             <span>Actualizaciones Territoriales en la Campaña</span>
                         </h2>
-                        <span style="background: #DEF7EC; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: #03543F;">
+                        <span style="background: var(--al-ok-f, #DEF7EC); padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: var(--al-ok, #03543F);">
                             Campaña: {{ $campana->codigo }}
                         </span>
                     </div>
                     <div class="card-body">
                         <div class="kpi-card">
                             <div class="kpi-label">Residencia Confirmada Sin Cambios</div>
-                            <div class="kpi-value" style="color: #10B981;">
+                            <div class="kpi-value" style="color: var(--al-ok, #10B981);">
                                 {{ $metricasTerritoriales['actualizado']['residencia_confirmada'] }}
                             </div>
-                            <div style="font-size: 12px; color: #718096;">
+                            <div style="font-size: 12px; color: var(--al-suave, #718096);">
                                 Ratificaron su residencia institucional vigente
                             </div>
                         </div>
 
                         <div class="kpi-card">
                             <div class="kpi-label">Residencia Registrada Por Primera Vez</div>
-                            <div class="kpi-value" style="color: #047857;">
+                            <div class="kpi-value" style="color: var(--al-ok, #047857);">
                                 {{ $metricasTerritoriales['actualizado']['residencia_primera_vez'] }}
                             </div>
-                            <div style="font-size: 12px; color: #718096;">
+                            <div style="font-size: 12px; color: var(--al-suave, #718096);">
                                 Casos que carecían de datos y fueron completados
                             </div>
                         </div>
@@ -384,7 +384,7 @@
                             <div class="kpi-value" style="color: #6366F1;">
                                 {{ $metricasTerritoriales['actualizado']['residencia_modificada'] }}
                             </div>
-                            <div style="font-size: 12px; color: #718096;">
+                            <div style="font-size: 12px; color: var(--al-suave, #718096);">
                                 Cambio efectivo de domicilio respecto al registro previo
                             </div>
                         </div>
@@ -399,12 +399,12 @@
                         <i class="fas fa-map-signs text-warning"></i>
                         <span>Distribución Territorial por Provincias de la Región Cusco</span>
                     </h2>
-                    <span style="background: #FEF3C7; padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: #854D0E;">
+                    <span style="background: var(--al-warn-f, #FEF3C7); padding: 3px 8px; border-radius: 12px; font-size: 11px; font-weight: 700; color: var(--al-warn, #854D0E);">
                         Ámbito Regional Principal
                     </span>
                 </div>
                 <div class="card-body">
-                    <p style="font-size: 13px; color: #6B7280; margin-bottom: 16px;">
+                    <p style="font-size: 13px; color: var(--al-suave, #6B7280); margin-bottom: 16px;">
                         Concentración de egresados según provincia de residencia declarada o asignada en el padrón:
                     </p>
 

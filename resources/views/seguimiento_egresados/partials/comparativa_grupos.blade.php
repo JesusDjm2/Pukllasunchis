@@ -1,5 +1,5 @@
 @if(isset($longitudinalInicial['comparativa_grupos']))
-<section id="comparativa-grupos" style="padding:18px;margin:12px;background:white;border:1px solid #c8d5ec;border-radius:10px;color:#25344b">
+<section id="comparativa-grupos" style="padding:18px;margin:12px;background:white;border:1px solid var(--al-borde, #c8d5ec);border-radius:10px;color:var(--al-petroleo, #25344b)">
 <h2>FID y PPD · Comparación de seguimiento</h2>
 <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Grupo</th><th>Personas</th><th>Con información laboral</th><th>Trabajan</th><th>Empleo / respuestas laborales</th></tr></thead><tbody>
 @foreach($longitudinalInicial['comparativa_grupos']['grupos'] as $grupo => $valores)

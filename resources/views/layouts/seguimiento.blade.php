@@ -1,3 +1,10 @@
+{{--
+    Layout de las vistas del módulo Seguimiento de Egresados (y Red de Egresados).
+    No tiene menú propio: usa el layout de main que le corresponde a la persona (mismo menú lateral, mismos temas).
+    Envuelve el contenido del módulo en .al-ui (sistema de diseño compartido, public/css/pk-ui.css) y carga
+    public/css/seguimiento-egresados.css, que traduce las piezas propias del módulo a los tokens del sistema.
+    Así todas sus pantallas heredan la paleta institucional, la tipografía y los modos claro, tenue y oscuro.
+--}}
 @php
     $u = auth()->user();
     $docente = $u?->docente;
@@ -16,5 +23,17 @@
     } else {
         $parentLayout = 'layouts.seguimiento_base';
     }
+
+    // Contenido ya definido por la vista hija; se reemplaza abajo por la misma sección envuelta en .al-ui.
+    $contenidoModulo = $__env->yieldContent('contenido');
 @endphp
 @extends($parentLayout)
+
+@push('styles')
+    <link rel="stylesheet" href="{{ asset('css/pk-ui.css') }}?v={{ filemtime(public_path('css/pk-ui.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/seguimiento-egresados.css') }}?v={{ filemtime(public_path('css/seguimiento-egresados.css')) }}">
+@endpush
+
+@section('contenido')
+    <div class="al-ui pk-seg">{!! $contenidoModulo !!}</div>
+@overwrite

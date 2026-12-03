@@ -1,7 +1,7 @@
 @php
     $grupoSeleccionado = $grupoFormacion ?? request('grupo_formacion', 'TODOS');
 @endphp
-<form method="GET" class="puklla-grupo-formacion" style="padding:12px 18px;margin:12px;background:#f1f5fc;border:1px solid #c8d5ec;border-radius:10px;color:#25344b">
+<form method="GET" class="puklla-grupo-formacion" style="padding:12px 18px;margin:12px;background:#f1f5fc;border:1px solid var(--al-borde, #c8d5ec);border-radius:10px;color:var(--al-petroleo, #25344b)">
     @foreach(request()->except('grupo_formacion','page') as $clave => $valor)
         @if(is_scalar($valor))<input type="hidden" name="{{ $clave }}" value="{{ $valor }}">@endif
     @endforeach

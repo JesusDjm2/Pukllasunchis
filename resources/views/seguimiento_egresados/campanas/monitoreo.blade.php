@@ -38,7 +38,7 @@
         .sidebar {
             width: 275px;
             background: var(--sidebar-bg);
-            color: #E2E8F0;
+            color: var(--al-suave, #E2E8F0);
             flex: none;
             display: flex;
             flex-direction: column;
@@ -57,7 +57,7 @@
             height: 44px;
             object-fit: contain;
             border-radius: 8px;
-            background: #fff;
+            background: var(--al-fondo, #fff);
             padding: 4px;
         }
         .brand-title {
@@ -69,7 +69,7 @@
         }
         .brand-subtitle {
             font-size: 11px;
-            color: #A0AEC0;
+            color: var(--al-suave, #A0AEC0);
             font-weight: 600;
             letter-spacing: 0.5px;
             text-transform: uppercase;
@@ -78,7 +78,7 @@
             font-size: 10px;
             text-transform: uppercase;
             letter-spacing: 1.2px;
-            color: #718096;
+            color: var(--al-suave, #718096);
             font-weight: 800;
             margin: 18px 8px 8px;
         }
@@ -87,7 +87,7 @@
             align-items: center;
             gap: 10px;
             padding: 10px 12px;
-            color: #CBD5E0;
+            color: var(--al-suave, #CBD5E0);
             border-radius: 8px;
             font-weight: 600;
             margin-bottom: 4px;
@@ -121,7 +121,7 @@
             overflow-y: auto;
         }
         .top-navbar {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             border-bottom: 1px solid var(--border-line);
             padding: 14px 32px;
             display: flex;
@@ -172,7 +172,7 @@
         }
         .card-header {
             padding: 16px 20px;
-            background: #FAFAFA;
+            background: var(--al-fondo-2, #FAFAFA);
             border-bottom: 1px solid var(--border-line);
             display: flex;
             align-items: center;
@@ -197,7 +197,7 @@
             margin-bottom: 24px;
         }
         .kpi-card {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             border: 1px solid var(--border-line);
             border-radius: 10px;
             padding: 16px;
@@ -219,7 +219,7 @@
             letter-spacing: 0.5px;
             color: var(--ink-muted);
         }
-        .kpi-desc { font-size: 12px; color: #718096; margin-top: 4px; }
+        .kpi-desc { font-size: 12px; color: var(--al-suave, #718096); margin-top: 4px; }
 
         /* Tables */
         .table-responsive { overflow-x: auto; }
@@ -229,10 +229,10 @@
             font-size: 13px;
         }
         .data-table th {
-            background: #F8FAFC;
+            background: var(--al-fondo-2, #F8FAFC);
             padding: 12px 14px;
             font-weight: 700;
-            color: #4A5568;
+            color: var(--al-suave, #4A5568);
             text-align: left;
             border-bottom: 2px solid var(--border-line);
         }
@@ -241,7 +241,7 @@
             border-bottom: 1px solid var(--border-line);
             vertical-align: middle;
         }
-        .data-table tr:hover { background: #F8FAFC; }
+        .data-table tr:hover { background: var(--al-fondo-2, #F8FAFC); }
 
         /* Badges */
         .badge {
@@ -253,11 +253,11 @@
             font-size: 11px;
             font-weight: 700;
         }
-        .badge-green { background: #DEF7EC; color: #03543F; }
-        .badge-blue { background: #E1EFFE; color: #1E429F; }
-        .badge-amber { background: #FEF08A; color: #854D0E; }
-        .badge-red { background: #FDE8E8; color: #9B1C1C; }
-        .badge-gray { background: #F3F4F6; color: #374151; }
+        .badge-green { background: var(--al-ok-f, #DEF7EC); color: var(--al-ok, #03543F); }
+        .badge-blue { background: var(--al-info-f, #E1EFFE); color: var(--al-info, #1E429F); }
+        .badge-amber { background: var(--al-warn-f, #FEF08A); color: var(--al-warn, #854D0E); }
+        .badge-red { background: var(--al-mal-f, #FDE8E8); color: var(--al-mal, #9B1C1C); }
+        .badge-gray { background: var(--al-fondo-2, #F3F4F6); color: var(--al-texto, #374151); }
 
         /* Buttons */
         .btn {
@@ -275,9 +275,9 @@
         .btn-granate { background: var(--puklla-granate); color: #FFF; }
         .btn-granate:hover { background: var(--puklla-granate-dark); color: #FFF; text-decoration: none; }
         .btn-verde { background: var(--puklla-verde); color: #FFF; }
-        .btn-verde:hover { background: #135A35; color: #FFF; text-decoration: none; }
+        .btn-verde:hover { background: var(--al-ok, #135A35); color: #FFF; text-decoration: none; }
         .btn-outline { background: transparent; border: 1px solid var(--border-line); color: var(--ink); }
-        .btn-outline:hover { background: #F8FAFC; text-decoration: none; }
+        .btn-outline:hover { background: var(--al-fondo-2, #F8FAFC); text-decoration: none; }
         .btn-sm { padding: 4px 10px; font-size: 11px; border-radius: 6px; }
 
         /* Modal */
@@ -292,7 +292,7 @@
             padding: 20px;
         }
         .modal-box {
-            background: #FFF;
+            background: var(--al-fondo, #FFF);
             border-radius: var(--radius);
             max-width: 600px;
             width: 100%;
@@ -316,7 +316,7 @@
                 <span>Monitoreo en Tiempo Real · Coordinación de Empleabilidad</span>
             </div>
             <div style="display: flex; align-items: center; gap: 12px;">
-                <span style="font-size:13px;font-weight:700;color:#4A5568;">
+                <span style="font-size:13px;font-weight:700;color:var(--al-suave, #4A5568);">
                     {{ auth()->user()->name }} (Coordinación)
                 </span>
                 <span class="badge badge-green">Sesión Segura</span>
@@ -343,7 +343,7 @@
             </div>
 
             @if ($campana->es_ensayo)
-                <div style="background: #FEF3C7; border: 1px solid #F59E0B; padding: 10px 16px; border-radius: 8px; color: #92400E; font-size: 13px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                <div style="background: var(--al-warn-f, #FEF3C7); border: 1px solid var(--al-warn, #F59E0B); padding: 10px 16px; border-radius: 8px; color: var(--al-warn, #92400E); font-size: 13px; font-weight: 700; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
                     <i class="fas fa-vial"></i>
                     <span>CAMPAÑA DE ENSAYO INSTITUCIONAL ACTIVA: Todos los eventos, llamadas y actualizaciones se contabilizan de forma aislada sin afectar la base productiva ni contactar a egresados reales.</span>
                 </div>
@@ -392,7 +392,7 @@
 
                         <div class="kpi-card">
                             <div class="kpi-label">Total Intentos de Llamada</div>
-                            <div class="kpi-value" style="color: #6B7280;">
+                            <div class="kpi-value" style="color: var(--al-suave, #6B7280);">
                                 {{ $metricas['total_intentos_llamada'] }}
                             </div>
                             <div class="kpi-desc">Intentos totales registrados</div>
@@ -410,7 +410,7 @@
 
                         <div class="kpi-card">
                             <div class="kpi-label">Actualizaciones Completas</div>
-                            <div class="kpi-value" style="color: #047857;">
+                            <div class="kpi-value" style="color: var(--al-ok, #047857);">
                                 {{ $metricas['actualizaciones_completas'] }}
                             </div>
                             <div class="kpi-desc">Fichas con formulario completo</div>
@@ -418,7 +418,7 @@
 
                         <div class="kpi-card">
                             <div class="kpi-label">Confirmaciones Sin Cambios</div>
-                            <div class="kpi-value" style="color: #2563EB;">
+                            <div class="kpi-value" style="color: var(--al-info, #2563EB);">
                                 {{ $metricas['confirmaciones_sin_cambios'] }}
                             </div>
                             <div class="kpi-desc">Ratificaron situación vigente</div>
@@ -426,7 +426,7 @@
 
                         <div class="kpi-card">
                             <div class="kpi-label">Actualizaciones Parciales</div>
-                            <div class="kpi-value" style="color: #D97706;">
+                            <div class="kpi-value" style="color: var(--al-warn, #D97706);">
                                 {{ $metricas['actualizaciones_parciales'] }}
                             </div>
                             <div class="kpi-desc">Datos básicos sin concluir ficha</div>
@@ -434,7 +434,7 @@
 
                         <div class="kpi-card">
                             <div class="kpi-label">Números Equivocados / No Localizados</div>
-                            <div class="kpi-value" style="color: #DC2626;">
+                            <div class="kpi-value" style="color: var(--al-mal, #DC2626);">
                                 {{ $metricas['no_localizados'] }}
                             </div>
                             <div class="kpi-desc">Requieren búsqueda alternativa</div>
@@ -475,7 +475,7 @@
 
                 <div class="card-body">
                     @if (empty($metricas['avance_docentes']))
-                        <div style="text-align: center; padding: 30px; color: #718096;">
+                        <div style="text-align: center; padding: 30px; color: var(--al-suave, #718096);">
                             <i class="fas fa-info-circle fa-2x mb-2"></i>
                             <p>Aún no se han asignado egresados a docentes en esta campaña.</p>
                             <a href="{{ route('seguimiento.campanas.gestion') }}?campana_id={{ $campana->id }}" class="btn btn-granate mt-2">
@@ -513,14 +513,14 @@
                                                 <strong style="color: var(--puklla-verde);">{{ $ad['contactados'] }}</strong>
                                             </td>
                                             <td style="text-align: center;">
-                                                <strong style="color: #047857;">{{ $ad['actualizados'] }}</strong>
+                                                <strong style="color: var(--al-ok, #047857);">{{ $ad['actualizados'] }}</strong>
                                             </td>
                                             <td style="text-align: center;">
                                                 <span style="color: var(--puklla-ocre); font-weight: 700;">{{ $ad['pendientes'] }}</span>
                                             </td>
                                             <td>
                                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                                    <div style="flex: 1; background: #E5E7EB; height: 8px; border-radius: 4px; overflow: hidden;">
+                                                    <div style="flex: 1; background: var(--al-fondo-2, #E5E7EB); height: 8px; border-radius: 4px; overflow: hidden;">
                                                         <div style="width: {{ $ad['cobertura_contacto_pct'] }}%; background: var(--puklla-verde); height: 100%;"></div>
                                                     </div>
                                                     <span style="font-size: 11px; font-weight: 700;">{{ $ad['cobertura_contacto_pct'] }}%</span>
@@ -528,20 +528,20 @@
                                             </td>
                                             <td>
                                                 <div style="display: flex; align-items: center; gap: 8px;">
-                                                    <div style="flex: 1; background: #E5E7EB; height: 8px; border-radius: 4px; overflow: hidden;">
+                                                    <div style="flex: 1; background: var(--al-fondo-2, #E5E7EB); height: 8px; border-radius: 4px; overflow: hidden;">
                                                         <div style="width: {{ $ad['cobertura_actualizacion_pct'] }}%; background: var(--puklla-granate); height: 100%;"></div>
                                                     </div>
                                                     <span style="font-size: 11px; font-weight: 700;">{{ $ad['cobertura_actualizacion_pct'] }}%</span>
                                                 </div>
                                             </td>
                                             <td>
-                                                <span style="font-size: 12px; color: #4A5568;">{{ $ad['ultima_actividad'] }}</span>
+                                                <span style="font-size: 12px; color: var(--al-suave, #4A5568);">{{ $ad['ultima_actividad'] }}</span>
                                             </td>
                                             <td style="text-align: center;">
                                                 @if ($ad['casos_pendientes'] > 0)
                                                     <span class="badge badge-amber">{{ $ad['casos_pendientes'] }}</span>
                                                 @else
-                                                    <span style="color: #9CA3AF;">0</span>
+                                                    <span style="color: var(--al-suave, #9CA3AF);">0</span>
                                                 @endif
                                             </td>
                                             <td>
@@ -568,26 +568,26 @@
             <h3 style="margin: 0; font-size: 18px; font-weight: 800; color: var(--puklla-granate);">
                 <i class="fas fa-exchange-alt mr-2"></i> Reasignación Autorizada de Egresado
             </h3>
-            <button onclick="cerrarModalReasignar()" style="border: 0; background: transparent; font-size: 18px; color: #718096;">&times;</button>
+            <button onclick="cerrarModalReasignar()" style="border: 0; background: transparent; font-size: 18px; color: var(--al-suave, #718096);">&times;</button>
         </div>
 
         <form id="formReasignacion" onsubmit="ejecutarReasignacion(event)">
             @csrf
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 12px; font-weight: 700; color: #4A5568; display: block; margin-bottom: 4px;">Docente Actual:</label>
-                <input type="text" id="nombreDocenteActual" class="form-control" readonly style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-line); border-radius: 6px; background: #F8FAFC; font-weight: 700;">
+                <label style="font-size: 12px; font-weight: 700; color: var(--al-suave, #4A5568); display: block; margin-bottom: 4px;">Docente Actual:</label>
+                <input type="text" id="nombreDocenteActual" class="form-control" readonly style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-line); border-radius: 6px; background: var(--al-fondo-2, #F8FAFC); font-weight: 700;">
                 <input type="hidden" id="docenteActualId">
             </div>
 
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 12px; font-weight: 700; color: #4A5568; display: block; margin-bottom: 4px;">Seleccionar Egresado Asignado a Reasignar:</label>
+                <label style="font-size: 12px; font-weight: 700; color: var(--al-suave, #4A5568); display: block; margin-bottom: 4px;">Seleccionar Egresado Asignado a Reasignar:</label>
                 <select id="selectAsignacionId" required style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-line); border-radius: 6px;">
                     <option value="">Cargando egresados asignados...</option>
                 </select>
             </div>
 
             <div style="margin-bottom: 14px;">
-                <label style="font-size: 12px; font-weight: 700; color: #4A5568; display: block; margin-bottom: 4px;">Nuevo Docente Entrevistador Destino:</label>
+                <label style="font-size: 12px; font-weight: 700; color: var(--al-suave, #4A5568); display: block; margin-bottom: 4px;">Nuevo Docente Entrevistador Destino:</label>
                 <select id="selectNuevoDocenteId" required style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-line); border-radius: 6px;">
                     <option value="">Selecciona al docente que asumirá el caso...</option>
                     @foreach ($docentesDisponibles as $d)
@@ -597,7 +597,7 @@
             </div>
 
             <div style="margin-bottom: 16px;">
-                <label style="font-size: 12px; font-weight: 700; color: #4A5568; display: block; margin-bottom: 4px;">Motivo Institucional de la Reasignación (Obligatorio para auditoría):</label>
+                <label style="font-size: 12px; font-weight: 700; color: var(--al-suave, #4A5568); display: block; margin-bottom: 4px;">Motivo Institucional de la Reasignación (Obligatorio para auditoría):</label>
                 <textarea id="motivoReasignacion" required rows="3" placeholder="Ej: Redistribución por licencia del docente / Docente de la misma especialidad pedagógica / Solicitud de Coordinación" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border-line); border-radius: 6px;"></textarea>
             </div>
 
