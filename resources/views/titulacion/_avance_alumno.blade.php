@@ -140,7 +140,163 @@
             </div>
         @endif
 
-        {{-- ── Carta de aceptación de la IE: se pide después de la RD del PTI (vista propia) ── --}}
+        {{-- ── Vigencia del PTI (arriba para contexto inmediato) ── --}}
+        @if ($mostrarVigencia)
+            <div class="mt-vigencia {{ $ptiVencido ? 'mt-vigencia--vencido' : ($quedan !== null && $quedan <= VigenciaPti::MESES_AVISO_URGENTE ? 'mt-vigencia--urgente' : '') }}">
+                <div class="d-flex justify-content-between flex-wrap small" style="gap:.25rem;">
+                    <span class="font-weight-bold"><i class="far fa-clock mr-1"></i>Vigencia de tu PTI</span>
+                    <span>
+                        @if ($ptiVencido)
+                            <strong>Venció el {{ $fmt($venceEl) }}</strong>
+                        @else
+                            Vence el <strong>{{ $fmt($venceEl) }}</strong>
+                            @if ($conExtension) <span class="text-muted">(con extensión)</span> @endif
+                            · quedan <strong>{{ $conExtension ? ($quedan.' '.($quedan === 1 ? 'mes' : 'meses')) : $vigencia->tiempoRestanteTexto() }}</strong>
+                        @endif
+                    </span>
+                </div>
+                @if ($avanceVigencia !== null)
+                    <div class="progress mt-2" style="height:6px;" title="Tiempo transcurrido desde tu inscripción ({{ $fmt($vigencia->inscripcion) }})">
+                        <div class="progress-bar" role="progressbar" style="width: {{ $ptiVencido ? 100 : $avanceVigencia }}%"></div>
+                    </div>
+                @endif
+                <div class="small mt-2">
+                    @if ($ptiVencido)
+                        Comunícate con la coordinación de titulación para continuar con una ampliación de plazo.
+                    @else
+                        Tu PTI tiene una vigencia de {{ VigenciaPti::ANIOS_VIGENCIA }} años para completar tu investigación.
+                    @endif
+                </div>
+                @if (($quedan !== null && $quedan <= VigenciaPti::MESES_AVISO_URGENTE) || $ptiVencido)
+                    @php
+                        $ampUltima = \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::AMPLIACION_PTI, $persona)->first();
+                        [$ampClaseBtn, $ampBotonTxt] = match ($ampUltima?->estado) {
+                            'recibida' => ['btn-info', 'Ver mi solicitud (en revisión)'],
+                            'observada' => ['btn-warning', 'Corregir y enviar'],
+                            'atendida' => ['btn-success', 'Ver ampliación otorgada'],
+                            default => [$ptiVencido ? 'btn-danger' : 'btn-outline-primary', 'Solicitar ampliación de plazo'],
+                        };
+                    @endphp
+                    <div class="mt-2 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
+                        <span class="small {{ $ptiVencido ? 'text-danger font-weight-bold' : 'text-dark' }}">
+                            <i class="fas {{ $ptiVencido ? 'fa-exclamation-circle text-danger' : 'fa-hourglass-half text-warning' }} mr-1"></i>
+                            @if ($ampUltima?->estado === 'recibida')
+                                Solicitud de prórroga enviada: en revisión por Secretaría General.
+                            @elseif ($ampUltima?->estado === 'observada')
+                                Tu solicitud fue observada: corrígela para continuar.
+                            @elseif ($debeReiniciar)
+                                Plazo de ampliación caducado (venció el {{ $fmt($vigencia->limiteSolicitarAmpliacion()) }}): debes iniciar el proceso desde cero con un nuevo PTI.
+                            @elseif ($ptiVencido)
+                                Plazo vencido: puedes tramitar tu ampliación hasta el {{ $fmt($vigencia->limiteSolicitarAmpliacion()) }} (2 días de tolerancia) o iniciar un nuevo PTI.
+                            @else
+                                Próximo a vencer: puedes solicitar tu ampliación de plazo (Cód. 11 · S/ 50.00).
+                            @endif
+                        </span>
+                        <div class="d-flex align-items-center flex-wrap" style="gap:.35rem;">
+                            @if (! $debeReiniciar || $ampUltima?->estado === 'observada' || $ampUltima?->estado === 'recibida')
+                                <a href="{{ route('mi-titulacion.ampliacion-pti') }}" class="btn btn-sm {{ $ampClaseBtn }}">
+                                    <i class="fas fa-file-signature mr-1"></i>{{ $ampBotonTxt }}
+                                </a>
+                            @endif
+                            @if ($ptiVencido)
+                                <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="btn btn-sm {{ $debeReiniciar ? 'btn-danger font-weight-bold' : 'btn-outline-danger' }}" title="Enviar una nueva solicitud de aprobación de PTI para iniciar de nuevo el proceso">
+                                    <i class="fas fa-redo-alt mr-1"></i>Iniciar nuevamente el proceso
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+            </div>
+        @endif
+
+        {{-- ── Vista unificada: Mapa del proceso (izq.) + Qué hacer ahora (der.) ── --}}
+        <div class="mt-split">
+            <div class="mt-split__mapa">
+                <div class="mt-subtitulo mt-0 mb-3"><i class="fas fa-map-signs mr-1"></i>Tu recorrido · Paso a paso</div>
+                <div class="mt-timeline">
+                    @foreach ($lineaTiempo as $clave => $etapa)
+                        <div class="mt-etapa mt-etapa--{{ $etapa['estado'] }}">
+                            <div class="mt-etapa__marca">
+                                {{ $loop->iteration }}
+                            </div>
+                            <div class="mt-etapa__cuerpo">
+                                <div class="d-flex justify-content-between align-items-start flex-wrap" style="gap:.25rem;">
+                                    <div class="mt-etapa__titulo">{{ $etapa['titulo'] }}</div>
+                                    <span class="mt-etapa__chip mt-etapa__chip--{{ $etapa['estado'] }}">
+                                        {{ ['completo' => 'Completado', 'vencido' => 'Vencido', 'en_proceso' => 'En curso', 'bloqueado' => 'En pausa', 'pendiente' => 'Por venir'][$etapa['estado']] ?? 'En pausa' }}
+                                    </span>
+                                </div>
+
+                                @if ($etapa['estado'] === 'completo')
+                                    <details class="mt-etapa__detalles mt-1">
+                                        <summary class="small text-muted" style="cursor:pointer;">Ver detalle completado ({{ count($etapa['hitos']) }} pasos)</summary>
+                                @endif
+
+                                {{-- Datos del trabajo de esta etapa --}}
+                                @if ($clave === 'pti' && $pti && ($pti->titulo || $pti->asesorNombre()))
+                                    <div class="mt-etapa__datos">
+                                        @if ($pti->titulo) <div class="font-weight-bold">“{{ $pti->titulo }}”</div> @endif
+                                        @if ($pti->asesorNombre()) <div>Asesor(a): {{ $pti->asesorNombre() }}</div> @endif
+                                    </div>
+                                @elseif ($clave === 'tesis' && $tesis && ($tesis->titulo || $tesis->asesorNombre() || $tesis->url_repositorio))
+                                    <div class="mt-etapa__datos">
+                                        @if ($tesis->titulo) <div class="font-weight-bold">“{{ $tesis->titulo }}”</div> @endif
+                                        @if ($tesis->asesorNombre()) <div>Asesor(a): {{ $tesis->asesorNombre() }}</div> @endif
+                                        @if ($tesis->url_repositorio)
+                                            <a href="{{ $tesis->url_repositorio }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt fa-xs mr-1"></i>Ver en el repositorio</a>
+                                        @endif
+                                    </div>
+                                @endif
+
+                                <ul class="mt-hitos">
+                                    @foreach ($etapa['hitos'] as $hito)
+                                        <li class="mt-hito mt-hito--{{ $hito['situacion'] }}">
+                                            <i class="mt-hito__icono fas {{ ['logrado' => 'fa-check-circle', 'actual' => 'fa-arrow-circle-right', 'pendiente' => 'fa-circle', 'sin_registro' => 'fa-minus-circle'][$hito['situacion']] }}"></i>
+                                            <span class="mt-hito__label">{{ $hito['label'] }}</span>
+                                            @if ($hito['logrado'])
+                                                <span class="mt-hito__meta">
+                                                    {{ collect([$hito['detalle'], $fmt($hito['fecha'])])->filter()->implode(' · ') }}
+                                                </span>
+                                                @if ($hito['enlace'])
+                                                    <a href="{{ $hito['enlace'] }}" target="_blank" rel="noopener" class="mt-hito__pdf"><i class="fas fa-file-pdf"></i> {{ $hito['clave'] === 'pti_carta' ? 'Ver carta' : ($hito['clave'] === 'ti_repositorio' ? 'Ver' : 'Ver RD') }}</a>
+                                                @endif
+                                            @elseif ($hito['situacion'] === 'actual')
+                                                <span class="mt-hito__meta mt-hito__meta--actual">Siguiente paso</span>
+                                            @elseif ($hito['situacion'] === 'sin_registro')
+                                                <span class="mt-hito__meta" title="Ya avanzaste a una etapa posterior; este dato simplemente no está registrado.">Sin registro</span>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+
+                                @if (! empty($guias[$clave]))
+                                    <div class="mt-etapa__guia">
+                                        <a href="{{ $guias[$clave] }}" target="_blank" rel="noopener"><i class="fas fa-book-open mr-1"></i>Guía de esta etapa</a>
+                                    </div>
+                                @endif
+
+                                @if ($etapa['estado'] === 'completo')
+                                    </details>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+
+                @if ($otrasRd->isNotEmpty())
+                    <div class="small mt-2 pt-2 border-top">
+                        <div class="mt-subtitulo"><i class="fas fa-gavel mr-1"></i>Otras resoluciones</div>
+                        @foreach ($otrasRd as $rd)
+                            <div>
+                                {{ $nombreRd[$rd->tipo] ?? $rd->tipo }}: {{ $rd->numero_rd }} @if ($rd->fecha) <span class="text-muted">({{ $fmt($rd->fecha) }})</span> @endif
+                                @if ($rd->archivo) <a href="{{ $rd->archivo }}" target="_blank" rel="noopener" class="ml-1"><i class="fas fa-file-pdf"></i> Ver RD</a> @endif
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+
+            <div class="mt-split__accion">
         @php
             $cartaUltima = $seguimiento->cartasAceptacion->first();
             // Con el PTI aprobado. Si no la pidió pero se da por cumplida (ya estaba en el TI), no se ofrece.
@@ -305,152 +461,8 @@
         @unless ($ptiVencido)
             @include('titulacion._tramites_ayuda', ['bloque' => \App\Services\Titulacion\GuiaTramites::actual($avance), 'clavePersona' => 's'.$seguimiento->id])
         @endunless
-
-        {{-- ── Vigencia del PTI ── --}}
-        @if ($mostrarVigencia)
-            <div class="mt-vigencia {{ $ptiVencido ? 'mt-vigencia--vencido' : ($quedan !== null && $quedan <= VigenciaPti::MESES_AVISO_URGENTE ? 'mt-vigencia--urgente' : '') }}">
-                <div class="d-flex justify-content-between flex-wrap small" style="gap:.25rem;">
-                    <span class="font-weight-bold"><i class="far fa-clock mr-1"></i>Vigencia de tu PTI</span>
-                    <span>
-                        @if ($ptiVencido)
-                            <strong>Venció el {{ $fmt($venceEl) }}</strong>
-                        @else
-                            Vence el <strong>{{ $fmt($venceEl) }}</strong>
-                            @if ($conExtension) <span class="text-muted">(con extensión)</span> @endif
-                            · quedan <strong>{{ $conExtension ? ($quedan.' '.($quedan === 1 ? 'mes' : 'meses')) : $vigencia->tiempoRestanteTexto() }}</strong>
-                        @endif
-                    </span>
-                </div>
-                @if ($avanceVigencia !== null)
-                    <div class="progress mt-2" style="height:6px;" title="Tiempo transcurrido desde tu inscripción ({{ $fmt($vigencia->inscripcion) }})">
-                        <div class="progress-bar" role="progressbar" style="width: {{ $ptiVencido ? 100 : $avanceVigencia }}%"></div>
-                    </div>
-                @endif
-                <div class="small mt-2">
-                    @if ($ptiVencido)
-                        Comunícate con la coordinación de titulación para continuar con una ampliación de plazo.
-                    @else
-                        Tu PTI tiene una vigencia de {{ VigenciaPti::ANIOS_VIGENCIA }} años para completar tu investigación.
-                    @endif
-                </div>
-                @if (($quedan !== null && $quedan <= VigenciaPti::MESES_AVISO_URGENTE) || $ptiVencido)
-                    @php
-                        $ampUltima = \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::AMPLIACION_PTI, $persona)->first();
-                        [$ampClaseBtn, $ampBotonTxt] = match ($ampUltima?->estado) {
-                            'recibida' => ['btn-info', 'Ver mi solicitud (en revisión)'],
-                            'observada' => ['btn-warning', 'Corregir y enviar'],
-                            'atendida' => ['btn-success', 'Ver ampliación otorgada'],
-                            default => [$ptiVencido ? 'btn-danger' : 'btn-outline-primary', 'Solicitar ampliación de plazo'],
-                        };
-                    @endphp
-                    <div class="mt-2 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
-                        <span class="small {{ $ptiVencido ? 'text-danger font-weight-bold' : 'text-dark' }}">
-                            <i class="fas {{ $ptiVencido ? 'fa-exclamation-circle text-danger' : 'fa-hourglass-half text-warning' }} mr-1"></i>
-                            @if ($ampUltima?->estado === 'recibida')
-                                Solicitud de prórroga enviada: en revisión por Secretaría General.
-                            @elseif ($ampUltima?->estado === 'observada')
-                                Tu solicitud fue observada: corrígela para continuar.
-                            @elseif ($debeReiniciar)
-                                Plazo de ampliación caducado (venció el {{ $fmt($vigencia->limiteSolicitarAmpliacion()) }}): debes iniciar el proceso desde cero con un nuevo PTI.
-                            @elseif ($ptiVencido)
-                                Plazo vencido: puedes tramitar tu ampliación hasta el {{ $fmt($vigencia->limiteSolicitarAmpliacion()) }} (2 días de tolerancia) o iniciar un nuevo PTI.
-                            @else
-                                Próximo a vencer: puedes solicitar tu ampliación de plazo (Cód. 11 · S/ 50.00).
-                            @endif
-                        </span>
-                        <div class="d-flex align-items-center flex-wrap" style="gap:.35rem;">
-                            @if (! $debeReiniciar || $ampUltima?->estado === 'observada' || $ampUltima?->estado === 'recibida')
-                                <a href="{{ route('mi-titulacion.ampliacion-pti') }}" class="btn btn-sm {{ $ampClaseBtn }}">
-                                    <i class="fas fa-file-signature mr-1"></i>{{ $ampBotonTxt }}
-                                </a>
-                            @endif
-                            @if ($ptiVencido)
-                                <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="btn btn-sm {{ $debeReiniciar ? 'btn-danger font-weight-bold' : 'btn-outline-danger' }}" title="Enviar una nueva solicitud de aprobación de PTI para iniciar de nuevo el proceso">
-                                    <i class="fas fa-redo-alt mr-1"></i>Iniciar nuevamente el proceso
-                                </a>
-                            @endif
-                        </div>
-                    </div>
-                @endif
             </div>
-        @endif
-
-        {{-- ── Línea de tiempo ── --}}
-        <div class="mt-timeline">
-            @foreach ($lineaTiempo as $clave => $etapa)
-                <div class="mt-etapa mt-etapa--{{ $etapa['estado'] }}">
-                    <div class="mt-etapa__marca">
-                        {{ $loop->iteration }}
-                    </div>
-                    <div class="mt-etapa__cuerpo">
-                        <div class="d-flex justify-content-between align-items-start flex-wrap" style="gap:.25rem;">
-                            <div class="mt-etapa__titulo">{{ $etapa['titulo'] }}</div>
-                            <span class="mt-etapa__chip mt-etapa__chip--{{ $etapa['estado'] }}">
-                                {{ ['completo' => 'Completado', 'vencido' => 'Vencido', 'en_proceso' => 'En curso', 'bloqueado' => 'En pausa', 'pendiente' => 'Por venir'][$etapa['estado']] ?? 'En pausa' }}
-                            </span>
-                        </div>
-
-                        {{-- Datos del trabajo de esta etapa --}}
-                        @if ($clave === 'pti' && $pti && ($pti->titulo || $pti->asesorNombre()))
-                            <div class="mt-etapa__datos">
-                                @if ($pti->titulo) <div class="font-weight-bold">“{{ $pti->titulo }}”</div> @endif
-                                @if ($pti->asesorNombre()) <div>Asesor(a): {{ $pti->asesorNombre() }}</div> @endif
-                            </div>
-                        @elseif ($clave === 'tesis' && $tesis && ($tesis->titulo || $tesis->asesorNombre() || $tesis->url_repositorio))
-                            <div class="mt-etapa__datos">
-                                @if ($tesis->titulo) <div class="font-weight-bold">“{{ $tesis->titulo }}”</div> @endif
-                                @if ($tesis->asesorNombre()) <div>Asesor(a): {{ $tesis->asesorNombre() }}</div> @endif
-                                @if ($tesis->url_repositorio)
-                                    <a href="{{ $tesis->url_repositorio }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt fa-xs mr-1"></i>Ver en el repositorio</a>
-                                @endif
-                            </div>
-                        @endif
-
-                        <ul class="mt-hitos">
-                            @foreach ($etapa['hitos'] as $hito)
-                                <li class="mt-hito mt-hito--{{ $hito['situacion'] }}">
-                                    <i class="mt-hito__icono fas {{ ['logrado' => 'fa-check-circle', 'actual' => 'fa-arrow-circle-right', 'pendiente' => 'fa-circle', 'sin_registro' => 'fa-minus-circle'][$hito['situacion']] }}"></i>
-                                    <span class="mt-hito__label">{{ $hito['label'] }}</span>
-                                    @if ($hito['logrado'])
-                                        <span class="mt-hito__meta">
-                                            {{ collect([$hito['detalle'], $fmt($hito['fecha'])])->filter()->implode(' · ') }}
-                                        </span>
-                                        @if ($hito['enlace'])
-                                            <a href="{{ $hito['enlace'] }}" target="_blank" rel="noopener" class="mt-hito__pdf"><i class="fas fa-file-pdf"></i> {{ $hito['clave'] === 'pti_carta' ? 'Ver carta' : ($hito['clave'] === 'ti_repositorio' ? 'Ver' : 'Ver RD') }}</a>
-                                        @endif
-                                    @elseif ($hito['situacion'] === 'actual')
-                                        <span class="mt-hito__meta mt-hito__meta--actual">Siguiente paso</span>
-                                    @elseif ($hito['situacion'] === 'sin_registro')
-                                        <span class="mt-hito__meta" title="Ya avanzaste a una etapa posterior; este dato simplemente no está registrado.">Sin registro</span>
-                                    @endif
-                                </li>
-                            @endforeach
-                        </ul>
-
-                        {{-- Solo cuando hay guía cargada (config/titulacion.php): un "próximamente"
-                             repetido en cada etapa se veía como algo sin terminar. --}}
-                        @if (! empty($guias[$clave]))
-                            <div class="mt-etapa__guia">
-                                <a href="{{ $guias[$clave] }}" target="_blank" rel="noopener"><i class="fas fa-book-open mr-1"></i>Guía de esta etapa</a>
-                            </div>
-                        @endif
-                    </div>
-                </div>
-            @endforeach
         </div>
-
-        {{-- ── Otras resoluciones (extensión, cambio de asesor) ── --}}
-        @if ($otrasRd->isNotEmpty())
-            <div class="small mt-2">
-                <div class="mt-subtitulo"><i class="fas fa-gavel mr-1"></i>Otras resoluciones</div>
-                @foreach ($otrasRd as $rd)
-                    <div>
-                        {{ $nombreRd[$rd->tipo] ?? $rd->tipo }}: {{ $rd->numero_rd }} @if ($rd->fecha) <span class="text-muted">({{ $fmt($rd->fecha) }})</span> @endif
-                        @if ($rd->archivo) <a href="{{ $rd->archivo }}" target="_blank" rel="noopener" class="ml-1"><i class="fas fa-file-pdf"></i> Ver RD</a> @endif
-                    </div>
-                @endforeach
-            </div>
-        @endif
         {{-- ── A quién acudir ── --}}
         @php
             $asesorActual = $tesis?->asesorNombre() ?: $pti?->asesorNombre();
@@ -523,6 +535,16 @@
         .mt-vigencia--urgente .progress-bar { background: #f6c23e; }
         .mt-vigencia--vencido { background: #fdecea; border-color: #e74a3b; }
         .mt-vigencia--vencido .progress-bar { background: #e74a3b; }
+
+        .mt-split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.25rem; align-items: start; margin-bottom: 1rem; }
+        .mt-split__mapa { position: sticky; top: 1rem; padding: 1rem 1.1rem; border: 1px solid #e3e6f0; border-radius: .75rem; background: #f8f9fc; }
+        .mt-split__accion { min-width: 0; }
+        .mt-split__accion .tr-ayuda { margin-top: 0 !important; }
+        @media (max-width: 991.98px) {
+            .mt-split { grid-template-columns: 1fr; }
+            .mt-split__mapa { position: static; }
+        }
+        .dark-mode .mt-card .mt-split__mapa, .dim-mode .mt-card .mt-split__mapa { background: rgba(255, 255, 255, .03); border-color: rgba(255, 255, 255, .12); }
 
         .mt-timeline { position: relative; }
         .mt-etapa { display: flex; gap: .85rem; position: relative; padding-bottom: 1.1rem; }
