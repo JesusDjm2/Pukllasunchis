@@ -980,6 +980,24 @@ body.tl-sin-scroll { overflow: hidden; }
 
 /* Áreas (Secretaría / Investigación): lo que no le corresponde se ve, pero no se modifica. display:contents: el fieldset no altera el diseño del formulario. */
 fieldset.ft-area { display: contents; }
+fieldset.ft-area:disabled { display: block; border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.ft-area:disabled::before {
+    content: attr(data-ft-aviso);
+    display: block;
+    margin-bottom: .55rem;
+    padding: .42rem .7rem;
+    border-radius: 8px;
+    background: var(--t-fondo-2, #f8fafc);
+    border: 1px solid var(--t-borde, #e2e8f0);
+    color: var(--t-suave, #64748b);
+    font-size: .78rem;
+    font-weight: 600;
+}
+fieldset.ft-area:disabled:not([data-ft-aviso])::before {
+    content: "Solo lectura · Este paso lo gestiona la otra área (Secretaría / Investigación).";
+}
+form.d-inline fieldset.ft-area:disabled::before,
+.ft-sin-aviso fieldset.ft-area:disabled::before { display: none; }
 fieldset.ft-area:disabled button, fieldset.ft-area:disabled input[type="submit"], fieldset.ft-area:disabled input[type="file"] { display: none; }
 .ft-solo-editor:has(fieldset.ft-area:disabled) { display: none; }
 .tl-hero__btn[hidden], .ft-hist__nuevo[hidden], .ft-jurado[hidden], .tp-btn[hidden] { display: none !important; }
