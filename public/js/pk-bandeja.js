@@ -139,11 +139,11 @@
 
     document.addEventListener('click', function (e) {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-        var enlace = e.target.closest('.ca-anexos a.ca-anexo');
+        var enlace = e.target.closest('.ca-anexos a.ca-anexo, .rt-fotos a.rt-foto');
         if (!enlace) return;
         var href = enlace.getAttribute('href');
         if (!href || href === '#') return;
         e.preventDefault();
-        abrirVisor(enlace.href, enlace.textContent.trim());
+        abrirVisor(enlace.href, enlace.getAttribute('title') || enlace.textContent.trim());
     });
 })();

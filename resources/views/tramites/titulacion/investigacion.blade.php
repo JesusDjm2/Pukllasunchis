@@ -136,7 +136,7 @@
                     <div class="pk-milestone-item">
                         <div class="pk-milestone-item__bullet">2</div>
                         <div class="pk-milestone-header">
-                            <h4>Revisión de TI por Asesor / Dictaminantes</h4>
+                            <h4>Revisión de TI por Asesor</h4>
                             <div class="pk-milestone-meta">
                                 <span class="pk-badge-fee"><i class="fa fa-receipt"></i> S/ 100.00</span>
                                 <span class="pk-badge-time"><i class="fa fa-tag"></i> Código: 15</span>
