@@ -31,26 +31,13 @@
 
     {{-- ── Titulación (gestor-titulacion, secretaria): Proceso general ── --}}
     @if ($esTitulacionSb)
-        @php
-            $enSolTitSb = request()->routeIs('titulacion.solicitudes*', 'titulacion.cartas*', 'titulacion.habilitaciones*');
-            $solTitSb = Route::has('titulacion.solicitudes.index') ? \App\Services\Titulacion\BandejasSolicitudes::total() : 0;
-        @endphp
         <div class="pk-sb-titulo">Titulación</div>
         <li class="nav-item">
-            <a class="nav-link pk-sb-link {{ request()->routeIs('titulacion.*') && ! $enSolTitSb ? 'is-activo' : '' }}"
+            <a class="nav-link pk-sb-link {{ request()->routeIs('titulacion.*') ? 'is-activo' : '' }}"
                 href="{{ route('titulacion.index') }}" title="Proceso de titulación">
                 <span class="pk-sb-icono"><i class="fas fa-user-graduate"></i></span><span class="pk-sb-texto">Proceso de titulación</span>
             </a>
         </li>
-        @if (Route::has('titulacion.solicitudes.index'))
-            <li class="nav-item">
-                <a class="nav-link pk-sb-link {{ $enSolTitSb ? 'is-activo' : '' }}"
-                    href="{{ route('titulacion.solicitudes.index') }}" title="Todas las solicitudes del proceso de titulación">
-                    <span class="pk-sb-icono"><i class="fas fa-inbox"></i></span><span class="pk-sb-texto">Solicitudes de titulación</span>
-                    @if ($solTitSb > 0)<span class="pk-sb-cuenta">{{ $solTitSb }}</span>@endif
-                </a>
-            </li>
-        @endif
     @endif
 
     {{-- ── Tutor ── --}}
