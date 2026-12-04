@@ -166,6 +166,7 @@ class MiSolicitudPtiController extends Controller
             'comprobante' => 'Comprobante',
             'reporte' => 'Reporte de originalidad',
             'originalidad' => 'Reporte de originalidad',
+            'reporte_ia' => 'Reporte de IA',
             'fotos' => 'Foto',
             'informe' => 'Informe de revision del TI',
             'diapositivas' => 'Diapositivas de exposicion',

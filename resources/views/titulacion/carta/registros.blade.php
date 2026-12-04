@@ -369,7 +369,8 @@
                     <iframe class="js-comp-pdf w-100 border-0" title="Comprobante de pago" style="display:none; height:75vh;"></iframe>
                 </div>
                 <div class="modal-footer py-2">
-                    <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mr-auto js-comp-pestana"><i class="fas fa-external-link-alt mr-1"></i>Abrir en otra pestaña</a>
+                    <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mr-auto js-comp-pestana"><i class="fas fa-external-link-alt mr-1"></i>Abrir en nueva ventana</a>
+                    <a href="#" download class="btn btn-sm btn-primary js-comp-descargar"><i class="fas fa-download mr-1"></i>Descargar</a>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal">Cerrar</button>
                 </div>
             </div>
@@ -459,6 +460,8 @@
             var listo = function () { cargando.style.display = 'none'; };
             modalComp.querySelector('.js-comp-quien').textContent = a.dataset.titulo ? ' · ' + a.dataset.titulo : '';
             modalComp.querySelector('.js-comp-pestana').href = a.href;
+            var btnDown = modalComp.querySelector('.js-comp-descargar');
+            if (btnDown) { btnDown.href = a.href + (a.href.indexOf('?') === -1 ? '?descargar=1' : '&descargar=1'); }
             cargando.style.display = '';
             img.style.display = 'none'; pdf.style.display = 'none';
             img.onload = img.onerror = pdf.onload = listo;

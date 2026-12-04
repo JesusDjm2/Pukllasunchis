@@ -83,7 +83,7 @@
         return url;
     }
 
-    function abrirVisor(url, titulo) {
+    function abrirVisor(url, titulo, esFotoForzada) {
         var m = asegurarVisor();
         var body = document.getElementById('pkBvBody');
         var btnNew = document.getElementById('pkBvNew');
@@ -98,6 +98,15 @@
 
         body.innerHTML = '<div class="pk-bv-msg"><i class="fas fa-circle-notch fa-spin"></i>Cargando vista previa…</div>';
         m.classList.add('is-open');
+
+        if (esFotoForzada) {
+            var imgDirecta = document.createElement('img');
+            imgDirecta.src = url;
+            imgDirecta.alt = titulo || 'Imagen adjunta';
+            body.innerHTML = '';
+            body.appendChild(imgDirecta);
+            return;
+        }
 
         if (!esLocal) {
             if (/drive\.google\.com\/drive\/folders\//i.test(url)) {
@@ -139,11 +148,12 @@
 
     document.addEventListener('click', function (e) {
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
-        var enlace = e.target.closest('.ca-anexos a.ca-anexo, .rt-fotos a.rt-foto');
+        var enlace = e.target.closest('.ca-anexos a.ca-anexo, .rt-fotos a.rt-foto, .ca-acciones a[target="_blank"]');
         if (!enlace) return;
         var href = enlace.getAttribute('href');
         if (!href || href === '#') return;
         e.preventDefault();
-        abrirVisor(enlace.href, enlace.getAttribute('title') || enlace.textContent.trim());
+        var esFoto = enlace.classList.contains('rt-foto') || !!enlace.querySelector('img') || /\.(jpe?g|png|gif|webp)(\?.*)?$/i.test(href);
+        abrirVisor(enlace.href, enlace.getAttribute('title') || enlace.textContent.trim(), esFoto);
     });
 })();

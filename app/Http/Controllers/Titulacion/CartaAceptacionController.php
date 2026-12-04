@@ -165,6 +165,7 @@ class CartaAceptacionController extends Controller
             return redirect()->away($carta->comprobante);
         }
         // Subido a la unidad compartida de Secretaría: pasa por el servidor (el estudiante no necesita acceso a Drive).
+        $forzarDescarga = $request->boolean('descargar');
         if ($cual === 'comprobante' && ($enDrive = $carta->comprobanteEnDrive())) {
             [$id, $ext] = $enDrive;
             $archivoDrive = app(\App\Services\GoogleDriveService::class)->streamFile($id);
@@ -179,7 +180,7 @@ class CartaAceptacionController extends Controller
             }, 200, array_filter([
                 'Content-Type' => $tipo,
                 'Content-Length' => $archivoDrive['contentLen'],
-                'Content-Disposition' => 'inline; filename="Comprobante.'.$ext.'"',
+                'Content-Disposition' => ($forzarDescarga ? 'attachment' : 'inline').'; filename="Comprobante.'.$ext.'"',
                 'Cache-Control' => 'private, max-age=3600',
             ]));
         }
@@ -193,6 +194,8 @@ class CartaAceptacionController extends Controller
 
         return response()->file($ruta, [
             'Content-Type' => ['pdf' => 'application/pdf', 'png' => 'image/png'][$ext] ?? 'image/jpeg',
+            'Content-Disposition' => ($forzarDescarga ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $nombre).'"',
+        ]);
             'Content-Disposition' => 'inline; filename="'.str_replace('"', '', $nombre).'"',
         ]);
     }
