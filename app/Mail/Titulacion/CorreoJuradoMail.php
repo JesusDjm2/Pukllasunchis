@@ -4,7 +4,6 @@ namespace App\Mail\Titulacion;
 
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
-use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -20,7 +19,6 @@ class CorreoJuradoMail extends Mailable
         protected string $asunto,
         protected string $mensaje,
         protected string $nombreJurado,
-        protected array $adjuntos = [],
     ) {}
 
     public function envelope(): Envelope
@@ -38,24 +36,5 @@ class CorreoJuradoMail extends Mailable
             markdown: 'mail.titulacion.correo-jurado',
             with: ['nombreJurado' => $this->nombreJurado, 'mensaje' => $this->mensaje],
         );
-    }
-
-    public function attachments(): array
-    {
-        return collect($this->adjuntos)
-            ->filter(fn ($a) => ! empty($a['path']) && is_file($a['path']))
-            ->map(function ($a) {
-                $att = Attachment::fromPath($a['path']);
-                if (! empty($a['name'])) {
-                    $att = $att->as($a['name']);
-                }
-                if (! empty($a['mime'])) {
-                    $att = $att->withMime($a['mime']);
-                }
-
-                return $att;
-            })
-            ->values()
-            ->all();
     }
 }

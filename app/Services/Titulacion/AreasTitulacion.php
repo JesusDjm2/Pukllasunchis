@@ -76,7 +76,6 @@ class AreasTitulacion
         'solicitudes-originalidad.importar.aplicar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-revision-ti.atender' => self::INVESTIGACION,
         'solicitudes-revision-ti.observar' => self::INVESTIGACION,
-        'solicitudes-revision-ti.correo-dictaminantes' => self::INVESTIGACION,
         'solicitudes-fecha-exposicion.atender' => self::AMBAS,
         'solicitudes-fecha-exposicion.observar' => self::AMBAS,
         'solicitudes-fecha-exposicion.importar' => self::SOLO_SUPER_ADMIN,
