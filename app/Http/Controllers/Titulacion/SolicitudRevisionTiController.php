@@ -4,6 +4,10 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Titulacion\Concerns\ImportaFormularioGoogle;
+use App\Mail\Titulacion\CorreoJuradoMail;
+use App\Mail\Titulacion\Remitente;
+use App\Models\Docente;
+use App\Models\Titulacion\Asesor;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\User;
@@ -12,6 +16,8 @@ use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\ImportarSolicitudesRevisionTi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -56,7 +62,14 @@ class SolicitudRevisionTiController extends Controller
             'resaltar' => 'nullable|integer',
         ]);
 
-        $q = Solicitud::deTipo(Solicitud::REVISION_TI)->with(['solicitante', 'seguimiento.pti', 'atendidoPor']);
+        $q = Solicitud::deTipo(Solicitud::REVISION_TI)->with([
+            'solicitante',
+            'seguimiento.pti.asesor',
+            'seguimiento.pti.asesorExterno',
+            'seguimiento.participantes.docente',
+            'seguimiento.participantes.asesorExterno',
+            'atendidoPor',
+        ]);
         if (filled($filtros['q'] ?? null)) {
             $t = '%'.trim($filtros['q']).'%';
             $q->where(fn ($w) => $w->where('titulo', 'like', $t)->orWhere('correo', 'like', $t)->orWhere('celulares', 'like', $t)
@@ -82,6 +95,8 @@ class SolicitudRevisionTiController extends Controller
             'resaltar' => isset($filtros['resaltar']) ? (int) $filtros['resaltar'] : null,
             'puedeAtender' => AreasTitulacion::puedeRuta('titulacion.solicitudes-revision-ti.atender'),
             'puedeEditar' => AreasTitulacion::puedeRuta('titulacion.solicitudes.editar'),
+            'docentesCorreo' => Docente::orderBy('apellidos')->orderBy('nombres')->get(['id', 'nombres', 'apellidos', 'email']),
+            'asesoresCorreo' => Asesor::activos()->orderBy('apellidos')->orderBy('nombres')->get(['id', 'nombres', 'apellidos', 'email']),
         ]);
     }
 
@@ -138,6 +153,106 @@ class SolicitudRevisionTiController extends Controller
         $this->avisarTesistas($solicitud);
 
         return $volver->with('success', 'Solicitud observada: el grupo verá la observación en su intranet y podrá corregirla y enviarla de nuevo.');
+    }
+
+    /** Investigación envía un correo a los dictaminantes/revisores con el formato de informe y los adjuntos del TI. */
+    public function correoDictaminantes(Request $request, Solicitud $solicitud)
+    {
+        $volver = redirect()->route('titulacion.solicitudes-revision-ti.index', ['resaltar' => $solicitud->id]);
+        if ($solicitud->tipo !== Solicitud::REVISION_TI) {
+            return $volver->with('error', 'Solicitud no válida.');
+        }
+
+        $data = $request->validate([
+            'destinatarios' => 'nullable|array',
+            'destinatarios.*' => 'string|max:60',
+            'correo_manual' => 'nullable|email|max:150',
+            'asunto' => 'required|string|max:200',
+            'mensaje' => 'required|string|max:5000',
+            'formato_informe' => 'nullable|file|mimes:doc,docx,pdf|max:10240',
+            'adjuntar_ti' => 'nullable|boolean',
+        ], [
+            'asunto.required' => 'Escriba el asunto del correo.',
+            'mensaje.required' => 'Escriba el mensaje para los dictaminantes.',
+            'formato_informe.mimes' => 'El formato de informe debe ser Word (.doc, .docx) o PDF.',
+            'formato_informe.max' => 'El formato de informe no debe pesar más de 10 MB.',
+        ]);
+
+        $lista = [];
+        foreach ($data['destinatarios'] ?? [] as $clave) {
+            if (preg_match('/^(docente|asesor):(\d+)$/', $clave, $m)) {
+                $modelo = $m[1] === 'docente' ? Docente::find((int) $m[2]) : Asesor::find((int) $m[2]);
+                if ($modelo) {
+                    $nombre = trim(($modelo->apellidos ?? '').' '.($modelo->nombres ?? ($modelo->nombre ?? '')));
+                    $correo = filled($modelo->email) && filter_var($modelo->email, FILTER_VALIDATE_EMAIL) ? trim($modelo->email) : null;
+                    $lista[] = ['nombre' => $nombre ?: 'Dictaminante', 'correo' => $correo];
+                }
+            }
+        }
+        if (filled($data['correo_manual'] ?? null)) {
+            $lista[] = ['nombre' => 'Dictaminante', 'correo' => trim($data['correo_manual'])];
+        }
+        if (empty($lista)) {
+            return $volver->with('error', 'Seleccione al menos un dictaminante o ingrese un correo destinatario.');
+        }
+
+        $adjuntos = [];
+        if ($request->hasFile('formato_informe')) {
+            $f = $request->file('formato_informe');
+            $adjuntos[] = [
+                'path' => $f->getRealPath(),
+                'name' => $f->getClientOriginalName(),
+                'mime' => $f->getMimeType(),
+            ];
+        }
+        if ($request->boolean('adjuntar_ti')) {
+            foreach (['archivo' => 'Trabajo_Investigacion', 'originalidad' => 'Reporte_Originalidad', 'reporte_ia' => 'Reporte_IA'] as $campo => $prefijo) {
+                foreach (Solicitud::locales($solicitud->valorArchivo($campo)) as $idx => $nombreArchivo) {
+                    $ruta = Storage::disk('local')->path(Solicitud::CARPETA.'/'.$nombreArchivo);
+                    if (is_file($ruta)) {
+                        $ext = pathinfo($nombreArchivo, PATHINFO_EXTENSION) ?: 'pdf';
+                        $adjuntos[] = ['path' => $ruta, 'name' => $prefijo.($idx > 0 ? '_'.($idx + 1) : '').'.'.$ext];
+                    }
+                }
+            }
+        }
+
+        [$enviados, $fallidos] = [[], []];
+        foreach (collect($lista)->unique(fn ($d) => mb_strtolower($d['correo'] ?? $d['nombre'])) as $d) {
+            if (! $d['correo']) {
+                $fallidos[] = $d['nombre'].' (sin correo registrado)';
+                continue;
+            }
+            try {
+                Mail::mailer(Remitente::mailer('investigacion'))
+                    ->to($d['correo'])
+                    ->send(new CorreoJuradoMail($data['asunto'], $data['mensaje'], $d['nombre'], $adjuntos));
+                $enviados[] = $d['nombre'].' <'.$d['correo'].'>';
+            } catch (\Throwable $e) {
+                Log::warning('No se pudo enviar correo a dictaminantes en revisión del TI', ['solicitud' => $solicitud->id, 'correo' => $d['correo'], 'error' => $e->getMessage()]);
+                $fallidos[] = $d['nombre'].' (error al enviar)';
+            }
+        }
+
+        if ($enviados) {
+            $datos = $solicitud->datos ?? [];
+            $historial = $datos['correos_dictaminantes'] ?? [];
+            $historial[] = [
+                'fecha' => now()->format('d/m/Y H:i'),
+                'destinatarios' => $enviados,
+                'asunto' => $data['asunto'],
+                'por' => $request->user()->name,
+            ];
+            $datos['correos_dictaminantes'] = $historial;
+            $solicitud->update(['datos' => $datos]);
+        }
+
+        $msg = $enviados ? 'Correo enviado a: '.implode(', ', $enviados).'.' : 'No se envió ningún correo.';
+        if ($fallidos) {
+            $msg .= ' Sin enviar: '.implode('; ', $fallidos).'.';
+        }
+
+        return $volver->with($enviados ? 'success' : 'error', $msg);
     }
 
     /**

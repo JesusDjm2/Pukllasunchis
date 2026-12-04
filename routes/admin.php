@@ -726,6 +726,7 @@ Route::middleware('auth')->group(function () {
             // Ampliaciones de PTI: bandeja, atender (RD de ampliación + nuevo vencimiento), observar e importar de Excel / Google Forms.
             // Revisión del TI por asesor/a (cód. 15): bandeja, atender (Apto u observaciones), observar e importar del formulario de Google.
             Route::get('/solicitudes-revision-ti', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'index'])->name('solicitudes-revision-ti.index');
+            Route::post('/solicitudes-revision-ti/{solicitud}/correo-dictaminantes', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'correoDictaminantes'])->name('solicitudes-revision-ti.correo-dictaminantes');
             Route::post('/solicitudes-revision-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'atender'])->name('solicitudes-revision-ti.atender');
             Route::post('/solicitudes-revision-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'observar'])->name('solicitudes-revision-ti.observar');
             Route::get('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarForm'])->name('solicitudes-revision-ti.importar');
