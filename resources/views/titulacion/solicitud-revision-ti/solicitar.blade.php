@@ -146,14 +146,20 @@
 
             {{-- 3. Anexos --}}
             <div class="al-card">
-                <div class="al-card-cab"><span class="cr-num">3</span><div><h2>Anexos</h2><p>Remito a su despacho el Trabajo de Investigación en versión digital, según el formato establecido por la institución.</p></div></div>
+                <div class="al-card-cab"><span class="cr-num">3</span><div><h2>Anexos</h2><p>Remito a su despacho el enlace editable de mi Trabajo de Investigación y los documentos requeridos.</p></div></div>
                 <div class="al-card-cuerpo">
-                    <label class="cr-archivo js-rt-archivo @error('documento') is-invalid @enderror" data-max="10">
-                        <input type="file" name="documento" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-word"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 1: Trabajo de Investigación en Word <span class="cr-req">*</span></strong><small class="js-rt-nombre">Word (.doc o .docx) de hasta 10 MB.</small></span>
-                    </label>
-                    @error('documento')<div class="cr-error">{{ $message }}</div>@enderror
+                    <div class="al-form-grid mb-3">
+                        <label class="al-form-ancho">
+                            Anexo 1: Enlace del Trabajo de Investigación (editable) <span class="cr-req">*</span>
+                            <input type="url" name="enlace_ti" class="al-campo @error('enlace_ti') is-invalid @enderror"
+                                value="{{ $v('enlace_ti') }}" required maxlength="1000"
+                                placeholder="https://docs.google.com/document/d/... (con permiso de edición o comentarios)">
+                            <span class="cr-ayuda">
+                                <i class="fas fa-link mr-1"></i>Envía el <strong>enlace de Google Docs / Drive</strong> (no en archivo Word) con acceso habilitado para <strong>editar o comentar</strong>, para que tu asesor/a pueda agregar observaciones directamente.
+                            </span>
+                        </label>
+                    </div>
+                    @error('enlace_ti')<div class="cr-error mb-3">{{ $message }}</div>@enderror
 
                     <label class="cr-archivo js-rt-archivo mt-3 @error('originalidad') is-invalid @enderror" data-max="10">
                         <input type="file" name="originalidad" accept=".pdf,application/pdf" required>
@@ -194,7 +200,14 @@
                     @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
                     @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <div class="cr-subtitulo mt-4"><strong>Anexo 5: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Se tiene que ver el rostro y parte de los hombros. JPG o PNG de hasta 5 MB.</span></div>
+                    <div class="cr-subtitulo mt-4"><strong>Anexo 5: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Con fondo blanco, mirando de frente y con terno. JPG o PNG de hasta 5 MB.</span></div>
+                    <div class="al-aviso is-info mb-3 py-2" style="align-items: center;">
+                        <img src="{{ asset('img/titulacion/ejemplo-foto-carne.png') }}" alt="Ejemplo de fotografía"
+                            style="width: 44px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(15,23,42,.15); background: #fff; flex-shrink: 0;">
+                        <div class="small">
+                            <strong>Requisito de fotografía:</strong> Debe ser tomada con <strong>fondo blanco</strong>, <strong>mirando de frente</strong> y <strong>con terno</strong> (como en la imagen de ejemplo).
+                        </div>
+                    </div>
                     <div class="rt-fotos-form">
                         @foreach ($tesistas as $t)
                             <label class="cr-archivo js-rt-archivo js-rt-foto @error('fotos.'.$t->id) is-invalid @enderror" data-max="5">

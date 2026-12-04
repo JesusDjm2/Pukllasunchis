@@ -19,8 +19,15 @@
                 </div>
                 <h5 class="font-weight-bold text-dark mb-2">Ingreso a la Intranet Institucional</h5>
                 <p class="text-muted mb-3" style="font-size: 15px; line-height: 24px;">
-                    La <strong>Solicitud de Revisión del Trabajo de Investigación por asesor/a</strong> se completa desde tu <strong>Intranet</strong>: ingresa con tu cuenta y, en «Tu proceso de titulación», abre la revisión del TI. Adjuntarás tu TI en Word, el reporte de originalidad (Turnitin), tu comprobante de pago y la fotografía de cada integrante. Se pide con tu <strong>Carta de presentación para la I.E. ya aprobada</strong>.
+                    La <strong>Solicitud de Revisión del Trabajo de Investigación por asesor/a</strong> se completa desde tu <strong>Intranet</strong>: ingresa con tu cuenta y, en «Tu proceso de titulación», abre la revisión del TI. Ingresarás el <strong>enlace editable</strong> de tu TI (con permisos para editar o comentar), el reporte de originalidad (Turnitin), tu comprobante de pago y la fotografía de cada integrante. Se pide con tu <strong>Carta de presentación para la I.E. ya aprobada</strong>.
                 </p>
+                <div class="alert alert-light border text-start mb-2 py-2 px-3 d-flex align-items-center" style="gap: .75rem; font-size: 13px; border-radius: 8px;">
+                    <img src="{{ asset('img/titulacion/ejemplo-foto-carne.png') }}" alt="Ejemplo de fotografía"
+                        style="width: 42px; height: 52px; object-fit: cover; border-radius: 6px; border: 1px solid #dee2e6; background: #fff; flex-shrink: 0;">
+                    <div class="text-muted" style="line-height: 1.4;">
+                        <strong class="text-dark">Fotografías:</strong> Recuerda enviar las fotos con <strong>fondo blanco, mirando de frente y con terno</strong> (ver ejemplo).
+                    </div>
+                </div>
                 <div class="alert alert-warning text-start mb-0 py-2 px-3" style="font-size: 14px; border-radius: 8px; border-left: 4px solid #cd9244; background-color: #fff9ed; color: #856404;">
                     <i class="fa fa-info-circle me-1"></i> Recuerda adjuntar tu <strong>boleta electrónica oficial</strong> de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong> (Concepto: Revisión de Trabajo de Investigación | Código: {{ $rtiCodigo }} | Monto: S/ {{ number_format($rtiMonto, 2) }}), no el voucher impreso de ventanilla.
                 </div>

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Titulacion\Concerns\ImportaFormularioGoogle;
+use App\Mail\Titulacion\Remitente;
+use App\Mail\Titulacion\RevisionTiAtendidaMail;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\User;
@@ -12,6 +14,7 @@ use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\ImportarSolicitudesRevisionTi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
@@ -161,19 +164,34 @@ class SolicitudRevisionTiController extends Controller
     }
 
     /**
-     * Aviso en la campanita de cada integrante reconocido (sin correo), solo con el formulario abierto en la intranet
-     * (config titulacion.revision_ti_alumnos): si no, el aviso llevaría a una página que el alumno aún no usa.
+     * Aviso en la campanita y correo electrónico de Investigación a cada integrante reconocido
+     * para que continúen con el siguiente paso (fecha de exposición) o levanten observaciones.
      */
     private function avisarTesistas(Solicitud $s): void
     {
-        if (! config('titulacion.revision_ti_alumnos')) {
-            return;
-        }
-        foreach (User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get() as $u) {
-            try {
-                $u->notify(new TitulacionRevisionTiAtendida($s));
-            } catch (\Throwable $e) {
-                Log::warning('No se pudo avisar el resultado de la revisión del TI', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+        $integrantes = User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get();
+        $mailer = Remitente::mailer('investigacion');
+        $enviados = [];
+
+        foreach ($integrantes as $u) {
+            if (config('titulacion.revision_ti_alumnos')) {
+                try {
+                    $u->notify(new TitulacionRevisionTiAtendida($s));
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo avisar el resultado de la revisión del TI', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+                }
+            }
+
+            if (filled($u->email) && ! in_array($u->email, $enviados, true)) {
+                try {
+                    $mailable = new RevisionTiAtendidaMail($s, $u);
+                    $mailer
+                        ? Mail::mailer($mailer)->to($u->email)->send($mailable)
+                        : Mail::to($u->email)->send($mailable);
+                    $enviados[] = $u->email;
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo enviar correo de resultado de revisión del TI', ['solicitud' => $s->id, 'email' => $u->email, 'error' => $e->getMessage()]);
+                }
             }
         }
     }

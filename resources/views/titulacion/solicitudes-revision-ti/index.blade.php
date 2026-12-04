@@ -184,7 +184,8 @@
                                 </td>
                                 <td class="ca-acciones">
                                     @if ($documentos)
-                                        <a href="{{ $documentos[0] }}" target="_blank" rel="noopener" class="btn btn-sm tp-btn tp-btn--claro" title="Abrir el Trabajo de Investigación"><i class="fas fa-file-word"></i></a>
+                                        @php $esEnlaceTi = empty(\App\Models\Titulacion\Solicitud::locales($r->archivo)); @endphp
+                                        <a href="{{ $documentos[0] }}" target="_blank" rel="noopener" class="btn btn-sm tp-btn tp-btn--claro" title="Abrir el Trabajo de Investigación"><i class="fas {{ $esEnlaceTi ? 'fa-external-link-alt' : 'fa-file-word' }}"></i></a>
                                     @endif
                                     <button type="button" class="btn btn-sm tp-btn {{ $pendiente && $puedeAtender ? '' : 'tp-btn--claro' }} js-ca-revisar" aria-expanded="{{ $resaltada ? 'true' : 'false' }}" aria-controls="{{ $idFila }}-det">
                                         <i class="fas fa-chevron-down mr-1"></i>{{ $pendiente && $puedeAtender ? 'Atender' : 'Ver' }}
@@ -219,7 +220,8 @@
                                         <div class="ca-lateral">
                                             <span class="ca-lateral__titulo">Anexos</span>
                                             <div class="ca-anexos">
-                                                @foreach ($documentos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-file-word"></i>TI en Word{{ count($documentos) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @php $esEnlaceTi = empty(\App\Models\Titulacion\Solicitud::locales($r->archivo)); @endphp
+                                                @foreach ($documentos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas {{ $esEnlaceTi ? 'fa-external-link-alt' : 'fa-file-word' }}"></i>{{ $esEnlaceTi ? 'Enlace del TI' : 'TI en Word' }}{{ count($documentos) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                                 @foreach ($originalidad as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-spell-check"></i>Originalidad{{ count($originalidad) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                                 @foreach ($reportesIa as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-robot"></i>Reporte IA{{ count($reportesIa) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                                 @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}{{ !empty($r->datos['comprobante_reutilizado']) ? ' (1.ª rev.)' : '' }}</a>@endforeach

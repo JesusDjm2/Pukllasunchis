@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
+use App\Mail\Titulacion\Remitente;
+use App\Mail\Titulacion\RevisionTiAsesorMail;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\User;
@@ -13,6 +15,7 @@ use App\Support\PanelDeUsuario;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
@@ -40,12 +43,18 @@ class MiSolicitudRevisionTiController extends Controller
             'titulo' => (string) $seguimiento->pti?->titulo,
             'celulares' => (string) (($user->alumno ?? $user->alumnoB)?->numero ?: $user->telefono),
             'domicilio' => '',
+            'enlace_ti' => '',
             // Tras unas observaciones del asesor, lo que toca es la segunda revisión.
             'revision' => $ultima?->resultadoTi() === 'observado' ? 'segunda' : 'primera',
         ];
         if ($ultima?->estado === 'observada') {
-            $valores = array_merge($valores, ['titulo' => $ultima->titulo, 'celulares' => $ultima->celulares,
-                'domicilio' => $ultima->datos['domicilio'] ?? '', 'revision' => $ultima->datos['revision'] ?? $valores['revision']]);
+            $valores = array_merge($valores, [
+                'titulo' => $ultima->titulo,
+                'celulares' => $ultima->celulares,
+                'domicilio' => $ultima->datos['domicilio'] ?? '',
+                'enlace_ti' => str_starts_with((string) $ultima->archivo, 'http') ? $ultima->archivo : '',
+                'revision' => $ultima->datos['revision'] ?? $valores['revision'],
+            ]);
         }
 
         return view('titulacion.solicitud-revision-ti.solicitar', [
@@ -82,7 +91,7 @@ class MiSolicitudRevisionTiController extends Controller
             'celulares' => 'required|string|min:9|max:200',
             'domicilio' => 'required|string|min:5|max:300',
             'revision' => 'required|in:'.implode(',', array_keys(Solicitud::REVISIONES)),
-            'documento' => 'required|file|mimes:doc,docx|max:10240',
+            'enlace_ti' => 'required|url|max:1000',
             'originalidad' => 'required|file|mimes:pdf|max:10240',
             'reporte_ia' => 'required|file|mimes:pdf|max:10240',
             'comprobantes' => ($reutilizaComprobante ? 'nullable' : 'required').'|array|'.($reutilizaComprobante ? '' : 'min:1|').'max:5',
@@ -91,9 +100,9 @@ class MiSolicitudRevisionTiController extends Controller
             'fotos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
             'declaracion' => 'accepted',
         ], [
-            'documento.required' => 'Adjunta tu Trabajo de Investigación en Word.',
-            'documento.mimes' => 'El Trabajo de Investigación debe estar en Word (.doc o .docx).',
-            'documento.max' => 'El Trabajo de Investigación no debe pesar más de 10 MB.',
+            'enlace_ti.required' => 'Ingresa el enlace de tu Trabajo de Investigación.',
+            'enlace_ti.url' => 'El enlace del Trabajo de Investigación debe ser una URL válida (con acceso habilitado para editar/comentar).',
+            'enlace_ti.max' => 'El enlace del Trabajo de Investigación es demasiado largo.',
             'originalidad.required' => 'Adjunta el reporte de originalidad (Turnitin) en PDF.',
             'originalidad.mimes' => 'El reporte de originalidad debe ser PDF.',
             'reporte_ia.required' => 'Adjunta el reporte de IA en PDF.',
@@ -145,7 +154,7 @@ class MiSolicitudRevisionTiController extends Controller
                 'fotos' => $fotos->map($guardar)->implode(','),
                 'fotos_de' => $fotos->keys()->map(fn ($id) => (int) $id)->values()->all(),
             ],
-            'archivo' => $guardar($request->file('documento')),
+            'archivo' => trim($data['enlace_ti']),
             'comprobante' => $comprobanteFinal,
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
@@ -155,6 +164,8 @@ class MiSolicitudRevisionTiController extends Controller
         } catch (\Throwable $e) {
             Log::warning('No se pudo notificar la solicitud de revisión del TI', ['solicitud' => $solicitud->id, 'error' => $e->getMessage()]);
         }
+
+        $this->enviarCorreoAsesorEInvestigacion($solicitud, $seguimiento);
 
         return redirect()->route('mi-titulacion.revision-ti')->with('success', 'Tu solicitud fue enviada. Recibirás la respuesta de tu asesor/a aquí y en tu campanita en un plazo de hasta '
             .Solicitud::DIAS_REVISION_TI.' días hábiles (a más tardar el '.$solicitud->fechaLimite()->format('d/m/Y').').');
@@ -180,7 +191,61 @@ class MiSolicitudRevisionTiController extends Controller
 
     private function seguimiento(User $user): SeguimientoTitulacion
     {
-        return $user->seguimientoTitulacion()->with(['pti', 'tesis', 'actas', 'resoluciones', 'cartasAceptacion'])->firstOrFail();
+        return $user->seguimientoTitulacion()->with([
+            'pti.asesor', 'pti.asesorExterno', 'tesis', 'actas', 'resoluciones', 'cartasAceptacion',
+            'participantes.docente', 'participantes.asesorExterno',
+        ])->firstOrFail();
+    }
+
+    /**
+     * Envía el correo formal de solicitud de revisión del TI al asesor/a asignado y en copia a Investigación.
+     */
+    private function enviarCorreoAsesorEInvestigacion(Solicitud $solicitud, SeguimientoTitulacion $seguimiento): void
+    {
+        $correoInvestigacion = Remitente::direccion('investigacion');
+        $asesores = collect();
+
+        if ($pti = $seguimiento->pti) {
+            if ($pti->asesor && filled($pti->asesor->email)) {
+                $asesores->push(['email' => $pti->asesor->email, 'nombre' => $pti->asesorNombre() ?: trim($pti->asesor->name.' '.$pti->asesor->apellidos)]);
+            } elseif ($pti->asesorExterno && filled($pti->asesorExterno->email)) {
+                $asesores->push(['email' => $pti->asesorExterno->email, 'nombre' => $pti->asesorNombre() ?: $pti->asesorExterno->nombreCompleto()]);
+            }
+        }
+
+        foreach ($seguimiento->participantes->where('funcion', 'asesor') as $part) {
+            $email = $part->docente?->email ?? $part->asesorExterno?->email;
+            $nombre = $part->docente ? trim($part->docente->name.' '.$part->docente->apellidos) : $part->asesorExterno?->nombreCompleto();
+            if (filled($email)) {
+                $asesores->push(['email' => $email, 'nombre' => $nombre ?: 'Asesor(a)']);
+            }
+        }
+
+        $asesores = $asesores->unique('email')->values();
+        $mailer = Remitente::mailer('investigacion');
+
+        try {
+            $destinatarios = $asesores->pluck('email')->all();
+            $asesorNombre = $asesores->pluck('nombre')->filter()->implode(', ') ?: 'Asesor(a)';
+
+            $mailable = new RevisionTiAsesorMail($solicitud, $asesorNombre);
+            $envio = $mailer ? Mail::mailer($mailer) : Mail::getFacadeRoot();
+
+            if (! empty($destinatarios)) {
+                $pending = $envio->to($destinatarios);
+                if (filled($correoInvestigacion)) {
+                    $pending->cc($correoInvestigacion);
+                }
+                $pending->send($mailable);
+            } elseif (filled($correoInvestigacion)) {
+                $envio->to($correoInvestigacion)->send($mailable);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('No se pudo enviar correo de revisión del TI al asesor/investigación', [
+                'solicitud' => $solicitud->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /** Quien pide y sus compañeros de grupo según el sistema. */

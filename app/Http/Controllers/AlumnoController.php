@@ -71,9 +71,12 @@ class AlumnoController extends Controller
             // Sin proceso todavía pero ya en edad de iniciarlo (Ciclo IX+): se le muestra la guía.
             $guiaTitulacion = ! $seguimientoTitulacion && $usuario && \App\Http\Controllers\Titulacion\TitulacionController::puedeIniciar($usuario);
 
+            $progresoLenguaIndigena = \App\Services\Alumno\ProgresoLenguaIndigena::para($alumno, $periodoActual, $cursosDelAlumno);
+
             return view('alumnos.vistasAlumnos.index', compact(
                 'alumno', 'usuario', 'periodoActual', 'yaMatriculado', 'cursosDelAlumno',
-                'misTutorias', 'misSugerencias', 'seguimientoTitulacion', 'guiaTitulacion'
+                'misTutorias', 'misSugerencias', 'seguimientoTitulacion', 'guiaTitulacion',
+                'progresoLenguaIndigena'
             ));
         } else {
             return view('alumnos.vistasAlumnos.index');
