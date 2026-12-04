@@ -516,15 +516,17 @@ class AlumnoController extends Controller
                 $user->save();
             }
 
-            // 2. Actualizar ficha Alumno
+            // 2. Actualizar ficha Alumno (las columnas NOT NULL de alumnos no aceptan null cuando llegan vacías)
             $campos = [
                 'numero', 'numero_referencia', 'fecha_nacimiento', 'genero',
-                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion'
+                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion',
             ];
+            $noNulos = ['numero', 'numero_referencia', 'trabajas', 'direccion'];
             $alumnoData = [];
             foreach ($campos as $c) {
                 if ($request->has($c)) {
-                    $alumnoData[$c] = $request->input($c);
+                    $val = $request->input($c);
+                    $alumnoData[$c] = in_array($c, $noNulos, true) ? ($val ?? '') : $val;
                 }
             }
             if ($request->has('num_hijos')) {
