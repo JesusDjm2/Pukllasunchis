@@ -32,6 +32,7 @@
     <div class="small text-muted">Registrado antes: <strong>{{ $asesorPrevio }}</strong>. Agréguelo aquí si sigue siendo su asesor(a).</div>
 @endif
 
+@if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.participantes.guardar'))
 @unless ($plano)
 <details class="ft-desplegable ft-paso mt-1" id="{{ $idP }}">
     <summary><i class="fas fa-plus-circle mr-1"></i>Agregar {{ $nombreFuncion }}</summary>
@@ -39,7 +40,6 @@
 <div class="tp-subtitulo" id="{{ $idP }}">Agregar {{ $nombreFuncion }}</div>
 @endunless
     <form method="POST" action="{{ route('titulacion.participantes.guardar', $egresado->id) }}" class="{{ $plano ? 'tp-form' : 'mt-2' }}">
-<fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.participantes.guardar'))>
         @csrf
         <input type="hidden" name="etapa" value="{{ $etapaP }}">
         <input type="hidden" name="funcion" value="{{ $funcion }}">
@@ -70,8 +70,10 @@
         <div class="small text-muted mb-2">Agregue uno por vez; puede repetir para sumar más.</div>
         @include('titulacion._aplicar_grupo', ['idCasilla' => $idP.'-grupo'])
         <button type="submit" class="btn {{ $plano ? 'tp-btn' : 'btn-sm btn-primary' }}"><i class="fas fa-plus mr-1"></i>Agregar</button>
-    </fieldset>
 </form>
 @unless ($plano)
 </details>
 @endunless
+@else
+    <div class="small text-muted mt-2"><i class="fas fa-lock mr-1"></i>Solo lectura · Este paso lo gestiona el Área de Investigación.</div>
+@endif
