@@ -453,10 +453,24 @@
                         (bool) ($n->data['apto'] ?? false) => ['Revisión de originalidad', 'fa-check-circle', 'bg-success', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (apto)'],
                         default => ['Revisión de originalidad', 'fa-times-circle', 'bg-danger', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (supera el máximo: corrige y solicita otra revisión)'],
                     },
-                    \App\Notifications\TitulacionRevisionTiSolicitada::class => [
-                        'Revisión del TI', 'fa-user-check', 'bg-primary',
-                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita la '.mb_strtolower(($n->data['revision'] ?? '') ?: 'revisión').' de su TI por el asesor/a',
-                    ],
+                    \App\Notifications\TitulacionRevisionTiSolicitada::class => (function () use ($n) {
+                        $alumno = $n->data['alumno_nombre'] ?? 'Un tesista';
+                        $rev = mb_strtolower(($n->data['revision'] ?? '') ?: 'revisión');
+                        $envioEstado = $n->data['envio_estado'] ?? null;
+                        $envioResumen = $n->data['envio_resumen'] ?? '';
+                        $base = "{$alumno} solicita la {$rev} de su TI por el asesor/a";
+
+                        if ($envioEstado === 'ok') {
+                            return ['Revisión del TI', 'fa-user-check', 'bg-primary', $base.' · Correo enviado al asesor/a e Investigación'];
+                        }
+                        if (in_array($envioEstado, ['parcial', 'sin_asesor', 'sin_correo', 'error'], true)) {
+                            $fondo = $envioEstado === 'error' ? 'bg-danger' : 'bg-warning';
+
+                            return ['Revisión del TI · Atención correo', 'fa-exclamation-triangle', $fondo, $base.' · '.$envioResumen];
+                        }
+
+                        return ['Revisión del TI', 'fa-user-check', 'bg-primary', $base];
+                    })(),
                     \App\Notifications\TitulacionRevisionTiAtendida::class => match (true) {
                         ($n->data['estado'] ?? '') === 'observada' => ['Revisión del TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: revísala y envíala de nuevo'],
                         ($n->data['resultado'] ?? '') === 'apto' => ['Revisión del TI', 'fa-check-circle', 'bg-success', 'Tu Informe de TI apto está listo: ya puedes solicitar la fecha de exposición'],

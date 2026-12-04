@@ -210,6 +210,22 @@
                                             @if ($r->correo)<div><dt>Correo</dt><dd>{{ $r->correo }}</dd></div>@endif
                                             @if ($r->programa_estudios || $r->ciclo)<div><dt>Programa · ciclo</dt><dd>{{ collect([$r->programa_estudios, $r->ciclo, $r->datos['modalidad'] ?? null])->filter()->unique()->implode(' · ') }}</dd></div>@endif
                                             @if ($r->datos['domicilio'] ?? null)<div><dt>Domicilio</dt><dd>{{ $r->datos['domicilio'] }}</dd></div>@endif
+                                            @if (!empty($r->datos['envio_asesor']))
+                                                @php
+                                                    $ea = $r->datos['envio_asesor'];
+                                                    $eaOk = ($ea['estado'] ?? null) === 'ok';
+                                                @endphp
+                                                <div class="tp-carta-ancho">
+                                                    <dt>Correo al asesor/a</dt>
+                                                    <dd>
+                                                        <span class="ca-marca {{ $eaOk ? 'ca-marca--verde' : 'ca-marca--ambar' }}">
+                                                            <i class="fas {{ $eaOk ? 'fa-check' : 'fa-exclamation-triangle' }}"></i>
+                                                            {{ $eaOk ? 'Enviado correctamente' : 'Requiere atención' }}
+                                                        </span>
+                                                        <small class="d-block mt-1 text-muted">{{ $ea['resumen'] ?? '' }}</small>
+                                                    </dd>
+                                                </div>
+                                            @endif
                                             @if ($r->origen === 'formulario')
                                                 <div class="tp-carta-ancho"><dt>Origen</dt><dd><small>Formulario de Google · hoja «{{ $r->datos['hoja'] ?? '—' }}», fila {{ $r->datos['fila'] ?? '—' }} · reconocida por {{ Str::lower(\App\Services\Titulacion\ReconocerPersonas::METODOS[$r->datos['reconocido_por'] ?? ''] ?? '—') }}.
                                                     @if (($r->datos['atendida_fuera'] ?? null) === 'avance') Se da por atendida porque ya tiene su informe ITI o avanzó a un paso posterior. @elseif (($r->datos['atendida_fuera'] ?? null) === 'antigua') Se da por atendida por su antigüedad. @endif

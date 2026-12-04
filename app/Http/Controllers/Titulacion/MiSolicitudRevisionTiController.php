@@ -159,13 +159,19 @@ class MiSolicitudRevisionTiController extends Controller
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
 
+        $resultadoEnvio = $this->enviarCorreoAsesorEInvestigacion($solicitud, $seguimiento);
+        $solicitud->update([
+            'datos' => array_merge($solicitud->datos ?? [], ['envio_asesor' => $resultadoEnvio]),
+        ]);
+
         try {
-            Notification::send(AreasTitulacion::destinatarios([AreasTitulacion::SECRETARIA, AreasTitulacion::INVESTIGACION]), new TitulacionRevisionTiSolicitada($solicitud, $user));
+            Notification::send(
+                AreasTitulacion::destinatarios([AreasTitulacion::SECRETARIA, AreasTitulacion::INVESTIGACION]),
+                new TitulacionRevisionTiSolicitada($solicitud, $user, $resultadoEnvio)
+            );
         } catch (\Throwable $e) {
             Log::warning('No se pudo notificar la solicitud de revisión del TI', ['solicitud' => $solicitud->id, 'error' => $e->getMessage()]);
         }
-
-        $this->enviarCorreoAsesorEInvestigacion($solicitud, $seguimiento);
 
         return redirect()->route('mi-titulacion.revision-ti')->with('success', 'Tu solicitud fue enviada. Recibirás la respuesta de tu asesor/a aquí y en tu campanita en un plazo de hasta '
             .Solicitud::DIAS_REVISION_TI.' días hábiles (a más tardar el '.$solicitud->fechaLimite()->format('d/m/Y').').');
@@ -198,54 +204,136 @@ class MiSolicitudRevisionTiController extends Controller
     }
 
     /**
-     * Envía el correo formal de solicitud de revisión del TI al asesor/a asignado y en copia a Investigación.
+     * Envía el correo formal de solicitud de revisión del TI a cada asesor/a asignado y en copia a Investigación.
+     * Devuelve el detalle del resultado para informarlo en la notificación y en la bandeja.
      */
-    private function enviarCorreoAsesorEInvestigacion(Solicitud $solicitud, SeguimientoTitulacion $seguimiento): void
+    private function enviarCorreoAsesorEInvestigacion(Solicitud $solicitud, SeguimientoTitulacion $seguimiento): array
     {
-        $correoInvestigacion = Remitente::direccion('investigacion');
+        $correoInvestigacion = trim((string) Remitente::direccion('investigacion'));
         $asesores = collect();
 
         if ($pti = $seguimiento->pti) {
-            if ($pti->asesor && filled($pti->asesor->email)) {
-                $asesores->push(['email' => $pti->asesor->email, 'nombre' => $pti->asesorNombre() ?: trim($pti->asesor->name.' '.$pti->asesor->apellidos)]);
-            } elseif ($pti->asesorExterno && filled($pti->asesorExterno->email)) {
-                $asesores->push(['email' => $pti->asesorExterno->email, 'nombre' => $pti->asesorNombre() ?: $pti->asesorExterno->nombreCompleto()]);
+            if ($pti->asesor) {
+                $asesores->push([
+                    'email' => trim((string) $pti->asesor->email),
+                    'nombre' => $pti->asesorNombre() ?: trim($pti->asesor->name.' '.$pti->asesor->apellidos),
+                ]);
+            } elseif ($pti->asesorExterno) {
+                $asesores->push([
+                    'email' => trim((string) $pti->asesorExterno->email),
+                    'nombre' => $pti->asesorNombre() ?: $pti->asesorExterno->nombreCompleto(),
+                ]);
             }
         }
 
         foreach ($seguimiento->participantes->where('funcion', 'asesor') as $part) {
-            $email = $part->docente?->email ?? $part->asesorExterno?->email;
-            $nombre = $part->docente ? trim($part->docente->name.' '.$part->docente->apellidos) : $part->asesorExterno?->nombreCompleto();
-            if (filled($email)) {
-                $asesores->push(['email' => $email, 'nombre' => $nombre ?: 'Asesor(a)']);
+            $persona = $part->docente ?? $part->asesorExterno;
+            if (! $persona) {
+                continue;
             }
+            $nombre = $part->docente
+                ? trim($part->docente->name.' '.$part->docente->apellidos)
+                : $part->asesorExterno->nombreCompleto();
+            $asesores->push([
+                'email' => trim((string) ($persona->email ?? '')),
+                'nombre' => $nombre ?: 'Asesor(a)',
+            ]);
         }
 
-        $asesores = $asesores->unique('email')->values();
+        $asesores = $asesores->unique(fn ($a) => mb_strtolower($a['nombre']).'|'.mb_strtolower($a['email']))->values();
         $mailer = Remitente::mailer('investigacion');
+        $envio = $mailer ? Mail::mailer($mailer) : Mail::getFacadeRoot();
 
-        try {
-            $destinatarios = $asesores->pluck('email')->all();
-            $asesorNombre = $asesores->pluck('nombre')->filter()->implode(', ') ?: 'Asesor(a)';
+        $enviados = [];
+        $sinCorreo = [];
+        $correoInvalido = [];
+        $fallidos = [];
+        $investigacionCcEnviado = false;
 
-            $mailable = new RevisionTiAsesorMail($solicitud, $asesorNombre);
-            $envio = $mailer ? Mail::mailer($mailer) : Mail::getFacadeRoot();
+        foreach ($asesores as $asesor) {
+            $nombre = $asesor['nombre'] ?: 'Asesor(a)';
+            $email = $asesor['email'];
 
-            if (! empty($destinatarios)) {
-                $pending = $envio->to($destinatarios);
-                if (filled($correoInvestigacion)) {
+            if ($email === '') {
+                $sinCorreo[] = $nombre;
+                continue;
+            }
+            if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $correoInvalido[] = "{$nombre} ({$email})";
+                continue;
+            }
+
+            try {
+                $mailable = new RevisionTiAsesorMail($solicitud, $nombre);
+                $pending = $envio->to($email);
+                if (! $investigacionCcEnviado && $correoInvestigacion !== '' && filter_var($correoInvestigacion, FILTER_VALIDATE_EMAIL)) {
                     $pending->cc($correoInvestigacion);
                 }
                 $pending->send($mailable);
-            } elseif (filled($correoInvestigacion)) {
-                $envio->to($correoInvestigacion)->send($mailable);
+                $enviados[] = "{$nombre} ({$email})";
+                if ($correoInvestigacion !== '' && filter_var($correoInvestigacion, FILTER_VALIDATE_EMAIL)) {
+                    $investigacionCcEnviado = true;
+                }
+            } catch (\Throwable $e) {
+                Log::warning('No se pudo enviar correo de revisión del TI al asesor', [
+                    'solicitud' => $solicitud->id,
+                    'asesor' => $nombre,
+                    'email' => $email,
+                    'error' => $e->getMessage(),
+                ]);
+                $fallidos[] = "{$nombre} ({$email})";
             }
-        } catch (\Throwable $e) {
-            Log::warning('No se pudo enviar correo de revisión del TI al asesor/investigación', [
-                'solicitud' => $solicitud->id,
-                'error' => $e->getMessage(),
-            ]);
         }
+
+        // Si ningún asesor recibió el correo con CC a Investigación, enviamos copia directa a Investigación.
+        if (! $investigacionCcEnviado && $correoInvestigacion !== '' && filter_var($correoInvestigacion, FILTER_VALIDATE_EMAIL)) {
+            try {
+                $asesorRef = $asesores->pluck('nombre')->filter()->implode(', ') ?: 'Asesor(a) por asignar';
+                $envio->to($correoInvestigacion)->send(new RevisionTiAsesorMail($solicitud, $asesorRef));
+                $investigacionCcEnviado = true;
+            } catch (\Throwable $e) {
+                Log::warning('No se pudo enviar copia de revisión del TI a Investigación', [
+                    'solicitud' => $solicitud->id,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $problemas = count($sinCorreo) + count($correoInvalido) + count($fallidos);
+        $estado = match (true) {
+            $asesores->isEmpty() => 'sin_asesor',
+            ! empty($enviados) && $problemas === 0 => 'ok',
+            ! empty($enviados) && $problemas > 0 => 'parcial',
+            ! empty($fallidos) => 'error',
+            default => 'sin_correo',
+        };
+
+        $partes = [];
+        if (! empty($enviados)) {
+            $partes[] = 'Enviado a: '.implode(', ', $enviados);
+        }
+        if ($asesores->isEmpty()) {
+            $partes[] = 'No hay asesor/a asignado en el sistema';
+        }
+        if (! empty($sinCorreo)) {
+            $partes[] = 'Sin correo registrado: '.implode(', ', $sinCorreo);
+        }
+        if (! empty($correoInvalido)) {
+            $partes[] = 'Correo inválido: '.implode(', ', $correoInvalido);
+        }
+        if (! empty($fallidos)) {
+            $partes[] = 'No se pudo entregar (rebote/error SMTP) a: '.implode(', ', $fallidos);
+        }
+
+        return [
+            'estado' => $estado,
+            'enviados' => $enviados,
+            'sin_correo' => $sinCorreo,
+            'correo_invalido' => $correoInvalido,
+            'fallidos' => $fallidos,
+            'investigacion_ok' => $investigacionCcEnviado,
+            'resumen' => implode(' · ', $partes),
+        ];
     }
 
     /** Quien pide y sus compañeros de grupo según el sistema. */
