@@ -196,8 +196,6 @@ class CartaAceptacionController extends Controller
             'Content-Type' => ['pdf' => 'application/pdf', 'png' => 'image/png'][$ext] ?? 'image/jpeg',
             'Content-Disposition' => ($forzarDescarga ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $nombre).'"',
         ]);
-            'Content-Disposition' => 'inline; filename="'.str_replace('"', '', $nombre).'"',
-        ]);
     }
 
     // ── Secretaría (Investigación: solo lectura) ────────────────────────
