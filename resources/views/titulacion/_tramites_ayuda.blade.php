@@ -181,11 +181,6 @@
                                 <i class="fas fa-hourglass-half"></i>
                                 <span>Solicitud ya enviada · En revisión</span>
                             </span>
-                        @else
-                            <label class="tr-marcar">
-                                <input type="checkbox" data-tr-marcar>
-                                <span>Ya hice este trámite</span>
-                            </label>
                         @endif
                     </div>
                 </details>
@@ -223,30 +218,13 @@
                 }
 
                 function iniciar(seccion) {
-                    var base = 'pk-tramite:' + seccion.dataset.trAyuda + ':';
                     var abierto = false;
                     seccion.querySelectorAll('.tr-tramite').forEach(function (d) {
-                        var caja = d.querySelector('[data-tr-marcar]');
-                        var esSistema = d.dataset.trSistema === '1';
-                        var hecho = esSistema || leer(base + d.dataset.trClave);
-                        if (caja) caja.checked = hecho;
+                        var hecho = d.dataset.trSistema === '1';
                         d.classList.toggle('is-hecho', hecho);
-                        // Abierto: el primero que falta marcar o registrar.
+                        // Abierto: el primero que falta completar o registrar en el sistema.
                         d.open = !hecho && !abierto;
                         if (d.open) abierto = true;
-                        if (caja) {
-                            caja.addEventListener('change', function () {
-                                guardar(base + d.dataset.trClave, caja.checked);
-                                d.classList.toggle('is-hecho', caja.checked);
-                                if (caja.checked) {
-                                    d.open = false;
-                                    var siguiente = d.nextElementSibling;
-                                    while (siguiente && siguiente.classList.contains('is-hecho')) siguiente = siguiente.nextElementSibling;
-                                    if (siguiente) { siguiente.open = true; siguiente.querySelector('summary').focus(); }
-                                }
-                                actualizar(seccion);
-                            });
-                        }
                     });
                     actualizar(seccion);
                 }
