@@ -51,21 +51,6 @@ class PeriodoActual extends Model
         return $fecha === null || now()->greaterThanOrEqualTo($fecha);
     }
 
-    /**
-     * El docente registra cada parcial desde el inicio de su ventana hasta el CIERRE DEL
-     * PERÍODO: el cierre de la ventana ya no lo bloquea, solo marca cuándo se publican las
-     * notas al alumno (fechaNotasVisibles). Un campo en null no restringe ese lado (fail-open).
-     */
-    public function parcial1Habilitado(): bool
-    {
-        return $this->dentroDeVentana($this->calificaciones_parcial1_inicio, $this->fecha_cierre);
-    }
-
-    public function parcial2DesempenoHabilitado(): bool
-    {
-        return $this->dentroDeVentana($this->calificaciones_parcial2_inicio, $this->fecha_cierre);
-    }
-
     /** Ya pasó el cierre de la ventana: las notas del parcial están publicadas al alumno. */
     public function notasPublicadas(int $parcial): bool
     {
@@ -75,8 +60,8 @@ class PeriodoActual extends Model
     }
 
     /**
-     * Visibilidad de notas para el alumno: las ve recién al CERRARSE la ventana en la que el
-     * docente las registra (mientras está abierta todavía puede corregirlas). Sin fecha de
+     * Visibilidad de notas para el alumno: las ve desde el día siguiente al cierre de la
+     * ventana de calificación (el docente puede seguir corrigiendo después). Sin fecha de
      * cierre se usa la de inicio; sin ninguna fecha, se ven siempre (fail-open).
      */
     public function parcial1Visible(): bool
@@ -96,51 +81,36 @@ class PeriodoActual extends Model
     /** Desde cuándo el alumno ve las notas: el día siguiente al cierre de la ventana. */
     public function fechaNotasVisibles(int $parcial): ?\Carbon\Carbon
     {
-        [$inicio, $cierre] = $parcial === 1
-            ? [$this->calificaciones_parcial1_inicio, $this->calificaciones_parcial1_cierre]
-            : [$this->calificaciones_parcial2_inicio, $this->calificaciones_parcial2_cierre];
+        [$inicio, $cierre] = $this->ventana($parcial);
 
         return $cierre ? $cierre->copy()->addDay()->startOfDay() : $inicio?->copy();
     }
 
     /**
      * Estado de una ventana de calificación para mostrarlo en listados: 'libre' (sin fechas),
-     * 'proximo', 'abierto', 'publicado' (notas visibles al alumno, el docente aún corrige)
-     * o 'cerrado' (cerró el período). Misma regla que parcial1Habilitado().
+     * 'proximo', 'abierto' o 'publicado' (notas visibles al alumno). Las fechas son
+     * referenciales para el docente: puede calificar y corregir en cualquier momento.
      */
     public function estadoVentanaCalificacion(int $parcial): string
     {
-        [$inicio, $cierre] = $parcial === 1
-            ? [$this->calificaciones_parcial1_inicio, $this->calificaciones_parcial1_cierre]
-            : [$this->calificaciones_parcial2_inicio, $this->calificaciones_parcial2_cierre];
+        [$inicio, $cierre] = $this->ventana($parcial);
 
         if (! $inicio && ! $cierre) {
             return 'libre';
         }
-        if ($inicio && now()->lt($inicio)) {
-            return 'proximo';
+        if ($this->notasPublicadas($parcial)) {
+            return 'publicado';
         }
 
-        if (! $this->dentroDeVentana($inicio, $this->fecha_cierre)) {
-            return 'cerrado';
-        }
-
-        return $this->notasPublicadas($parcial) ? 'publicado' : 'abierto';
+        return $inicio && now()->lt($inicio) ? 'proximo' : 'abierto';
     }
 
-    private function dentroDeVentana(?\Carbon\Carbon $inicio, ?\Carbon\Carbon $cierre): bool
+    /** @return array{0: ?\Carbon\Carbon, 1: ?\Carbon\Carbon} [inicio, cierre] */
+    public function ventana(int $parcial): array
     {
-        $ahora = now();
-
-        if ($inicio && $ahora->lt($inicio)) {
-            return false;
-        }
-
-        if ($cierre && $ahora->gt($cierre->copy()->endOfDay())) {
-            return false;
-        }
-
-        return true;
+        return $parcial === 1
+            ? [$this->calificaciones_parcial1_inicio, $this->calificaciones_parcial1_cierre]
+            : [$this->calificaciones_parcial2_inicio, $this->calificaciones_parcial2_cierre];
     }
 
     public function periodos()

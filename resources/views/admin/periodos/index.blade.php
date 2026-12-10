@@ -329,7 +329,7 @@
                                                 <div class="per-cal-item">
                                                     <div class="per-cal-head">
                                                         <span class="per-cal-label">{{ $etiqueta }}</span>
-                                                        <span class="per-estado per-estado-{{ $estado }}">{{ ['libre' => 'Sin fechas', 'proximo' => 'Próximo', 'abierto' => 'Abierto', 'publicado' => 'Publicado · editable', 'cerrado' => 'Cerrado'][$estado] }}</span>
+                                                        <span class="per-estado per-estado-{{ $estado }}">{{ ['libre' => 'Sin fechas', 'proximo' => 'Próximo', 'abierto' => 'Abierto', 'publicado' => 'Publicado'][$estado] }}</span>
                                                     </div>
                                                     @include('admin.periodos._rango-fechas', [
                                                         'inicio' => $p->{"calificaciones_parcial{$n}_inicio"},

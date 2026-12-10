@@ -294,10 +294,6 @@ class CalificacionController extends Controller
 
     public function guardarPeriodoTres(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
 
         $request->validate([
@@ -417,10 +413,6 @@ class CalificacionController extends Controller
     {
         \App\Services\AccesoCalificaciones::autorizar($request->input('docente_id'), $request->input('curso_id'));
 
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
         $request->validate([
             'curso_id' => 'required|exists:cursos,id',
@@ -510,10 +502,6 @@ class CalificacionController extends Controller
 
     public function publicarPeriodoUno(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial1Habilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 1 no está habilitado en este momento.');
-        }
 
 
         $curso = Curso::findOrFail($request->curso_id);
@@ -566,10 +554,6 @@ class CalificacionController extends Controller
     {
         \App\Services\AccesoCalificaciones::autorizar($request->input('docente_id'), $request->input('curso_id'));
 
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial1Habilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 1 no está habilitado en este momento.');
-        }
 
         $request->validate([
             'curso_id' => 'required|exists:cursos,id',
@@ -693,10 +677,6 @@ class CalificacionController extends Controller
 
     public function storePeriodoDos(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
 
         $alumnos = Alumno::whereHas('user.roles', function ($query) {
@@ -759,10 +739,6 @@ class CalificacionController extends Controller
 
     public function storePeriodoTres(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
 
         $alumnos = Alumno::whereHas('user.roles', function ($query) {

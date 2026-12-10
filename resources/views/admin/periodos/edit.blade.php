@@ -167,7 +167,7 @@
 
             <div class="pa-card">
                 <div class="pa-card-title">Ventanas de calificaciones</div>
-                <div class="pa-card-hint">El docente califica desde el <strong>inicio</strong> de cada parcial hasta el <strong>cierre del período</strong>. El <strong>cierre</strong> del parcial solo marca cuándo se publican las notas a los alumnos (al día siguiente); después el docente aún puede corregirlas. Sin fecha, no se restringe nada.</div>
+                <div class="pa-card-hint">Fechas de referencia para docentes y alumnos: el docente puede calificar y corregir <strong>en cualquier momento</strong>. Los alumnos ven las notas de cada parcial desde el <strong>día siguiente a su cierre</strong>. Sin fechas, las notas se ven siempre.</div>
                 <div class="pa-row">
                     <div class="pa-field pa-field-narrow">
                         <label for="calificaciones_parcial1_inicio">Parcial 1 — Inicio</label>

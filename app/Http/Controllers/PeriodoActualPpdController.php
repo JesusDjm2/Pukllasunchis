@@ -88,6 +88,7 @@ class PeriodoActualPpdController extends Controller
             'fecha_inicio' => 'nullable|date',
             'fecha_cierre' => 'nullable|date|after_or_equal:fecha_inicio',
             'actual' => 'nullable|boolean',
+            'semestre_matricula' => 'nullable|in:1,2',
             'publicacion_notas_1' => 'nullable|date',
             'publicacion_notas_2' => 'nullable|date',
         ]);
@@ -117,6 +118,7 @@ class PeriodoActualPpdController extends Controller
             'fecha_inicio' => $request->fecha_inicio,
             'fecha_cierre' => $request->fecha_cierre,
             'actual' => $request->actual == 1 ? 1 : 0,
+            'semestre_matricula' => (int) ($request->input('semestre_matricula') ?: 1),
             // Sin fecha: las notas de ese semestre aún no se publican a los alumnos.
             'publicacion_notas_1' => $request->input('publicacion_notas_1') ?: null,
             'publicacion_notas_2' => $request->input('publicacion_notas_2') ?: null,
