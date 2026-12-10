@@ -44,6 +44,8 @@
                     <span class="invalid-feedback d-block">{{ $message }}</span>
                 @enderror
             </div>
+            @include('admin.periodos.ppd._publicacion_notas', ['periodo' => null])
+
             {{-- Actual --}}
             <div class="form-check mb-3">
                 <input type="hidden" name="actual" value="0">

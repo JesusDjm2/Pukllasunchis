@@ -92,6 +92,8 @@
                 </div>
             </div>
 
+            @include('admin.periodos.ppd._publicacion_notas', ['periodo' => $periodoActualPpd])
+
             {{-- Actual --}}
             <div class="form-check mb-4">
                 <input type="hidden" name="actual" value="0">

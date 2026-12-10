@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * Carta de aceptación de la Institución Educativa (cierra la etapa PTI). La gestiona Secretaría;
@@ -153,11 +154,17 @@ class CartaAceptacionController extends Controller
             || $carta->delLote()->whereHas('seguimiento', fn ($q) => $q->where('user_id', $user->id))->exists();
         abort_unless($autorizado, 403);
 
-        // Modelo de Carta de Aceptación (Word, igual para todos): solo una vez aprobada la solicitud.
+        $forzarDescarga = $request->boolean('descargar');
+        $disposicion = fn (string $nombre) => HeaderUtils::makeDisposition($forzarDescarga ? 'attachment' : 'inline', $nombre, Str::ascii($nombre));
+
+        // Modelo de Carta de Aceptación (PDF con los datos de la solicitud): solo una vez aprobada la solicitud.
         if ($cual === 'modelo') {
             abort_unless($carta->estado === 'emitida' || $user->hasAnyRole(['super-admin', 'admin', 'gestor-titulacion', 'secretaria']), 404);
 
-            return response()->download(resource_path(CartaPresentacion::MODELO_ACEPTACION), 'Modelo de Carta de Aceptación.docx', ['Content-Type' => CartaPresentacion::TIPO_DOCX]);
+            return response(CartaPresentacion::modelo($carta), 200, [
+                'Content-Type' => CartaPresentacion::TIPO_PDF,
+                'Content-Disposition' => $disposicion('Modelo de Carta de Aceptación.pdf'),
+            ]);
         }
 
         // Importada del formulario de Google: el comprobante es un enlace de Drive.
@@ -165,7 +172,6 @@ class CartaAceptacionController extends Controller
             return redirect()->away($carta->comprobante);
         }
         // Subido a la unidad compartida de Secretaría: pasa por el servidor (el estudiante no necesita acceso a Drive).
-        $forzarDescarga = $request->boolean('descargar');
         if ($cual === 'comprobante' && ($enDrive = $carta->comprobanteEnDrive())) {
             [$id, $ext] = $enDrive;
             $archivoDrive = app(\App\Services\GoogleDriveService::class)->streamFile($id);
@@ -187,14 +193,18 @@ class CartaAceptacionController extends Controller
         $ruta = CartaAceptacion::ruta($carta->{$cual});
         abort_unless((bool) $ruta, 404);
         $ext = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+        // Cartas enviadas antes del 10/12: Word.
         if ($ext === 'docx') {
-            return response()->download($ruta, CartaPresentacion::nombreArchivo($carta->numero_carta, $carta->atendido_en), ['Content-Type' => CartaPresentacion::TIPO_DOCX]);
+            return response()->download($ruta, CartaPresentacion::nombreArchivo($carta->numero_carta, $carta->atendido_en, 'docx'), ['Content-Type' => CartaPresentacion::TIPO_DOCX]);
         }
-        $nombre = ($cual === 'carta' ? 'Carta' : 'Comprobante').' - '.Str::ascii(Str::limit($carta->institucion, 50, '')).'.'.$ext;
+        // Carta generada por el sistema (con N°) o subida por Secretaría al registrarla a mano.
+        $nombre = $cual === 'carta' && $carta->numero_carta
+            ? CartaPresentacion::nombreArchivo($carta->numero_carta, $carta->atendido_en)
+            : ($cual === 'carta' ? 'Carta' : 'Comprobante').' - '.Str::limit($carta->institucion, 50, '').'.'.$ext;
 
         return response()->file($ruta, [
             'Content-Type' => ['pdf' => 'application/pdf', 'png' => 'image/png'][$ext] ?? 'image/jpeg',
-            'Content-Disposition' => ($forzarDescarga ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $nombre).'"',
+            'Content-Disposition' => $disposicion(str_replace(['"', '/', '\\'], '', $nombre)),
         ]);
     }
 
@@ -249,7 +259,7 @@ class CartaAceptacionController extends Controller
             'accion' => 'required|in:aprobar,observar,previa',
             'mensaje' => 'required_if:accion,aprobar|nullable|string|max:5000',
             'observacion' => 'required_if:accion,observar|nullable|string|max:1500',
-            // Datos de la Carta de Presentación (Word) que se adjunta al aprobar.
+            // Datos de la Carta de Presentación (PDF) que se adjunta al aprobar.
             'numero_carta' => [$conCarta ? 'required' : 'nullable', 'regex:/^\d{1,4}$/'],
             'fecha_carta' => ($conCarta ? 'required' : 'nullable').'|date',
             'destinatario_genero' => ($conCarta ? 'required' : 'nullable').'|in:f,m',
@@ -271,11 +281,11 @@ class CartaAceptacionController extends Controller
         $data['art_ie'] = (string) ($data['art_ie'] ?? '');
         $volver = redirect()->route('titulacion.cartas.index', ['resaltar' => $carta->lote]);
 
-        // Vista previa: descarga el Word lleno, sin registrar nada.
+        // Vista previa: descarga el PDF lleno, sin registrar nada.
         if ($data['accion'] === 'previa') {
             $ruta = CartaPresentacion::generar($carta, $data);
 
-            return response()->download($ruta, CartaPresentacion::nombreArchivo($data['numero_carta'], $data['fecha_carta']), ['Content-Type' => CartaPresentacion::TIPO_DOCX])->deleteFileAfterSend();
+            return response()->download($ruta, CartaPresentacion::nombreArchivo($data['numero_carta'], $data['fecha_carta']), ['Content-Type' => CartaPresentacion::TIPO_PDF])->deleteFileAfterSend();
         }
         if ($carta->estado !== 'enviada') {
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
@@ -286,7 +296,7 @@ class CartaAceptacionController extends Controller
             'observacion' => trim($aprobar ? $data['mensaje'] : $data['observacion'])];
         if ($aprobar) {
             $temporal = CartaPresentacion::generar($carta, $data);
-            $nombre = Str::uuid().'.docx';
+            $nombre = Str::uuid().'.pdf';
             Storage::disk('local')->put(CartaAceptacion::CARPETA.'/'.$nombre, file_get_contents($temporal));
             @unlink($temporal);
             $cambios['carta'] = $nombre;

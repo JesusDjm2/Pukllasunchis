@@ -142,6 +142,19 @@ class PpdController extends Controller
             ->sortBy(fn ($ciclo) => $ciclo->ordenCiclo())
             ->values();
 
+        // Notas del período actual: el alumno solo las ve desde la fecha de publicación de su semestre
+        // (Ciclo I / Ciclo II). Antes de esa fecha no se envían a la vista. Sin caché: la del período
+        // actual puede ser de antes de que existieran las columnas de publicación.
+        $periodo = PeriodoActualPpd::where('actual', true)->first();
+        foreach ($ciclosConCursos as $ciclo) {
+            $semestre = PeriodoActualPpd::semestreDeCiclo($ciclo);
+            $ciclo->notasPublicadas = ! $periodo || $periodo->notasPublicadas($semestre);
+            $ciclo->fechaPublicacion = $periodo?->fechaPublicacion($semestre);
+            if (! $ciclo->notasPublicadas) {
+                $ciclo->cursos->each(fn ($curso) => $curso->setRelation('calificacionesppd', collect()));
+            }
+        }
+
         return view('alumnos.ppd.calificaciones', compact('alumno', 'ciclosConCursos', 'programa'));
     }
 

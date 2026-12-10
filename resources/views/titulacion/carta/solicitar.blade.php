@@ -74,12 +74,12 @@
                 @if ($estado === 'emitida')
                     <div class="al-card-cab-extra">
                         @if ($ultima->carta)
-                            <a href="{{ route('mi-titulacion.carta.archivo', [$ultima->id, 'carta']) }}" class="al-btn al-btn-oro al-btn-sm">
-                                <i class="far fa-file-word"></i> Carta de Presentación
+                            <a href="{{ route('mi-titulacion.carta.archivo', [$ultima->id, 'carta']) }}" class="al-btn al-btn-oro al-btn-sm" target="_blank" rel="noopener">
+                                <i class="far fa-file-pdf"></i> Carta de Presentación
                             </a>
                         @endif
-                        <a href="{{ route('mi-titulacion.carta.archivo', [$ultima->id, 'modelo']) }}" class="al-btn al-btn-borde al-btn-sm" title="La Institución Educativa la llena, firma y sella">
-                            <i class="far fa-file-word"></i> Modelo de Carta de Aceptación
+                        <a href="{{ route('mi-titulacion.carta.archivo', [$ultima->id, 'modelo']) }}" class="al-btn al-btn-borde al-btn-sm" target="_blank" rel="noopener" title="La Institución Educativa la llena, firma y sella">
+                            <i class="far fa-file-pdf"></i> Modelo de Carta de Aceptación
                         </a>
                     </div>
                 @endif

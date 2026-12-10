@@ -42,7 +42,7 @@ class CartaAtendidaMail extends Mailable
         );
     }
 
-    /** Aprobada: la Carta de Presentación (Word, llena) y el modelo de Carta de Aceptación (Word). */
+    /** Aprobada: la Carta de Presentación y el modelo de Carta de Aceptación, ambos en PDF. */
     public function attachments(): array
     {
         if ($this->carta->estado !== 'emitida') {
@@ -50,13 +50,14 @@ class CartaAtendidaMail extends Mailable
         }
         $adjuntos = [];
         if ($ruta = CartaAceptacion::ruta($this->carta->carta)) {
-            $esWord = str_ends_with($ruta, '.docx');
+            $esWord = str_ends_with($ruta, '.docx'); // cartas anteriores al 10/12
             $adjuntos[] = Attachment::fromPath($ruta)
-                ->as($esWord ? CartaPresentacion::nombreArchivo($this->carta->numero_carta, $this->carta->atendido_en) : 'Carta.pdf')
-                ->withMime($esWord ? CartaPresentacion::TIPO_DOCX : 'application/pdf');
+                ->as(CartaPresentacion::nombreArchivo($this->carta->numero_carta, $this->carta->atendido_en, $esWord ? 'docx' : 'pdf'))
+                ->withMime($esWord ? CartaPresentacion::TIPO_DOCX : CartaPresentacion::TIPO_PDF);
         }
-        $adjuntos[] = Attachment::fromPath(resource_path(CartaPresentacion::MODELO_ACEPTACION))
-            ->as('Modelo de Carta de Aceptación.docx')->withMime(CartaPresentacion::TIPO_DOCX);
+        $carta = $this->carta;
+        $adjuntos[] = Attachment::fromData(fn () => CartaPresentacion::modelo($carta), 'Modelo de Carta de Aceptación.pdf')
+            ->withMime(CartaPresentacion::TIPO_PDF);
 
         return $adjuntos;
     }
