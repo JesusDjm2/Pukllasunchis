@@ -6,6 +6,7 @@ use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Orquesta el flujo de revisión de Tesis por Dictaminantes (Paso 2 de Licenciatura):
@@ -85,7 +86,11 @@ class FlujoDictamenTesis
             ->get(['id', 'name', 'apellidos', 'email']);
 
         $cargasPorDocente = [];
-        $tesisActivas = Tesis::whereNotNull('flujo_dictamen')->get(['id', 'titulo', 'flujo_dictamen']);
+        if (Schema::hasColumn('titulacion_tesis', 'flujo_dictamen')) {
+            $tesisActivas = Tesis::whereNotNull('flujo_dictamen')->get(['id', 'titulo', 'flujo_dictamen']);
+        } else {
+            $tesisActivas = collect();
+        }
 
         foreach ($tesisActivas as $t) {
             $flujo = $t->flujo_dictamen ?? [];

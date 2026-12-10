@@ -28,6 +28,11 @@
 @endphp
 
 <div class="border rounded p-3 mb-3 bg-white">
+    @if (! \Illuminate\Support\Facades\Schema::hasColumn('titulacion_tesis', 'flujo_dictamen'))
+        <div class="alert alert-warning py-2 px-3 small mb-2">
+            <i class="fas fa-database mr-1"></i>Falta ejecutar la migración en BD de producción (<code>database/sql_produccion/2026_12_10_flujo_dictamen_tesis.sql</code> o <code>php artisan migrate</code>) para guardar el flujo de dictamen.
+        </div>
+    @endif
     <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap:.5rem;">
         <strong class="small text-uppercase text-muted"><i class="fas fa-clipboard-check mr-1"></i>Flujo de Dictaminantes (Paso 2)</strong>
         <span class="small text-muted">Plazos: <strong>8 días hábiles</strong> dictaminante · <strong>4 días hábiles</strong> levantamiento</span>
