@@ -25,8 +25,8 @@
         <div class="al-hero-fila">
             <div class="al-hero-texto">
                 <span class="al-kicker">Proceso de titulación · Trabajo de Investigación y Tesis</span>
-                <h1>Revisión de originalidad (Turnitin)</h1>
-                <p class="al-hero-sub">Solicita la revisión del porcentaje de similitud de tu Trabajo de Investigación o de tu Tesis. El Área de Investigación te enviará el reporte en hasta {{ Solicitud::DIAS_ORIGINALIDAD }} días hábiles (plazo modificado el 10 de noviembre de 2026). La similitud máxima es {{ $max }} %.</p>
+                <h1>Solicitud de Revisión de Originalidad (Turnitin)</h1>
+                <p class="al-hero-sub"><strong>Señor: Richard Suárez Sánchez</strong> · Director de la Escuela de Educación Superior Pedagógica Pukllasunchis. Similitud máxima permitida: {{ $max }} %.</p>
             </div>
             @if ($ultima)
                 @php [$cl, $ic, $tx] = match (true) {
@@ -89,34 +89,62 @@
 
         <form method="POST" action="{{ route('mi-titulacion.originalidad.enviar') }}" enctype="multipart/form-data" class="al-form" id="soForm" novalidate>
             @csrf
+            {{-- Aviso importante (reglas del formulario oficial) --}}
+            <div class="al-aviso is-info mb-3" style="align-items: flex-start;">
+                <i class="fas fa-info-circle mt-1"></i>
+                <div class="small" style="line-height: 1.5;">
+                    <strong>IMPORTANTE (Lee atentamente la siguiente información):</strong>
+                    <ul class="mb-0 pl-3 mt-1">
+                        <li>Una vez finalizado el trámite, te enviaremos el <strong>Reporte de Originalidad (Turnitin)</strong> a tu correo institucional en un plazo no mayor a <strong>{{ Solicitud::DIAS_ORIGINALIDAD }} días hábiles</strong>.</li>
+                        <li><strong>Aclaración importante:</strong> La extensión máxima es de <strong>30 páginas</strong> para Trabajo de Investigación (TI) y <strong>30,000 palabras</strong> para Tesis. Si tu archivo supera este límite, tendrás que dividirlo en dos documentos y gestionar el trámite y el pago dos veces (una por cada parte).</li>
+                        <li>Si el trámite se duplica antes de ser atendido, será considerado el último registro.</li>
+                    </ul>
+                </div>
+            </div>
+
             {{-- 1. Tesistas --}}
             <div class="al-card">
-                <div class="al-card-cab"><span class="cr-num">1</span><div><h2>Tesistas</h2><p>Tu grupo de investigación según el sistema.</p></div></div>
+                <div class="al-card-cab"><span class="cr-num">1</span><div><h2>Datos de los tesistas</h2><p>Información registrada en el sistema (Tesista 1{{ $tesistas->count() > 1 ? ', '.($tesistas->count() === 2 ? '2' : '2 y 3') : '' }}).</p></div></div>
                 <div class="al-card-cuerpo">
-                    <div class="cr-correo"><i class="fas fa-envelope"></i><div><span>Correo electrónico</span><strong>{{ $user->email }}</strong></div></div>
-                    <ul class="mb-3 pl-3">
-                        @foreach ($tesistas as $t)<li>{{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }}@if ($t->id === $user->id) <span class="cr-suave">(tú)</span>@endif</li>@endforeach
-                    </ul>
+                    <div class="al-form-grid mb-3">
+                        @foreach ($tesistas as $idx => $t)
+                            <div class="al-form-ancho p-2 rounded" style="background: var(--al-fondo-2); border: 1px solid var(--al-borde);">
+                                <div class="small font-weight-bold mb-1">
+                                    Tesista {{ $idx + 1 }} @if ($t->id === $user->id)<span class="cr-suave font-weight-normal">(tú)</span>@endif
+                                </div>
+                                <div class="small text-muted" style="line-height: 1.5;">
+                                    <strong>Apellidos completos y Nombre:</strong> {{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }}<br>
+                                    <strong>Número de DNI:</strong> {{ $t->dni ?: '—' }} &nbsp;·&nbsp;
+                                    <strong>Correo institucional:</strong> {{ $t->email ?: '—' }}
+                                </div>
+                            </div>
+                        @endforeach
+                        <div>
+                            <span class="small text-muted d-block">Modalidad de Formación</span>
+                            <strong class="small">{{ $modalidadTexto ?? '—' }}</strong>
+                        </div>
+                        <div>
+                            <span class="small text-muted d-block">Programa de Estudios · Ciclo</span>
+                            <strong class="small">{{ $programaTexto ?? '—' }} · {{ $cicloTexto ?? '—' }}</strong>
+                        </div>
+                    </div>
+
                     <div class="al-form-grid">
                         <label class="al-form-ancho">
-                            Números de celular de los tesistas <span class="cr-req">*</span>
+                            Número de celular (tesista 1{{ $tesistas->count() > 1 ? ', 2, 3' : '' }}) <span class="cr-req">*</span>
                             <input type="text" name="celulares" class="al-campo @error('celulares') is-invalid @enderror" value="{{ $v('celulares') }}" required maxlength="200" placeholder="Ej.: 984 123 456 · 974 654 321">
                         </label>
-                        <label class="al-form-ancho">
-                            Domicilio actual (Barrio o Comunidad / Distrito / Provincia / Departamento)
-                            <input type="text" name="domicilio" class="al-campo" value="{{ $v('domicilio') }}" maxlength="300">
-                        </label>
                     </div>
-                    <div class="cr-ayuda mt-2"><i class="fas fa-info-circle mr-1"></i>Si tu grupo no es correcto, avísanos desde «¿Algún dato no coincide?» en tu proceso de titulación.</div>
+                    <div class="cr-ayuda mt-2"><i class="fas fa-info-circle mr-1"></i>Si tu grupo o algún dato no es correcto, avísanos desde «¿Algún dato no coincide?» en tu proceso de titulación.</div>
                 </div>
             </div>
 
             {{-- 2. Documento --}}
             <div class="al-card">
-                <div class="al-card-cab"><span class="cr-num">2</span><div><h2>Solicitud</h2><p>Con el debido respeto me presento y solicito la revisión del porcentaje de similitud en Turnitin de:</p></div></div>
+                <div class="al-card-cab"><span class="cr-num">2</span><div><h2>Solicitud</h2><p>Con el debido respeto me presento y solicito la revisión porcentaje de similitud en TURNITIN de:</p></div></div>
                 <div class="al-card-cuerpo">
                     <fieldset class="cr-grupo-opc">
-                        <legend>Documento <span class="cr-req">*</span></legend>
+                        <legend>Documento a revisar <span class="cr-req">*</span></legend>
                         <div class="cr-opciones">
                             @foreach (Solicitud::ETAPAS as $clave => $nombre)
                                 @php [$cod, $monto] = Solicitud::PAGO_ORIGINALIDAD[$clave]; @endphp
@@ -129,6 +157,11 @@
                         @error('etapa')<div class="cr-error">{{ $message }}</div>@enderror
                     </fieldset>
                     <div class="al-form-grid">
+                        <label>
+                            Fecha de pago <span class="cr-req">*</span>
+                            <input type="date" name="fecha_pago" class="al-campo @error('fecha_pago') is-invalid @enderror" value="{{ $v('fecha_pago') }}" max="{{ now()->toDateString() }}" required>
+                            <span class="cr-ayuda">El pago vale una semana e incluye 1 revisión.</span>
+                        </label>
                         <label class="al-form-ancho">
                             Título del documento <span class="cr-req">*</span>
                             <textarea name="titulo" id="soTitulo" rows="3" class="al-campo @error('titulo') is-invalid @enderror" required maxlength="1000">{{ $v('titulo') }}</textarea>
@@ -140,32 +173,39 @@
 
             {{-- 3. Anexos --}}
             <div class="al-card">
-                <div class="al-card-cab"><span class="cr-num">3</span><div><h2>Anexos y declaración</h2><p>Remito la versión digital, según el formato establecido por la institución.</p></div></div>
+                <div class="al-card-cab"><span class="cr-num">3</span><div><h2>Anexos y declaración</h2><p>Para este fin remito a su despacho la versión digital, según el formato establecido por la institución. Agradecido(a) por su deferencia, quedo de usted.</p></div></div>
                 <div class="al-card-cuerpo">
-                    <label class="cr-archivo js-so-archivo @error('documento') is-invalid @enderror" data-max="10">
-                        <input type="file" name="documento" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
+                    <label class="cr-archivo js-so-archivo @error('documentos') is-invalid @enderror @error('documentos.*') is-invalid @enderror" data-max="10">
+                        <input type="file" name="documentos[]" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple required>
                         <span class="cr-archivo-icono"><i class="fas fa-file-word"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 1: Versión final en formato WORD <span class="cr-req">*</span></strong><small class="js-so-nombre">Word (.doc o .docx) de hasta 10 MB.</small></span>
+                        <span class="cr-archivo-texto">
+                            <strong>Anexo 1: Versión final del Trabajo de Investigación/Tesis en formato WORD <span class="cr-req">*</span></strong>
+                            <small class="js-so-nombre">Sube hasta 5 archivos compatibles (.doc o .docx). El tamaño máximo es de 10 MB por archivo.</small>
+                        </span>
                     </label>
-                    @error('documento')<div class="cr-error">{{ $message }}</div>@enderror
+                    @error('documentos')<div class="cr-error">{{ $message }}</div>@enderror
+                    @error('documentos.*')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <label class="cr-archivo js-so-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">
+                    <div class="al-aviso is-warn mt-2 mb-3 py-2" style="align-items: flex-start;">
+                        <i class="fas fa-exclamation-triangle mt-1"></i>
+                        <div class="small" style="line-height: 1.45;">
+                            <strong>Nota (Tesis):</strong> Si tu tesis es continuidad de un TI con el que obtuviste el grado de bachiller, para la revisión preliminar de originalidad deberás excluir únicamente la sección <strong>«Base Teórica»</strong>. La versión oficial de la tesis deberá presentarse íntegra en las etapas posteriores, conforme al <strong>artículo 94 del Reglamento de Investigación</strong>.<br>
+                            <strong>Limpieza del archivo:</strong> Verifique que el documento esté limpio, sin observaciones, sin comentarios, sin secciones resaltadas ni otro tipo de observaciones; este tipo de características impide que el documento se pueda subir al sistema.
+                        </div>
+                    </div>
+
+                    <label class="cr-archivo js-so-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">
                         <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
                         <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 2: Comprobante de pago <span class="cr-req">*</span></strong><small class="js-so-nombre">Emitido por la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
+                        <span class="cr-archivo-texto">
+                            <strong>Anexo 2: Comprobante de pago por derecho de revisión de originalidad, emitido por la EESPP, NO VOUCHER DE PAGO <span class="cr-req">*</span></strong>
+                            <small class="js-so-nombre">Subir el COMPROBANTE DE PAGO de cada Tesista (emitido en el ÁREA DE COBRANZAS EESPP; <u>no será válido el voucher de Caja Cusco</u>). Llega dentro de dos días hábiles del depósito. Hasta 5 archivos PDF o imagen.</small>
+                        </span>
                     </label>
                     @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
                     @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <div class="al-form-grid mt-3">
-                        <label>
-                            Fecha de pago <span class="cr-req">*</span>
-                            <input type="date" name="fecha_pago" class="al-campo @error('fecha_pago') is-invalid @enderror" value="{{ $v('fecha_pago') }}" max="{{ now()->toDateString() }}" required>
-                            <span class="cr-ayuda">El pago vale una semana e incluye 1 revisión.</span>
-                        </label>
-                    </div>
-
-                    <label class="cr-declaracion @error('declaracion') is-invalid @enderror">
+                    <label class="cr-declaracion mt-3 @error('declaracion') is-invalid @enderror">
                         <input type="checkbox" name="declaracion" value="1" @checked(old('declaracion')) required>
                         <span><strong>Declaración de veracidad.</strong> Declaro bajo juramento que la información registrada expresa la verdad.</span>
                     </label>

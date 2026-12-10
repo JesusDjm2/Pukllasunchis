@@ -45,10 +45,17 @@ class MiSolicitudOriginalidadController extends Controller
                 'domicilio' => $ultima->datos['domicilio'] ?? '', 'fecha_pago' => $ultima->datos['fecha_pago'] ?? '']);
         }
 
+        $ppd = InicioProcesoController::esPpd($user);
+
         return view('titulacion.solicitud-originalidad.solicitar', [
             'user' => $user, 'seguimiento' => $seguimiento, 'ultima' => $ultima, 'historial' => $historial, 'valores' => $valores,
             'tesistas' => $this->tesistas($user, $seguimiento),
             'titulos' => ['ti' => $this->tituloDe($seguimiento, 'ti'), 'tesis' => $this->tituloDe($seguimiento, 'tesis')],
+            'modalidadTexto' => $ppd
+                ? 'Programa de Profesionalización Docente (PPD) - 1 año de estudios'
+                : 'Formación Inicial Docente (FID) - 5 años de estudios',
+            'programaTexto' => (string) MiSolicitudPtiController::programaDe($user),
+            'cicloTexto' => $ppd ? 'PPD' : ($user->condicion === 'Egresado' ? 'Egresado' : (string) ($user->ciclo?->nombre ?? '—')),
             'layout' => MiSolicitudPtiController::layout($user), 'alumno' => $user->alumno ?? $user->alumnoB, 'volver' => PanelDeUsuario::url($user),
         ]);
     }
@@ -71,19 +78,21 @@ class MiSolicitudOriginalidadController extends Controller
             'celulares' => 'required|string|min:9|max:200',
             'domicilio' => 'nullable|string|max:300',
             'fecha_pago' => 'required|date|before_or_equal:today',
-            'documento' => 'required|file|mimes:doc,docx|max:10240',
+            'documentos' => 'required|array|min:1|max:5',
+            'documentos.*' => 'file|mimes:doc,docx|max:10240',
             'comprobantes' => 'required|array|min:1|max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
-            'documento.required' => 'Adjunta la versión final de tu documento en Word.',
-            'documento.mimes' => 'El documento debe estar en Word (.doc o .docx): Turnitin lo revisa en ese formato.',
-            'documento.max' => 'El documento no debe pesar más de 10 MB.',
-            'comprobantes.required' => 'Adjunta el comprobante de pago emitido por la EESPP.',
+            'documentos.required' => 'Adjunta la versión final de tu documento en Word (hasta 5 archivos).',
+            'documentos.max' => 'Puedes adjuntar como máximo 5 archivos Word.',
+            'documentos.*.mimes' => 'Cada documento debe estar en Word (.doc o .docx): Turnitin lo revisa en ese formato.',
+            'documentos.*.max' => 'Cada documento no debe pesar más de 10 MB.',
+            'comprobantes.required' => 'Adjunta el comprobante de pago emitido por el Área de Cobranzas EESPP.',
             'comprobantes.*.mimes' => 'El comprobante debe ser PDF o imagen (JPG o PNG).',
             'fecha_pago.before_or_equal' => 'La fecha de pago no puede ser posterior a hoy.',
             'declaracion.accepted' => 'Debes aceptar la declaración de veracidad.',
-        ], ['etapa' => 'documento a revisar', 'titulo' => 'título del documento', 'celulares' => 'números de celular', 'fecha_pago' => 'fecha de pago']);
+        ], ['etapa' => 'documento a revisar', 'titulo' => 'título del documento', 'celulares' => 'número de celular', 'fecha_pago' => 'fecha de pago']);
 
         $tesistas = $this->tesistas($user, $seguimiento);
         $guardar = function (UploadedFile $f) {
@@ -104,7 +113,7 @@ class MiSolicitudOriginalidadController extends Controller
             'titulo' => trim($data['titulo'], " \"“”"),
             'datos' => array_filter(['etapa' => $data['etapa'], 'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
                 'domicilio' => filled($data['domicilio'] ?? null) ? trim($data['domicilio']) : null, 'fecha_pago' => $data['fecha_pago']]),
-            'archivo' => $guardar($request->file('documento')),
+            'archivo' => collect($request->file('documentos'))->map($guardar)->implode(','),
             'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);

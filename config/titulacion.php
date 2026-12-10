@@ -12,11 +12,10 @@
 
 return [
     /*
-     * Revisión de originalidad (Turnitin) desde la intranet del alumno: APAGADA por ahora (12/11). Los alumnos
-     * siguen con el formulario de Google; la bandeja de Investigación (importar y atender) funciona igual.
-     * Para encenderla: TITULACION_ORIGINALIDAD_ALUMNOS=true en el .env.
+     * Revisión de originalidad (Turnitin) desde la intranet del alumno.
+     * Para volver al formulario de Google sin subir código: TITULACION_ORIGINALIDAD_ALUMNOS=false en el .env.
      */
-    'originalidad_alumnos' => (bool) env('TITULACION_ORIGINALIDAD_ALUMNOS', false),
+    'originalidad_alumnos' => (bool) env('TITULACION_ORIGINALIDAD_ALUMNOS', true),
 
     /*
      * Revisión del TI por asesor/a (cód. 15) desde la intranet del alumno: PUBLICADA el 27/11/2026 (tarjeta en la
