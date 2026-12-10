@@ -92,11 +92,11 @@ class PasosProceso
                 $this->conFecha($tesis?->bachiller_sunedu ? 'N° '.$tesis->bachiller_sunedu : null, $fecha('bachiller')),
                 'Registre la inscripción del grado de Bachiller en SUNEDU.'],
 
-            // Tesis · Licenciatura, en paralelo al TI (30/10): enlace de la tesis (lo envía el estudiante
-            // y lo aprueba el asesor) → dictaminantes → dictámenes → fecha → jurado → RD.
-            ['tesis_enlace', 'tesis', 'Enlace de la Tesis', $h('tesis_enlace'),
+            // Tesis · Licenciatura: Paso 1 = Revisión de originalidad (Turnitin + enlace editable de Drive)
+            // → dictaminantes → dictámenes → fecha → jurado → RD.
+            ['tesis_enlace', 'tesis', 'Revisión de originalidad', $h('tesis_enlace'),
                 $this->resumenEnlace($tesis, 'tesis'),
-                'Registre el enlace de la tesis que comparte el estudiante y marque cuando el asesor lo apruebe.'],
+                'El estudiante solicita la revisión de originalidad (Turnitin) con su enlace editable de Drive; Investigación registra el resultado apto (≤ 20%).'],
             ['tesis_dictaminantes', 'tesis', 'Dictaminantes', $dictaminantes->isNotEmpty(),
                 $dictaminantes->isNotEmpty() ? $nombres($dictaminantes) : null,
                 'Agregue a los docentes que dictaminan la tesis; puede enviarles un correo con los datos.'],
@@ -171,7 +171,9 @@ class PasosProceso
         foreach (['ti_enlace' => 'ti', 'tesis_enlace' => 'tesis'] as $paso => $et) {
             if ($actual === $paso && $tesis?->estadoEnlace($et) === 'enviado') {
                 $pasos[$paso]['estado'] = 'espera';
-                $pasos[$paso]['espera'] = 'A la espera de la aprobación del asesor';
+                $pasos[$paso]['espera'] = $et === 'tesis'
+                    ? 'A la espera del resultado de Turnitin'
+                    : 'A la espera de la aprobación del asesor';
             }
         }
         if ($actual === 'tesis_rd' && ! $h('tesis_tramite')) {

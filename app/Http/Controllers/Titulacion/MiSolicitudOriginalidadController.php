@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Titulacion;
 use App\Http\Controllers\Controller;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
+use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use App\Notifications\TitulacionOriginalidadSolicitada;
 use App\Services\Titulacion\AreasTitulacion;
@@ -39,10 +40,17 @@ class MiSolicitudOriginalidadController extends Controller
             'titulo' => $this->tituloDe($seguimiento, $etapa),
             'celulares' => (string) (($user->alumno ?? $user->alumnoB)?->numero ?: $user->telefono),
             'domicilio' => '', 'fecha_pago' => '',
+            'enlace_drive' => (string) ($ultima?->datos['enlace_drive'] ?? ''),
         ];
         if ($ultima?->estado === 'observada') {
-            $valores = array_merge($valores, ['etapa' => $ultima->etapa() ?? $etapa, 'titulo' => $ultima->titulo, 'celulares' => $ultima->celulares,
-                'domicilio' => $ultima->datos['domicilio'] ?? '', 'fecha_pago' => $ultima->datos['fecha_pago'] ?? '']);
+            $valores = array_merge($valores, [
+                'etapa' => $ultima->etapa() ?? $etapa,
+                'titulo' => $ultima->titulo,
+                'celulares' => $ultima->celulares,
+                'domicilio' => $ultima->datos['domicilio'] ?? '',
+                'fecha_pago' => $ultima->datos['fecha_pago'] ?? '',
+                'enlace_drive' => (string) ($ultima->datos['enlace_drive'] ?? ''),
+            ]);
         }
 
         $ppd = InicioProcesoController::esPpd($user);
@@ -80,6 +88,7 @@ class MiSolicitudOriginalidadController extends Controller
             'fecha_pago' => 'required|date|before_or_equal:today',
             'documentos' => 'required|array|min:1|max:5',
             'documentos.*' => 'file|mimes:doc,docx|max:10240',
+            'enlace_drive' => 'required|url|max:1000',
             'comprobantes' => 'required|array|min:1|max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
@@ -88,6 +97,9 @@ class MiSolicitudOriginalidadController extends Controller
             'documentos.max' => 'Puedes adjuntar como máximo 5 archivos Word.',
             'documentos.*.mimes' => 'Cada documento debe estar en Word (.doc o .docx): Turnitin lo revisa en ese formato.',
             'documentos.*.max' => 'Cada documento no debe pesar más de 10 MB.',
+            'enlace_drive.required' => 'Ingresa el enlace a Google Drive editable de tu documento.',
+            'enlace_drive.url' => 'El enlace a Google Drive debe ser una URL válida (con acceso habilitado para editar o comentar).',
+            'enlace_drive.max' => 'El enlace a Google Drive es demasiado largo.',
             'comprobantes.required' => 'Adjunta el comprobante de pago emitido por el Área de Cobranzas EESPP.',
             'comprobantes.*.mimes' => 'El comprobante debe ser PDF o imagen (JPG o PNG).',
             'fecha_pago.before_or_equal' => 'La fecha de pago no puede ser posterior a hoy.',
@@ -111,12 +123,32 @@ class MiSolicitudOriginalidadController extends Controller
             'celulares' => trim($data['celulares']), 'programa_estudios' => (string) $programa,
             'ciclo' => InicioProcesoController::esPpd($user) ? 'PPD' : ($user->condicion === 'Egresado' ? 'Egresado' : (string) $user->ciclo?->nombre),
             'titulo' => trim($data['titulo'], " \"“”"),
-            'datos' => array_filter(['etapa' => $data['etapa'], 'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
-                'domicilio' => filled($data['domicilio'] ?? null) ? trim($data['domicilio']) : null, 'fecha_pago' => $data['fecha_pago']]),
+            'datos' => array_filter([
+                'etapa' => $data['etapa'],
+                'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
+                'domicilio' => filled($data['domicilio'] ?? null) ? trim($data['domicilio']) : null,
+                'fecha_pago' => $data['fecha_pago'],
+                'enlace_drive' => trim($data['enlace_drive']),
+            ]),
             'archivo' => collect($request->file('documentos'))->map($guardar)->implode(','),
             'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
+
+        if ($data['etapa'] === 'tesis') {
+            $enlaceDrive = trim($data['enlace_drive']);
+            $ids = $tesistas->pluck('id')->all();
+            foreach (SeguimientoTitulacion::with('tesis')->whereIn('user_id', $ids)->get() as $seg) {
+                $tesis = $seg->tesis;
+                if ($tesis && $tesis->link_tesis_estado === 'aprobado') {
+                    continue;
+                }
+                Tesis::updateOrCreate(
+                    ['seguimiento_id' => $seg->id],
+                    ['link_tesis' => $enlaceDrive, 'link_tesis_estado' => 'enviado']
+                );
+            }
+        }
 
         try {
             Notification::send(AreasTitulacion::destinatarios([AreasTitulacion::SECRETARIA, AreasTitulacion::INVESTIGACION]), new TitulacionOriginalidadSolicitada($solicitud, $user));

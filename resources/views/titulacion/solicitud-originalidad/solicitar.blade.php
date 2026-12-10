@@ -194,6 +194,19 @@
                         </div>
                     </div>
 
+                    <div class="al-form-grid mb-3">
+                        <label class="al-form-ancho">
+                            Enlace a Google Drive editable (para agregar comentarios) <span class="cr-req">*</span>
+                            <input type="url" name="enlace_drive" class="al-campo @error('enlace_drive') is-invalid @enderror"
+                                value="{{ $v('enlace_drive') }}" required maxlength="1000"
+                                placeholder="https://docs.google.com/document/d/... (con permiso de edición o comentarios)">
+                            <span class="cr-ayuda">
+                                <i class="fas fa-link mr-1"></i>Comparte el enlace de Google Drive / Docs con acceso habilitado para <strong>editar o comentar</strong>, para poder agregar observaciones y comentarios durante la revisión.
+                            </span>
+                        </label>
+                    </div>
+                    @error('enlace_drive')<div class="cr-error mb-3">{{ $message }}</div>@enderror
+
                     <label class="cr-archivo js-so-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">
                         <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
                         <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>

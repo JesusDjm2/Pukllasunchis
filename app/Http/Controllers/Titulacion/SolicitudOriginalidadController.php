@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Titulacion\Concerns\ImportaFormularioGoogle;
+use App\Mail\Titulacion\OriginalidadAtendidaMail;
+use App\Mail\Titulacion\Remitente;
+use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
+use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use App\Notifications\TitulacionOriginalidadAtendida;
 use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\ImportarSolicitudesOriginalidad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
@@ -108,6 +113,11 @@ class SolicitudOriginalidadController extends Controller
             'atendido_por' => $request->user()->id,
             'atendido_en' => now(),
         ]);
+
+        if ($solicitud->etapa() === 'tesis') {
+            $this->actualizarPasoOriginalidadTesis($solicitud);
+        }
+
         $this->avisarTesistas($solicitud);
 
         return $volver->with('success', 'Reporte enviado: '.$solicitud->similitud().' % de similitud ('.($solicitud->esApto() ? 'apto' : 'no apto: debe corregir y solicitar otra revisión').'). Los tesistas lo ven en su intranet.');
@@ -127,19 +137,59 @@ class SolicitudOriginalidadController extends Controller
     }
 
     /**
-     * Aviso en la campanita de cada tesista reconocido (sin correo). Solo con la revisión de originalidad abierta en la
-     * intranet (config titulacion.originalidad_alumnos): si no, el aviso llevaría a una página que el alumno aún no tiene.
+     * En Licenciatura (Tesis), aprobar Turnitin (≤ 20%) completa automáticamente el Paso 1
+     * («Revisión de originalidad»); si no es apto, queda pendiente para repetir el proceso.
+     */
+    private function actualizarPasoOriginalidadTesis(Solicitud $s): void
+    {
+        $ids = array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]));
+        $apto = (bool) $s->esApto();
+        $enlaceDrive = filled($s->datos['enlace_drive'] ?? null) ? trim($s->datos['enlace_drive']) : null;
+
+        foreach (SeguimientoTitulacion::with('tesis')->whereIn('user_id', $ids)->get() as $seg) {
+            $tesis = $seg->tesis;
+            if ($apto) {
+                $datos = array_filter([
+                    'link_tesis' => $enlaceDrive ?: $tesis?->link_tesis,
+                    'link_tesis_estado' => 'aprobado',
+                    'link_tesis_aprobado_en' => $tesis?->link_tesis_aprobado_en ?? now(),
+                ]);
+                Tesis::updateOrCreate(['seguimiento_id' => $seg->id], $datos);
+            } elseif ($tesis && $tesis->link_tesis_estado !== 'aprobado') {
+                $tesis->update(['link_tesis_estado' => 'observado']);
+            }
+        }
+    }
+
+    /**
+     * Aviso en la campanita y por correo electrónico (con el reporte Turnitin PDF adjunto)
+     * a cada integrante reconocido.
      */
     private function avisarTesistas(Solicitud $s): void
     {
-        if (! config('titulacion.originalidad_alumnos')) {
-            return;
-        }
-        foreach (User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get() as $u) {
-            try {
-                $u->notify(new TitulacionOriginalidadAtendida($s));
-            } catch (\Throwable $e) {
-                Log::warning('No se pudo avisar el resultado de originalidad', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+        $integrantes = User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get();
+        $mailer = Remitente::mailer('investigacion');
+        $enviados = [];
+
+        foreach ($integrantes as $u) {
+            if (config('titulacion.originalidad_alumnos')) {
+                try {
+                    $u->notify(new TitulacionOriginalidadAtendida($s));
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo avisar el resultado de originalidad', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+                }
+            }
+
+            if (filled($u->email) && ! in_array($u->email, $enviados, true)) {
+                try {
+                    $mailable = new OriginalidadAtendidaMail($s, $u);
+                    $mailer
+                        ? Mail::mailer($mailer)->to($u->email)->send($mailable)
+                        : Mail::to($u->email)->send($mailable);
+                    $enviados[] = $u->email;
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo enviar correo de resultado de originalidad', ['solicitud' => $s->id, 'email' => $u->email, 'error' => $e->getMessage()]);
+                }
             }
         }
     }

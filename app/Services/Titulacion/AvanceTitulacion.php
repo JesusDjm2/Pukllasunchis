@@ -143,10 +143,10 @@ class AvanceTitulacion
                 (bool) ($tesis?->fecha_sustentacion || $actaTesis),
                 $tesis?->fecha_sustentacion ?? $actaTesis?->fecha, $actaTesis?->numero_acta ? 'Acta '.$actaTesis->numero_acta : null,
                 'Sustentar la Tesis.'),
-            $this->hito('tesis_enlace', 'tesis', 'Enlace de la Tesis aprobado por el asesor',
+            $this->hito('tesis_enlace', 'tesis', 'Revisión de originalidad (Turnitin)',
                 $tesis?->estadoEnlace('tesis') === 'aprobado' || ($tesis?->estadoEnlace('tesis') && (filled($tesis?->rd_tesis) || $rdTesis)),
                 $tesis?->link_tesis_aprobado_en, null,
-                'Enviar el enlace de la Tesis y que el asesor lo apruebe.'),
+                'Solicitar la revisión de originalidad (Turnitin) de la Tesis y obtener resultado apto (≤ 20%).'),
             // Desde el 30/10 el estudiante paga el trámite de aprobación de sustentación antes de la
             // RD. Una Tesis que ya tiene su RD lo tuvo (registros anteriores).
             $this->hito('tesis_tramite', 'tesis', 'Trámite de aprobación de sustentación pagado',

@@ -172,6 +172,9 @@
                                             @empty
                                                 <small class="text-muted d-block mb-2">Sin el documento.</small>
                                             @endforelse
+                                            @if ($r->datos['enlace_drive'] ?? null)
+                                                <a href="{{ $r->datos['enlace_drive'] }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fab fa-google-drive"></i><span>Enlace Drive editable</span><i class="fas fa-external-link-alt"></i></a>
+                                            @endif
                                             @foreach ($comprobantes as $n => $e)
                                                 <a href="{{ $e }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fas fa-file-invoice-dollar"></i><span>Comprobante de pago{{ count($comprobantes) > 1 ? ' ('.($n + 1).')' : '' }}</span><i class="fas fa-external-link-alt"></i></a>
                                             @endforeach
