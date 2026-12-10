@@ -327,7 +327,49 @@
                                 </select>
                                 @break
                             @case('area')
-                                <textarea name="{{ $campo }}" id="{{ $campo }}" class="form-control form-control-sm" rows="{{ $campo === 'jurado' ? 3 : 2 }}" @required($obligatorio)>{{ $v($campo) }}</textarea>
+                                <textarea name="{{ $campo }}" id="{{ $campo }}" class="form-control form-control-sm" rows="{{ $campo === 'jurado' ? 4 : 2 }}" @required($obligatorio)>{{ $v($campo) }}</textarea>
+                                @if ($campo === 'jurado' && ! empty($docentesFid) && $docentesFid->isNotEmpty())
+                                    <div class="mt-2 p-2 border rounded bg-light">
+                                        <div class="small font-weight-bold text-muted mb-1">Asignar docente de FID al jurado (puede agregar más de 2 integrantes):</div>
+                                        <div class="form-row align-items-center">
+                                            <div class="col-sm-4 mb-1">
+                                                <select id="rdJuradoRol" class="form-control form-control-sm">
+                                                    <option value="Presidente(a)">Presidente(a)</option>
+                                                    <option value="Primer Dictaminante">Primer Dictaminante</option>
+                                                    <option value="Primer Replicante y secretario">Primer Replicante y secretario</option>
+                                                    <option value="Jurado">Jurado</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-sm-6 mb-1">
+                                                <select id="rdJuradoDocente" class="form-control form-control-sm">
+                                                    <option value="">— Elegir docente FID —</option>
+                                                    @foreach ($docentesFid as $df)
+                                                        <option value="{{ $df->nombre_corto }}">{{ $df->nombre }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            <div class="col-sm-2 mb-1">
+                                                <button type="button" class="btn btn-sm btn-outline-primary btn-block" onclick="agregarJuradoFid()">Agregar</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <script>
+                                        function agregarJuradoFid() {
+                                            var rol = document.getElementById('rdJuradoRol').value;
+                                            var doc = document.getElementById('rdJuradoDocente').value;
+                                            var ta = document.getElementById('jurado');
+                                            if (!doc || !ta) return;
+                                            var lineas = ta.value.split(/\r?\n/);
+                                            var idx = lineas.findIndex(function (l) { return l.trim().toLowerCase().startsWith(rol.toLowerCase() + ':'); });
+                                            if (idx !== -1 && lineas[idx].split(':')[1].trim() === '') {
+                                                lineas[idx] = rol + ': ' + doc;
+                                            } else {
+                                                lineas.push(rol + ': ' + doc);
+                                            }
+                                            ta.value = lineas.filter(function (l) { return l.trim() !== ''; }).join('\n');
+                                        }
+                                    </script>
+                                @endif
                                 @break
                             @case('fecha')
                                 {{-- Sin dato registrado, hoy (editable). El calendario lo pone flatpickr (más abajo). --}}

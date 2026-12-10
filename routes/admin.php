@@ -79,7 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
     // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
     Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
         ->name('mi-titulacion.revision-ti');

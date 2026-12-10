@@ -178,13 +178,13 @@
                             Anexo 2: Link de Tesis en formato Documento Google <span class="cr-req">*</span>
                             <input type="url" name="link_tesis" class="al-campo @error('link_tesis') is-invalid @enderror" value="{{ $v('link_tesis') }}" required maxlength="1000" placeholder="https://docs.google.com/document/d/...">
                             <span class="cr-ayuda">
-                                <i class="fas fa-user-edit mr-1"></i>Por favor configure el documento Google dando permiso de <strong>Editor</strong> al correo <strong>{{ Solicitud::CORREO_INVESTIGACION_DOCS }}</strong>.
+                                <i class="fas fa-link mr-1"></i>Este enlace se jala automáticamente de tu <strong>Revisión de Originalidad (Turnitin)</strong> y debe corresponder al mismo documento. Configúralo dando permiso de <strong>Editor</strong> al correo <strong>{{ Solicitud::CORREO_INVESTIGACION_DOCS }}</strong>.
                             </span>
                         </label>
                     </div>
                     @error('link_tesis')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    {{-- Guía + Anexo 3: Diapositivas --}}
+                    {{-- Guía + Anexo 3: Diapositivas (archivo PPT/PDF o enlace) --}}
                     <div class="al-aviso is-info mt-3 mb-2 py-2">
                         <i class="fas fa-chalkboard"></i>
                         <div class="small">
@@ -193,14 +193,21 @@
                         </div>
                     </div>
                     <label class="cr-archivo js-fs-archivo @error('diapositivas') is-invalid @enderror" data-max="50">
-                        <input type="file" name="diapositivas" accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation" required>
+                        <input type="file" name="diapositivas" id="fsDiapositivasFile" accept=".pdf,.ppt,.pptx,application/pdf,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation">
                         <span class="cr-archivo-icono"><i class="fas fa-file-powerpoint"></i></span>
                         <span class="cr-archivo-texto">
-                            <strong>Anexo 3: Diapositivas para sustentación de Tesis en formato PPT o PDF <span class="cr-req">*</span></strong>
-                            <small class="js-fs-nombre">Sube 1 archivo compatible: PowerPoint (.ppt, .pptx) o PDF.</small>
+                            <strong>Anexo 3: Diapositivas para sustentación de Tesis (subir PPT / PDF)</strong>
+                            <small class="js-fs-nombre">Sube 1 archivo (.ppt, .pptx o .pdf) <u>o pega abajo el enlace de tus diapositivas</u>.</small>
                         </span>
                     </label>
                     @error('diapositivas')<div class="cr-error">{{ $message }}</div>@enderror
+                    <div class="al-form-grid mt-2">
+                        <label class="al-form-ancho">
+                            O enlace de tus diapositivas (Google Slides / Canva / Drive)
+                            <input type="url" name="link_diapositivas" id="fsDiapositivasLink" class="al-campo @error('link_diapositivas') is-invalid @enderror" value="{{ $v('link_diapositivas') }}" maxlength="1000" placeholder="https://docs.google.com/presentation/d/... (opcional si subes archivo)">
+                        </label>
+                    </div>
+                    @error('link_diapositivas')<div class="cr-error">{{ $message }}</div>@enderror
 
                     {{-- Anexo 4: Carpeta Drive Evidencias --}}
                     <div class="al-aviso is-info mt-3 mb-2 py-2" style="align-items: flex-start;">
@@ -235,6 +242,51 @@
                         </label>
                     </div>
                     @error('link_producto')<div class="cr-error">{{ $message }}</div>@enderror
+
+                    {{-- Constancia de inscripción de Bachiller en SUNEDU --}}
+                    <div class="al-aviso is-info mt-3 mb-2 py-2" style="align-items: flex-start;">
+                        <i class="fas fa-certificate mt-1"></i>
+                        <div class="small" style="line-height: 1.45;">
+                            <strong>Constancia de inscripción de Bachiller en SUNEDU:</strong> Consulta tu grado en
+                            <a href="https://enlinea.sunedu.gob.pe/" target="_blank" rel="noopener"><u>https://enlinea.sunedu.gob.pe/</u></a>,
+                            toma una captura de pantalla de la consulta o descarga tu constancia y adjúntala abajo en imagen (JPG/PNG) o PDF.
+                        </div>
+                    </div>
+                    <label class="cr-archivo js-fs-archivo @error('constancia_sunedu') is-invalid @enderror" data-max="10">
+                        <input type="file" name="constancia_sunedu" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" required>
+                        <span class="cr-archivo-icono"><i class="fas fa-id-badge"></i></span>
+                        <span class="cr-archivo-texto">
+                            <strong>Constancia de inscripción de Bachiller en SUNEDU <span class="cr-req">*</span></strong>
+                            <small class="js-fs-nombre">Captura o constancia en PDF, JPG o PNG (máx. 10 MB).</small>
+                        </span>
+                    </label>
+                    @error('constancia_sunedu')<div class="cr-error">{{ $message }}</div>@enderror
+
+                    {{-- Fotografías condicionales (solo integrantes sin foto en el sistema) --}}
+                    @if ($tesistasSinFoto->isNotEmpty())
+                        <div class="cr-subtitulo mt-4">
+                            <strong>Fotografía de integrante(s) sin foto registrada <span class="cr-req">*</span></strong>
+                            <span class="cr-ayuda">Fondo blanco, mirando de frente y con terno. JPG o PNG de hasta 5 MB.</span>
+                        </div>
+                        <div class="al-aviso is-info mb-2 py-2" style="align-items: center;">
+                            <img src="{{ asset('img/titulacion/ejemplo-foto-carne.png') }}" alt="Ejemplo de fotografía"
+                                style="width: 44px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(15,23,42,.15); background: #fff; flex-shrink: 0;">
+                            <div class="small">
+                                <strong>Requisito de fotografía:</strong> Debe ser tomada con <strong>fondo blanco</strong>, <strong>mirando de frente</strong> y <strong>con terno</strong> (ver ejemplo).
+                            </div>
+                        </div>
+                        <div class="rt-fotos-form mb-3">
+                            @foreach ($tesistasSinFoto as $t)
+                                <label class="cr-archivo js-fs-archivo @error('fotos.'.$t->id) is-invalid @enderror" data-max="5">
+                                    <input type="file" name="fotos[{{ $t->id }}]" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                                    <span class="cr-archivo-icono"><i class="fas fa-portrait"></i></span>
+                                    <span class="cr-archivo-texto"><strong>{{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }}</strong><small class="js-fs-nombre">Elegir foto</small></span>
+                                </label>
+                            @endforeach
+                        </div>
+                        @error('fotos')<div class="cr-error">{{ $message }}</div>@enderror
+                        @error('fotos.*')<div class="cr-error">{{ $message }}</div>@enderror
+                    @endif
 
                     {{-- Anexo 6: Boleta única + Comprobante de pago --}}
                     <div class="al-form-grid mt-3">

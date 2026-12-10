@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
+use App\Mail\Titulacion\FechaSustentacionAtendidaMail;
+use App\Mail\Titulacion\Remitente;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\Titulacion\Tesis;
@@ -11,6 +13,8 @@ use App\Notifications\TitulacionFechaSustentacionAtendida;
 use App\Services\Titulacion\AreasTitulacion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 
 /**
  * Bandeja de solicitudes de asignación de fecha y hora de sustentación de Tesis (cód. 21).
@@ -61,9 +65,12 @@ class SolicitudFechaSustentacionController extends Controller
         $data = $request->validate([
             'fecha_sustentacion' => 'required|date',
             'hora_sustentacion' => 'nullable|string|max:20',
+            'carta_respuesta' => 'nullable|file|mimes:pdf,doc,docx|max:10240',
             'mensaje' => 'nullable|string|max:1500',
         ], [
             'fecha_sustentacion.required' => 'Indique la fecha asignada para la sustentación.',
+            'carta_respuesta.mimes' => 'La carta de respuesta debe ser PDF o Word (.doc, .docx).',
+            'carta_respuesta.max' => 'La carta de respuesta no debe pesar más de 10 MB.',
         ], [
             'fecha_sustentacion' => 'fecha de sustentación',
             'hora_sustentacion' => 'hora de sustentación',
@@ -74,11 +81,20 @@ class SolicitudFechaSustentacionController extends Controller
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
         }
 
+        $cartaPath = null;
+        if ($request->hasFile('carta_respuesta')) {
+            $ext = strtolower($request->file('carta_respuesta')->getClientOriginalExtension() ?: 'pdf');
+            $nombre = Str::uuid().'.'.$ext;
+            $request->file('carta_respuesta')->storeAs(Solicitud::CARPETA, $nombre, 'local');
+            $cartaPath = 'local:'.$nombre;
+        }
+
         $solicitud->update([
             'estado' => 'atendida',
             'datos' => array_merge($solicitud->datos ?? [], array_filter([
                 'fecha_sustentacion' => $data['fecha_sustentacion'],
                 'hora_sustentacion' => filled($data['hora_sustentacion'] ?? null) ? trim($data['hora_sustentacion']) : null,
+                'carta_respuesta' => $cartaPath,
             ])),
             'observacion' => filled($data['mensaje'] ?? null) ? trim($data['mensaje']) : null,
             'atendido_por' => $request->user()->id,
@@ -128,11 +144,27 @@ class SolicitudFechaSustentacionController extends Controller
 
     private function avisarTesistas(Solicitud $s): void
     {
-        foreach (User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get() as $u) {
+        $integrantes = User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get();
+        $mailer = Remitente::mailer('investigacion');
+        $enviados = [];
+
+        foreach ($integrantes as $u) {
             try {
                 $u->notify(new TitulacionFechaSustentacionAtendida($s));
             } catch (\Throwable $e) {
                 Log::warning('No se pudo avisar la asignación de fecha de sustentación', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+            }
+
+            if (filled($u->email) && ! in_array($u->email, $enviados, true)) {
+                try {
+                    $mailable = new FechaSustentacionAtendidaMail($s, $u);
+                    $mailer
+                        ? Mail::mailer($mailer)->to($u->email)->send($mailable)
+                        : Mail::to($u->email)->send($mailable);
+                    $enviados[] = $u->email;
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo enviar correo de fecha de sustentación', ['solicitud' => $s->id, 'email' => $u->email, 'error' => $e->getMessage()]);
+                }
             }
         }
     }

@@ -56,6 +56,7 @@ class ResolucionDirectoralController extends Controller
         $anio = (int) now()->year;
         $asesores = Asesor::orderBy('apellidos')->orderBy('nombres')->get();
         $docentes = User::role('docente')->orderBy('apellidos')->orderBy('name')->get(['id', 'name', 'apellidos']);
+        $docentesFid = \App\Services\Titulacion\FlujoDictamenTesis::docentesFidDisponibilidad();
 
         $valores = [
             'numero_rd' => PlantillasRd::numeroSugerido($anio),
@@ -66,7 +67,7 @@ class ResolucionDirectoralController extends Controller
         ] + $this->valoresIniciales($plantilla, $seguimiento, $preseleccion);
 
         return view('titulacion.rd.crear', compact(
-            'egresado', 'seguimiento', 'plantilla', 'def', 'campos', 'preseleccion', 'candidatos', 'valores', 'asesores', 'docentes'
+            'egresado', 'seguimiento', 'plantilla', 'def', 'campos', 'preseleccion', 'candidatos', 'valores', 'asesores', 'docentes', 'docentesFid'
         ));
     }
 
@@ -365,6 +366,18 @@ class ResolucionDirectoralController extends Controller
             'presidente' => 'Presidente(a)', 'jurado1' => 'Primer Dictaminante', 'jurado2' => 'Primer Replicante y secretario', 'jurado3' => 'Jurado',
         ][$j->rol] ?? ucfirst((string) $j->rol))->values();
 
+        $d2Nombre = $tesis?->flujoDictamen('d2')['nombre']
+            ?? $seguimiento->participantes
+                ->where('etapa', 'tesis')
+                ->where('funcion', 'jurado')
+                ->first(fn ($p) => str_contains(mb_strtolower((string) $p->cargo), 'dictaminante 2'))
+                ?->asesorNombre()
+            ?? '';
+
+        $juradoPorDefecto = $actaTesis && $actaTesis->jurados->isNotEmpty()
+            ? $actaTesis->jurados->map(fn ($j, $i) => $jurado[$i].': '.$j->asesorNombre())->implode("\n")
+            : "Presidente(a): \nPrimer Dictaminante: {$d2Nombre}\nPrimer Replicante y secretario: ";
+
         return [
             'expedientes' => $preseleccion->map(fn ($u) => $u->seguimientoTitulacion?->numero_expediente)->filter()->unique()->implode(', '),
             'numero_informe' => '',
@@ -391,14 +404,12 @@ class ResolucionDirectoralController extends Controller
             'acta' => ($plantilla === 'aprobacion_exposicion' ? $actaExpo : $actaTesis)?->numero_acta ?? '',
             'fecha_acto' => match ($plantilla) {
                 'aprobacion_exposicion' => ($tesis?->fecha_exposicion ?? $actaExpo?->fecha)?->toDateString(),
-                'aprobacion_sustentacion' => ($tesis?->fecha_sustentacion ?? $actaTesis?->fecha)?->toDateString(),
+                'fecha_sustentacion', 'aprobacion_sustentacion' => ($tesis?->fecha_sustentacion ?? $actaTesis?->fecha)?->toDateString(),
                 default => null,
             } ?? '',
             'hora' => '09:00',
             'lugar' => 'en las instalaciones de la institución',
-            'jurado' => $actaTesis && $actaTesis->jurados->isNotEmpty()
-                ? $actaTesis->jurados->map(fn ($j, $i) => $jurado[$i].': '.$j->asesorNombre())->implode("\n")
-                : "Presidente(a): \nPrimer Dictaminante: \nPrimer Replicante y secretario: ",
+            'jurado' => $juradoPorDefecto,
         ];
     }
 

@@ -70,6 +70,9 @@
                                 $idFila = 'fs-'.$r->id;
                                 $dictamenes = $r->urls('archivo');
                                 $diapositivas = $r->urls('diapositivas');
+                                $constanciaSunedu = $r->urls('constancia_sunedu');
+                                $fotos = $r->urls('fotos');
+                                $cartaResp = $r->urls('carta_respuesta');
                                 $comprobantes = $r->urls('comprobante');
                                 $fechaAsig = $r->datos['fecha_sustentacion'] ?? null;
                                 $horaAsig = $r->datos['hora_sustentacion'] ?? null;
@@ -131,11 +134,14 @@
                                                 @foreach ($diapositivas as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-powerpoint"></i>Diapositivas</a>@endforeach
                                                 @if ($r->datos['link_evidencias'] ?? null)<a href="{{ $r->datos['link_evidencias'] }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-folder-open"></i>Evidencias de campo</a>@endif
                                                 @if ($r->datos['link_producto'] ?? null)<a href="{{ $r->datos['link_producto'] }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-box-open"></i>Producto final</a>@endif
+                                                @foreach ($constanciaSunedu as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-id-badge"></i>Constancia SUNEDU</a>@endforeach
+                                                @foreach ($fotos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-portrait"></i>Foto {{ $n + 1 }}</a>@endforeach
+                                                @foreach ($cartaResp as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-envelope-open-text"></i>Carta de respuesta</a>@endforeach
                                                 @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                             </div>
 
                                             @if ($pendiente && $puedeAtender)
-                                                <form method="POST" action="{{ route('titulacion.solicitudes-fecha-sustentacion.atender', $r->id) }}" class="mt-3">
+                                                <form method="POST" action="{{ route('titulacion.solicitudes-fecha-sustentacion.atender', $r->id) }}" enctype="multipart/form-data" class="mt-3">
                                                     @csrf
                                                     <input type="hidden" name="fila" value="{{ $r->id }}">
                                                     <div class="form-row">
@@ -148,8 +154,12 @@
                                                             <input type="text" name="hora_sustentacion" class="form-control form-control-sm" maxlength="20" placeholder="Ej. 10:00 a.m.">
                                                         </div>
                                                     </div>
-                                                    <textarea name="mensaje" rows="2" maxlength="1500" class="form-control form-control-sm mb-2" placeholder="Mensaje o enlace/sala de sustentación (opcional)"></textarea>
-                                                    <button type="submit" class="btn btn-sm tp-btn"><i class="fas fa-calendar-check mr-1"></i>Asignar fecha y hora</button>
+                                                    <div class="form-group mb-2">
+                                                        <label class="tp-label">Carta de respuesta (PDF o Word, opcional)</label>
+                                                        <input type="file" name="carta_respuesta" accept=".pdf,.doc,.docx" class="form-control-file form-control-sm">
+                                                    </div>
+                                                    <textarea name="mensaje" rows="2" maxlength="1500" class="form-control form-control-sm mb-2" placeholder="Mensaje para los tesistas (fecha/hora, sala o indicaciones)"></textarea>
+                                                    <button type="submit" class="btn btn-sm tp-btn"><i class="fas fa-calendar-check mr-1"></i>Asignar fecha y notificar</button>
                                                 </form>
                                                 <details class="mt-2">
                                                     <summary class="small text-muted" style="cursor:pointer;">Observar solicitud (algo está mal)</summary>

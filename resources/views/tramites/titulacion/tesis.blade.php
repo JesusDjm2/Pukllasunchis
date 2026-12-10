@@ -211,7 +211,7 @@
                                 Fijación formal de la fecha del acto público de defensa de tesis ante el jurado calificador designado.
                             </p>
                             <ul>
-                                <li>Informe de Tesis Apta en formato WORD o PDF.</li>
+                                <li>Dictamen 1 y 2 de tesis apta.</li>
                                 <li>Reporte Turnitin aprobado (máximo 20% de similitud).</li>
                                 <li>Versión final de la Tesis en WORD y Diapositivas en PPT.</li>
                                 <li><strong>Constancia de inscripción en SUNEDU del diploma de Bachiller en formato PDF.</strong></li>

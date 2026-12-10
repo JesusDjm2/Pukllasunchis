@@ -38,19 +38,29 @@ class MiSolicitudFechaSustentacionController extends Controller
             ? 'Licenciado en '.$programa
             : '';
 
+        $origTesis = Solicitud::dePersona(Solicitud::ORIGINALIDAD, $user)
+            ->get()
+            ->first(fn (Solicitud $s) => $s->etapa() === 'tesis' && filled($s->datos['enlace_drive'] ?? null));
+        $linkTesisTurnitin = (string) ($seguimiento->tesis?->link_tesis ?: ($origTesis?->datos['enlace_drive'] ?? ''));
+
+        $tesistas = $this->tesistas($user, $seguimiento);
+        $tesistasSinFoto = $tesistas->filter(fn (User $t) => blank($t->foto))->values();
+
         $valores = [
             'celulares' => (string) (($user->alumno ?? $user->alumnoB)?->numero ?: $user->telefono),
             'programa_estudios' => in_array($programa, Solicitud::PROGRAMAS_ESTUDIOS, true) ? $programa : '',
             'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
             'titulo' => (string) ($seguimiento->tesis?->titulo ?: $seguimiento->pti?->titulo),
             'titulo_optar' => $tituloSugerido,
-            'link_tesis' => (string) $seguimiento->tesis?->link_tesis,
+            'link_tesis' => $linkTesisTurnitin,
+            'link_diapositivas' => '',
             'link_evidencias' => '',
             'link_producto' => '',
             'numero_boleta' => '',
         ];
 
         if ($ultima?->estado === 'observada') {
+            $diapPrev = (string) ($ultima->datos['diapositivas'] ?? '');
             $valores = array_merge($valores, [
                 'celulares' => $ultima->celulares,
                 'programa_estudios' => $ultima->programa_estudios ?: $valores['programa_estudios'],
@@ -58,6 +68,7 @@ class MiSolicitudFechaSustentacionController extends Controller
                 'titulo' => $ultima->titulo ?: $valores['titulo'],
                 'titulo_optar' => $ultima->datos['titulo_optar'] ?? $valores['titulo_optar'],
                 'link_tesis' => $ultima->datos['link_tesis'] ?? $valores['link_tesis'],
+                'link_diapositivas' => str_starts_with($diapPrev, 'http') ? $diapPrev : '',
                 'link_evidencias' => $ultima->datos['link_evidencias'] ?? '',
                 'link_producto' => $ultima->datos['link_producto'] ?? '',
                 'numero_boleta' => (string) $ultima->numero_boleta,
@@ -70,7 +81,8 @@ class MiSolicitudFechaSustentacionController extends Controller
             'ultima' => $ultima,
             'historial' => $historial,
             'valores' => $valores,
-            'tesistas' => $this->tesistas($user, $seguimiento),
+            'tesistas' => $tesistas,
+            'tesistasSinFoto' => $tesistasSinFoto,
             'habilitado' => $this->habilitado($seguimiento),
             'layout' => MiSolicitudPtiController::layout($user),
             'alumno' => $user->alumno ?? $user->alumnoB,
@@ -99,6 +111,9 @@ class MiSolicitudFechaSustentacionController extends Controller
             $request->merge(['numero_boleta' => $boletaNorm]);
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+        $tesistasSinFoto = $tesistas->filter(fn (User $t) => blank($t->foto))->values();
+
         $data = $request->validate([
             'celulares' => 'required|string|min:9|max:200',
             'programa_estudios' => 'required|in:'.implode(',', Solicitud::PROGRAMAS_ESTUDIOS),
@@ -107,9 +122,13 @@ class MiSolicitudFechaSustentacionController extends Controller
             'titulo_optar' => 'required|in:'.implode(',', Solicitud::TITULOS_LICENCIATURA),
             'dictamenes' => 'required|file|mimes:pdf|max:10240',
             'link_tesis' => 'required|url|max:1000',
-            'diapositivas' => 'required|file|mimes:pdf,ppt,pptx|max:51200',
+            'diapositivas' => 'required_without:link_diapositivas|nullable|file|mimes:pdf,ppt,pptx|max:51200',
+            'link_diapositivas' => 'required_without:diapositivas|nullable|url|max:1000',
             'link_evidencias' => 'required|url|max:1000',
             'link_producto' => 'required|url|max:1000',
+            'constancia_sunedu' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
+            'fotos' => ($tesistasSinFoto->isNotEmpty() ? 'required' : 'nullable').'|array',
+            'fotos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
             'numero_boleta' => 'required|string|min:4|max:40',
             'comprobantes' => 'required|array|min:1|max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
@@ -119,13 +138,20 @@ class MiSolicitudFechaSustentacionController extends Controller
             'dictamenes.mimes' => 'Los Dictámenes de Tesis deben estar en PDF.',
             'link_tesis.required' => 'Ingresa el enlace de tu Tesis en Google Docs (Anexo 2).',
             'link_tesis.url' => 'El enlace de la Tesis debe ser una URL válida.',
-            'diapositivas.required' => 'Adjunta tus diapositivas de sustentación en PPT, PPTX o PDF (Anexo 3).',
+            'diapositivas.required_without' => 'Sube tus diapositivas (.ppt, .pptx o .pdf) o pega el enlace de tu presentación (Anexo 3).',
             'diapositivas.mimes' => 'Las diapositivas deben estar en PowerPoint (.ppt, .pptx) o PDF.',
             'diapositivas.max' => 'Las diapositivas no deben pesar más de 50 MB.',
+            'link_diapositivas.required_without' => 'Pega el enlace de tus diapositivas o sube el archivo (Anexo 3).',
+            'link_diapositivas.url' => 'El enlace de las diapositivas debe ser una URL válida.',
             'link_evidencias.required' => 'Ingresa el enlace de tu carpeta de evidencias de campo en Drive (Anexo 4).',
             'link_evidencias.url' => 'El enlace de la carpeta de evidencias debe ser una URL válida.',
             'link_producto.required' => 'Ingresa el enlace de tu carpeta de producto final en Drive (Anexo 5).',
             'link_producto.url' => 'El enlace de la carpeta de producto final debe ser una URL válida.',
+            'constancia_sunedu.required' => 'Adjunta la constancia de inscripción de Bachiller en SUNEDU (PDF o imagen).',
+            'constancia_sunedu.mimes' => 'La constancia de SUNEDU debe ser PDF, JPG o PNG.',
+            'fotos.required' => 'Adjunta la fotografía requerida de cada integrante que no tiene foto registrada.',
+            'fotos.*.mimes' => 'Cada fotografía debe ser JPG o PNG.',
+            'fotos.*.max' => 'Cada fotografía debe pesar como máximo 5 MB.',
             'numero_boleta.required' => 'Ingresa el número de tu boleta electrónica (ej. B001-0012345).',
             'comprobantes.required' => 'Adjunta el comprobante de pago por derecho de sustentación (Anexo 6).',
             'comprobantes.*.mimes' => 'Cada comprobante debe ser PDF o imagen (JPG o PNG).',
@@ -139,13 +165,22 @@ class MiSolicitudFechaSustentacionController extends Controller
             'numero_boleta' => 'número de boleta electrónica',
         ]);
 
+        if ($tesistasSinFoto->isNotEmpty()) {
+            $fotosSubidas = collect($request->file('fotos', []))->only($tesistasSinFoto->pluck('id')->all());
+            $faltan = $tesistasSinFoto->reject(fn ($t) => $fotosSubidas->has($t->id));
+            if ($faltan->isNotEmpty()) {
+                return back()->withInput()->withErrors([
+                    'fotos' => 'Falta la fotografía de: '.$faltan->map(fn ($t) => MiSolicitudPtiController::nombre($t))->implode(', ').'.',
+                ]);
+            }
+        }
+
         if (Solicitud::boletaYaUsada($data['numero_boleta'], $ultima?->estado === 'observada' ? $ultima->id : null)) {
             return back()->withInput()->withErrors([
                 'numero_boleta' => 'Esta boleta electrónica ya fue registrada en otra solicitud. Verifica el número o usa la boleta correspondiente a este trámite.',
             ]);
         }
 
-        $tesistas = $this->tesistas($user, $seguimiento);
         $guardar = function (UploadedFile $f) {
             $ext = strtolower($f->getClientOriginalExtension() ?: 'pdf');
             $nombre = Str::uuid().'.'.($ext === 'jpeg' ? 'jpg' : $ext);
@@ -153,6 +188,14 @@ class MiSolicitudFechaSustentacionController extends Controller
 
             return 'local:'.$nombre;
         };
+
+        $diapositivasValor = $request->hasFile('diapositivas')
+            ? $guardar($request->file('diapositivas'))
+            : trim((string) $data['link_diapositivas']);
+
+        $fotosGuardadas = $tesistasSinFoto->isNotEmpty()
+            ? collect($request->file('fotos', []))->only($tesistasSinFoto->pluck('id')->all())->map($guardar)
+            : collect();
 
         $solicitud = Solicitud::create([
             'tipo' => Solicitud::FECHA_SUSTENTACION,
@@ -165,14 +208,17 @@ class MiSolicitudFechaSustentacionController extends Controller
             'ciclo' => $data['modalidad'] === 'PPD' ? 'PPD' : ($user->condicion === 'Egresado' ? 'Egresado' : (string) $user->ciclo?->nombre),
             'titulo' => trim($data['titulo'], " \"“”"),
             'numero_boleta' => $data['numero_boleta'],
-            'datos' => [
+            'datos' => array_filter([
                 'modalidad' => $data['modalidad'],
                 'titulo_optar' => $data['titulo_optar'],
                 'link_tesis' => trim($data['link_tesis']),
-                'diapositivas' => $guardar($request->file('diapositivas')),
+                'diapositivas' => $diapositivasValor,
                 'link_evidencias' => trim($data['link_evidencias']),
                 'link_producto' => trim($data['link_producto']),
-            ],
+                'constancia_sunedu' => $guardar($request->file('constancia_sunedu')),
+                'fotos' => $fotosGuardadas->isNotEmpty() ? $fotosGuardadas->implode(',') : null,
+                'fotos_de' => $fotosGuardadas->isNotEmpty() ? $fotosGuardadas->keys()->map(fn ($id) => (int) $id)->values()->all() : null,
+            ]),
             'archivo' => $guardar($request->file('dictamenes')),
             'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true,
