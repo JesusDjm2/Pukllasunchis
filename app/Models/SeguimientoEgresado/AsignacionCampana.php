@@ -16,6 +16,7 @@ class AsignacionCampana extends Model
 
     protected $casts = [
         'fecha_asignacion' => 'datetime',
+        'no_contacto_at' => 'datetime',
         'es_ensayo' => 'boolean',
     ];
 

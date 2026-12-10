@@ -117,6 +117,31 @@ class SeguimientoAutorizacionService
         return $this->esPersonalGestion($user);
     }
 
+    /** Ver el formulario de seguimiento (plantilla y copia de cada campaña): Coordinación, admin y super-admin. */
+    public function puedeVerFormulario(?User $user = null): bool
+    {
+        return $this->esPersonalGestion($user);
+    }
+
+    /** Editar el formulario: solo Coordinación de seguimiento y super-admin (admin lo ve, pero no lo cambia). */
+    public function puedeEditarFormulario(?User $user = null): bool
+    {
+        $user = $user ?: auth()->user();
+
+        return (bool) $user?->hasAnyRole(['super-admin', self::ROL_COORDINACION]);
+    }
+
+    /**
+     * Pestaña «Mis entrevistas»: solo docentes con egresados asignados. Coordinación y administración no entrevistan
+     * (asignan); por eso no la ven aunque el servidor les permita abrir una ficha.
+     */
+    public function veMisEntrevistas(?User $user = null): bool
+    {
+        $user = $user ?: auth()->user();
+
+        return $user && ! $this->esPersonalGestion($user) && $this->esDocenteOEntrevistador($user);
+    }
+
     /** Entrada al módulo para el personal: Coordinación o docente habilitado. */
     public function puedeAccederDashboard(?User $user = null): bool
     {

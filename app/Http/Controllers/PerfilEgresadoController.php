@@ -179,16 +179,65 @@ class PerfilEgresadoController extends Controller
         $hitosOficiales = $conciliacionSvc->obtenerHitosOficialesSeparados($titular);
         $antecedentesHistoricos = $conciliacionSvc->obtenerAntecedentesPersona($id, auth()->user());
         if ($esEntrevista) { unset($datos['apoyo'],$datos['contacto_alterno']); $casos=collect(); }
-        return view('seguimiento_egresados.mi_espacio', compact('pendientesPublicas','respuestaEnUso','datos','borrador','ultima','versionActualId','casos','clasificacion','esEntrevista','titular','campanaId','campana','grupoFormacion','hitosOficiales','antecedentesHistoricos','esPiloto','codigoPiloto'));
+        // Formulario de la campaña que corresponde (entrevista: la de la asignación; egresado: su campaña vigente).
+        $formularios = app(\App\Services\SeguimientoEgresado\FormularioSeguimientoService::class);
+        $formulario = $formularios->paraFormulario($esEntrevista ? $campanaId : $formularios->campanaParaEgresado($id));
+        // El egresado ve a qué campaña corresponde su respuesta (la decide el servidor, no el navegador).
+        if (! $esEntrevista && $formulario['campana_id']) $campana = \App\Models\SeguimientoEgresado\Campana::find($formulario['campana_id']);
+        $datos['extra'] = $this->extrasDeCampana($id, $formulario['campana_id'], $datos['extra'] ?? []);
+        $fichaRegistro = $this->fichaRegistro($ficha);
+        return view('seguimiento_egresados.mi_espacio', compact('pendientesPublicas','respuestaEnUso','datos','borrador','ultima','versionActualId','casos','clasificacion','esEntrevista','titular','campanaId','campana','grupoFormacion','hitosOficiales','antecedentesHistoricos','esPiloto','codigoPiloto','formulario','fichaRegistro'));
+    }
+
+    /**
+     * Respuestas a las preguntas propias ya dadas en ESTA campaña (las de otra campaña no se precargan).
+     * Si una respuesta sin sesión se está usando, se conservan las suyas.
+     */
+    private function extrasDeCampana(int $userId, ?int $campanaId, array $actuales): array
+    {
+        if (! Schema::hasColumn('egresado_perfil_versiones', 'campana_id')) return [];
+        $previa = DB::table('egresado_perfil_versiones')->where('user_id', $userId)
+            ->where(fn ($q) => $campanaId ? $q->where('campana_id', $campanaId) : $q->whereNull('campana_id'))
+            ->latest('id')->value('datos');
+        $guardadas = $previa ? (json_decode($previa, true)['extra'] ?? []) : [];
+
+        return array_replace($guardadas, request()->query('usar_respuesta') ? $actuales : []);
+    }
+
+    /**
+     * Lo que la escuela ya sabe por la ficha de registro (llenada al ingresar y actualizada en cada matrícula).
+     * Se muestra como referencia: describe su etapa de estudiante, no su situación actual.
+     */
+    private function fichaRegistro($ficha): array
+    {
+        if (! $ficha) return [];
+        $lugar = fn (...$p) => collect($p)->map(fn ($v) => trim((string) $v))->filter()->implode(', ');
+        $trabajo = strtolower(trim((string) $ficha->trabajas));
+        $trabajaba = in_array($trabajo, ['sí', 'si', '1'], true) ? 'Sí' : (in_array($trabajo, ['no', '0'], true) ? 'No' : null);
+
+        return [
+            'actualizada' => $ficha->updated_at?->format('d/m/Y'),
+            'datos' => array_filter([
+                'Correo' => $ficha->correo ?: $ficha->email,
+                'Celular' => $ficha->numero,
+                'Teléfono de referencia' => $ficha->numero_referencia,
+                'Residencia' => $lugar($ficha->distrito, $ficha->provincia, $ficha->departamento),
+                'Lugar de nacimiento' => $ficha->lugar_nacimiento,
+                'Lenguas' => $lugar($ficha->lengua_1, $ficha->lengua_2 !== $ficha->lengua_1 ? $ficha->lengua_2 : null),
+                'Trabajaba mientras estudiaba' => $trabajaba ? $trabajaba . ($trabajaba === 'Sí' && $ficha->donde_trabajas ? ' · ' . $ficha->donde_trabajas : '') : null,
+                'Sector laboral (ficha)' => $ficha->sector_laboral && $ficha->sector_laboral !== 'Elegir' ? $ficha->sector_laboral : null,
+            ], fn ($v) => $v !== null && $v !== ''),
+        ];
     }
 
     public function guardar(Request $request)
     {
         $id = $this->titular();
         $this->validarConfirmacion($request);
-        $campanaId = $request->input('campana_id') ? (int) $request->input('campana_id') : null;
+        // La campaña la decide el servidor (la misma cuyo formulario se le mostró), nunca el navegador.
+        $campanaId = app(\App\Services\SeguimientoEgresado\FormularioSeguimientoService::class)->campanaParaEgresado($id);
         // Nunca aceptar user_id del cliente: este espacio es exclusivamente del titular.
-        $datos = $this->perfil->guardar($id, $request->all(), $campanaId);
+        $datos = $this->perfil->guardar($id, $request->except('campana_id'), $campanaId);
         $this->perfil->marcarRespuestaPublica((int) $request->input('respuesta_publica_id'), $id, 'confirmada');
         return response()->json([
             'success' => true,
@@ -274,8 +323,8 @@ class PerfilEgresadoController extends Controller
             'datos_extra' => ['codigo_piloto' => $codigoCampana, 'autoservicio_piloto_beta' => true],
         ])->save();
 
-        // Registrar versión de perfil
-        DB::table('egresado_perfil_versiones')->insert([
+        // Registrar versión de perfil (ligada a la campaña en que se confirmó)
+        DB::table('egresado_perfil_versiones')->insert((Schema::hasColumn('egresado_perfil_versiones', 'campana_id') ? ['campana_id' => $campanaId] : []) + [
             'user_id' => $id,
             'registrado_por' => $id,
             'datos' => json_encode($datosActuales, JSON_UNESCAPED_UNICODE),

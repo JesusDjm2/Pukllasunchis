@@ -83,7 +83,7 @@ class SeguimientoEgresadoController extends Controller
         $request->validate(['grupo_formacion'=>'nullable|in:TODOS,FID,PPD,COMPARAR,POR_VERIFICAR']);
         $u=auth()->user();
         $filtro=$request->only('grupo_formacion');
-        if ($this->autorizacionService->esPersonalGestion($u)) return redirect()->route('seguimiento.panel.coordinacion',$filtro);
+        if ($this->autorizacionService->esPersonalGestion($u)) return redirect()->route('seguimiento.campanas.index');
         if ($this->autorizacionService->esDocenteOEntrevistador($u)) return redirect()->route('seguimiento-egresados.mis-asignaciones',$filtro);
         if ($u->esEgresado()) return redirect()->route('seguimiento.mi-espacio');
         if ($this->autorizacionService->puedeAccederLaboratorio($u)) return redirect()->route('seguimiento.laboratorio',$filtro);

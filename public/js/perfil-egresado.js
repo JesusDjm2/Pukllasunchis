@@ -8,17 +8,30 @@ const escape = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'
 const get = (o, p) => p.split('.').reduce((v,k) => v?.[k], o);
 function set(o,p,v) {const keys=p.split('.'); const last=keys.pop(); let target=o; for (let i=0;i<keys.length;i++) {const k=keys[i]; target=target[k]??=(/^\d+$/.test(keys[i+1]||'')?[]:{});} target[last]=v;}
 let seq=0;
-function field(path,label,options=null,type='text') {
- const value=get(profile,path); const id='pf-'+(++seq);
+// Formulario de la campaña (lo edita Coordinación): textos y ayudas del núcleo, opcionales ocultas y preguntas propias.
+const fc=cfg.formulario||{};
+const keyOf=p=>p.replace(/\.\d+(?=\.|$)/g,'.*'); // trabajos.0.cargo → trabajos.*.cargo
+function field(path,label,options=null,type='text',op={}) {
+ const k=keyOf(path); if((fc.ocultas||[]).includes(k)) return '';
+ label=(fc.textos?.[k]||label)+(op.req?' *':''); const ayuda=op.ayuda??fc.ayudas?.[k];
+ const value=get(profile,path); const id='pf-'+(++seq); const req=op.req?' required':'';
  let input;
- if(options) input=`<select id="${id}" data-path="${path}"><option value="">Selecciona una respuesta</option>${options.map(x=>{const [v,l]=Array.isArray(x)?x:[x,x];return `<option value="${escape(v)}" ${String(value??'')===String(v)?'selected':''}>${escape(l)}</option>`;}).join('')}</select>`;
- else if(type==='textarea') input=`<textarea id="${id}" data-path="${path}" rows="3">${escape(value)}</textarea>`;
+ if(options) input=`<select id="${id}" data-path="${path}"${req}><option value="">Selecciona una respuesta</option>${options.map(x=>{const [v,l]=Array.isArray(x)?x:[x,x];return `<option value="${escape(v)}" ${String(value??'')===String(v)?'selected':''}>${escape(l)}</option>`;}).join('')}</select>`;
+ else if(type==='textarea') input=`<textarea id="${id}" data-path="${path}" rows="3"${req}>${escape(value)}</textarea>`;
  else if(type==='checkbox') input=`<input id="${id}" data-path="${path}" type="checkbox" ${value?'checked':''}>`;
- else input=`<input id="${id}" data-path="${path}" type="${type}" value="${escape(value)}" ${type==='number'?'step="any"':''}>`;
- return `<div><label for="${id}">${escape(label)}</label>${input}</div>`;
+ else input=`<input id="${id}" data-path="${path}" type="${type}" value="${escape(value)}" ${type==='number'?'step="any"':''}${req}>`;
+ return `<div><label for="${id}">${escape(label)}</label>${input}${ayuda?`<small>${escape(ayuda)}</small>`:''}</div>`;
+}
+function extras() {
+ const sec=document.getElementById('seccion-extras'); const lista=fc.extras||[];
+ if(!sec||!lista.length) return;
+ sec.hidden=false;
+ const tipos={texto:[null,'text'],parrafo:[null,'textarea'],numero:[null,'number'],fecha:[null,'date'],si_no:[[['si','Sí'],['no','No']]]};
+ document.getElementById('extras').innerHTML=lista.map(p=>{const [opciones,tipo]=p.tipo==='opcion'?[p.opciones]:(tipos[p.tipo]||tipos.texto);return field('extra.'+p.clave,p.etiqueta,opciones||null,tipo||'text',{req:p.obligatoria,ayuda:p.ayuda||''});}).join('');
 }
 const yesNo=[['si','Sí'],['no','No'],['no_se','No lo sé']];
 function place(path,title) {
+ title=fc.textos?.[keyOf(path)]||title;
  return `<fieldset data-place="${path}"><legend>${escape(title)}</legend><label>Buscar lugar en el catálogo territorial</label><input type="search" data-search="${path}" placeholder="Escribe el nombre de la localidad o escuela" aria-label="Buscar lugar"><div class="results" data-results="${path}"></div><small>Si no aparece, completa los datos. Quedará pendiente de georreferenciar; nunca ubicamos tu vivienda automáticamente.</small><div class="seg-grid">`+
  ['departamento','provincia','distrito','localidad'].map((k,i)=>field(path+'.'+k,['Región/departamento','Provincia','Distrito','Centro poblado o localidad'][i])).join('')+
  field(path+'.ubigeo','UBIGEO distrital (si lo conoces)')+field(path+'.comunidad_tipo','¿Este lugar pertenece a una comunidad campesina o nativa?',[['campesina','Comunidad campesina'],['nativa','Comunidad nativa'],['no','No pertenece'],['no_se','No lo sé']])+field(path+'.comunidad_nombre','¿Cuál es el nombre de la comunidad? (si corresponde)')+`</div><small>Centro poblado y comunidad son registros distintos. La comunidad declarada no acredita pertenencia étnica personal.</small><p data-location-status="${path}">${get(profile,path+'.lugar_id')?'Lugar seleccionado del catálogo':'Sin coordenadas confirmadas'}</p></fieldset>`;
@@ -38,7 +51,7 @@ function render() {
  (document.getElementById('apoyo') || document.createElement('div')).innerHTML=field('apoyo.solicitar','Quiero que una persona del equipo se comunique conmigo',null,'checkbox')+field('apoyo.tema','¿Sobre qué tema?',[['empleo','Búsqueda de empleo'],['pedagogia','Práctica pedagógica'],['titulacion','Titulación o trámites'],['formacion','Formación continua'],['bienestar','Bienestar personal o familiar'],['otro','Otro motivo'],['privado','Prefiero conversar en privado']])+field('apoyo.detalle','Cuéntanos lo que consideres necesario (opcional)',null,'textarea');
  document.getElementById('comunidad').innerHTML=`<fieldset><legend>¿Qué vínculo tienes con la comunidad? Puedes marcar varios</legend>${[['origen','Es mi comunidad de origen'],['resido','Resido aquí'],['trabajo','Trabajo aquí'],['colaboro','Participo o colaboro'],['otro','Otro vínculo']].map(([v,l])=>`<label><input type="checkbox" data-vinculo="${v}" ${(profile.comunidad?.vinculos||[]).includes(v)?'checked':''}>${l}</label>`).join('')}</fieldset>`+field('comunidad.desde','¿Desde cuándo mantienes este vínculo? (opcional)',null,'date')+field('comunidad.actividades','¿Qué actividades realizas o compartes con la comunidad?',null,'textarea')+field('comunidad.influencia','¿Tu formación en Pukllasunchis influyó en tu decisión de trabajar o contribuir en una comunidad?',[['mucho','Mucho'],['algo','Algo'],['poco','Poco'],['nada','Nada'],['no_preciso','No puedo precisarlo']])+field('comunidad.relato','¿De qué manera? (opcional)',null,'textarea')+field('comunidad.apoyo','¿Qué apoyo te ayudaría a continuar ese trabajo o participación?',null,'textarea');
  document.getElementById('encuentros').innerHTML=field('encuentros.lugar','¿Qué lugar te queda más cómodo para las reuniones de egresados? Puedes proponer varias localidades',null,'textarea')+field('encuentros.laborales','¿Qué días y horarios tienes disponibles en días laborales?',null,'textarea')+field('encuentros.fin_semana','¿Qué días y horarios tienes disponibles los fines de semana?',null,'textarea')+field('encuentros.variable','Mi disponibilidad varía',null,'checkbox');
- setupDivisions(); progress();
+ extras(); setupDivisions(); progress();
 }
 async function setupDivisions(){
  for(const fs of form.querySelectorAll('[data-place]')){
@@ -82,13 +95,14 @@ form.addEventListener('input',e=>{if(!e.target.dataset.search)return;clearTimeou
  },350);});
 function payload(){const p=structuredClone(collect());for(const loc of [p.residencia,...(p.trabajos||[]).map(j=>j.lugar)])if(loc){for(const k of ['precision','fuente','fecha_fuente'])delete loc[k];}if(cfg.esEntrevista){p.confirmacion_verbal=document.getElementById('confirmacion-verbal').checked;p.campana_id=cfg.campanaId;}if(cfg.respuestaPublicaId)p.respuesta_publica_id=cfg.respuestaPublicaId;return p;}
 async function save(draft){
+ if(cfg.vistaPrevia){document.getElementById('estado').textContent='Vista previa: las respuestas no se guardan.';return;}
  const status=document.getElementById('estado');status.textContent='Guardando…';const buttons=[...document.querySelectorAll('.sticky button')];buttons.forEach(b=>b.disabled=true);
  try{const res=await fetch(draft?cfg.draft:cfg.guardar,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-TOKEN':document.querySelector('meta[name=csrf-token]').content},body:JSON.stringify(payload())});const data=await res.json();if(!res.ok||!data.success)throw Error(Object.values(data.errors||{}).flat().join('\n')||data.message||'No se pudo guardar. Tus respuestas siguen en pantalla.');
  if(!draft&&cfg.publico){form.innerHTML=`<div class="al-aviso is-ok" role="status"><i class="fas fa-check-circle"></i><div>${escape(data.message)}</div></div>`;form.scrollIntoView({behavior:'smooth'});return;}
  if(!draft){profile=data.datos;const conf=document.getElementById('confirmacion');if(conf)conf.textContent=new Date(data.confirmado_at).toLocaleString('es-PE');progress();}status.textContent=draft?data.message:'Tu perfil quedó guardado. El observatorio utilizará esta actualización. Si solicitaste apoyo, lo encontrarás en Mis solicitudes al volver a abrir este espacio.';
  }catch(e){status.textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}
 }
-form.onsubmit=e=>{e.preventDefault();save(false);};if(document.getElementById('borrador'))document.getElementById('borrador').onclick=()=>save(true);
+form.onsubmit=e=>{e.preventDefault();if(cfg.vistaPrevia){document.getElementById('estado').textContent='Vista previa: las respuestas no se guardan.';return;}save(false);};if(document.getElementById('borrador'))document.getElementById('borrador').onclick=()=>save(true);
 document.getElementById('restaurar')?.addEventListener('click',()=>{profile=structuredClone(cfg.borrador);render();});
 render();
 })();

@@ -4,7 +4,7 @@
       'collapse' → ítem dentro del submenú «Seguimiento» de gestión (admin, super-admin)
       'pk'       → enlace pk-sb (docente, coordinación sin rol admin)
       'sb'       → nav-item SB Admin (egresado FID y PPD)
-    El destino depende de quién entra: Coordinación → panel; docente/tutor asignado → sus entrevistas;
+    El destino depende de quién entra: Coordinación → campañas; docente/tutor asignado → «Mis egresados»;
     egresado(a) → su ficha (desde ahí también llega a la Red de Egresados). Si no aplica, no se muestra nada.
 --}}
 @php
@@ -13,9 +13,9 @@
     $destinoSeg = null;
     if ($usuarioSeg && Route::has('seguimiento.panel.coordinacion')) {
         if ($autSeg->esPersonalGestion($usuarioSeg)) {
-            [$destinoSeg, $textoSeg, $detalleSeg] = [route('seguimiento.panel.coordinacion'), 'Seguimiento de egresados', 'Coordinación'];
+            [$destinoSeg, $textoSeg, $detalleSeg] = [route('seguimiento.campanas.index'), 'Seguimiento de egresados', 'Campañas'];
         } elseif ($autSeg->esDocenteOEntrevistador($usuarioSeg)) {
-            [$destinoSeg, $textoSeg, $detalleSeg] = [route('seguimiento-egresados.mis-asignaciones'), 'Seguimiento de egresados', 'Mis entrevistas'];
+            [$destinoSeg, $textoSeg, $detalleSeg] = [route('seguimiento-egresados.mis-asignaciones'), 'Seguimiento de egresados', 'Mis egresados'];
         } elseif ($usuarioSeg->esEgresado()) {
             [$destinoSeg, $textoSeg, $detalleSeg] = [route('seguimiento.mi-espacio'), 'Mi seguimiento', 'Datos, apoyo y Red de Egresados'];
         }

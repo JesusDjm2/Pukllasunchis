@@ -70,13 +70,12 @@ class EgresadoIntranetController extends Controller
         $servicio = app(\App\Services\SeguimientoEgresado\PerfilTerritorialService::class);
         $ultima = \Illuminate\Support\Facades\DB::table('egresado_perfil_versiones')->where('user_id', $user->id)
             ->whereNotNull('confirmado_at')->latest('id')->value('confirmado_at');
-        $campana = \App\Models\SeguimientoEgresado\Campana::query()
-            ->whereIn('estado', ['activo', 'activa', 'Activo', 'Activa'])
-            ->where(fn ($q) => $q->whereNull('fecha_inicio')->orWhere('fecha_inicio', '<=', now()->toDateString()))
-            ->where(fn ($q) => $q->whereNull('fecha_fin')->orWhere('fecha_fin', '>=', now()->toDateString()))
-            ->orderByDesc('fecha_inicio')->first(['id', 'nombre', 'fecha_fin']);
+        // La campaña en curso que le toca (asignado o dentro de su público), la misma cuyo formulario verá.
+        $flujo = app(\App\Services\SeguimientoEgresado\CampanaFlujoService::class);
+        $campana = $flujo->campanasEnCursoDe($user->id)->first();
 
         return [
+            'campana_respondida' => $campana ? $flujo->respondio($user->id, $campana->id) : false,
             'avance' => $servicio->avance($servicio->actual($user->id)),
             'ultima_confirmacion' => $ultima ? \Carbon\Carbon::parse($ultima) : null,
             'campana' => $campana,

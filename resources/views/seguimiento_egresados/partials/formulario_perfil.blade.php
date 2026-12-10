@@ -82,6 +82,12 @@
 <details><summary>4 · Mi vínculo con las comunidades (opcional)</summary><p>Queremos conocer los caminos que has construido con las comunidades, hayas permanecido, regresado o llegado a una comunidad distinta de la tuya.</p><div id="comunidad"></div></details>
 <details><summary>5 · Encuentros y talleres (opcional)</summary><div id="encuentros"></div></details>
 
+{{-- Preguntas propias de la campaña (las agrega Coordinación en «Formulario»); las arma perfil-egresado.js. --}}
+<section id="seccion-extras" hidden>
+    <h2>Preguntas de esta campaña</h2>
+    <div class="seg-grid" id="extras"></div>
+</section>
+
 @if($esEntrevista)
     <section>
         <label><input type="checkbox" id="confirmacion-verbal" required>El egresado confirmó verbalmente los datos registrados en esta entrevista.</label>

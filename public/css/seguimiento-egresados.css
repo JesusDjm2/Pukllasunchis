@@ -161,3 +161,167 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
     .pk-seg .card-header > div:last-child:not(:first-child) { width: 100%; }
     .pk-seg .card-header > div:last-child:not(:first-child) > :is(.btn, button, a) { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Campañas (10/12/2026): lista por periodo, pasos de la campaña, asignar, avance y resultados.
+   Base = celular (una columna); desde 768 px se aprovecha el ancho.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Pasos de una campaña: 1 Datos · 2 Formulario · 3 Asignar · 4 Avance · 5 Resultados ── */
+.seg-campana-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-bottom: .75rem; }
+.seg-campana-cab h2 { margin: 0; font-size: 1.1rem; }
+.seg-pasos { display: flex; gap: .4rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .15rem .1rem .5rem; margin: 0 0 1rem; list-style: none; }
+.seg-pasos li { flex: 1 0 auto; scroll-snap-align: start; }
+.seg-paso { display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: .45rem .8rem; border: 1px solid var(--al-borde); border-radius: 12px;
+    background: var(--al-fondo); color: var(--al-texto) !important; text-decoration: none !important; font-weight: 700; font-size: .86rem; white-space: nowrap; }
+.seg-paso-num { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none;
+    background: var(--al-fondo-2); color: var(--al-suave); font-size: .78rem; font-weight: 800; }
+.seg-paso small { display: block; font-weight: 600; color: var(--al-suave); font-size: .72rem; }
+.seg-paso.is-activo { border-color: var(--al-oro); box-shadow: 0 0 0 3px rgba(205, 146, 68, .18); }
+.seg-paso.is-activo .seg-paso-num { background: var(--al-oro); color: #fff; }
+.seg-paso.is-hecho .seg-paso-num { background: var(--al-ok-f); color: var(--al-ok); }
+@media (hover: hover) { .seg-paso:hover { border-color: var(--al-oro); } }
+
+/* ── Barra de avance apilada por estado ── */
+.seg-barra { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--al-fondo-2); }
+.seg-barra > span { display: block; height: 100%; }
+.seg-barra .is-egresado { background: var(--al-ok); }
+.seg-barra .is-docente { background: var(--al-petroleo); }
+.seg-barra .is-por_verificar { background: var(--al-info); }
+.seg-barra .is-no_contactado { background: var(--al-mal); }
+.seg-leyenda { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin: .4rem 0 0; padding: 0; list-style: none; font-size: .8rem; color: var(--al-suave); }
+.seg-leyenda i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; }
+
+/* ── Lista de campañas ── */
+.seg-periodo { margin: 1.25rem 0 .5rem; font-size: .8rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--al-suave); }
+.seg-campanas { display: grid; gap: .85rem; }
+.seg-camp { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; background: var(--al-fondo); border: 1px solid var(--al-borde); border-radius: 14px; box-shadow: var(--al-sombra); }
+.seg-camp-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .5rem; }
+.seg-camp-titulo h3 { margin: 0; font-size: 1rem; }
+.seg-camp-meta { display: flex; flex-wrap: wrap; gap: .25rem .9rem; font-size: .84rem; color: var(--al-suave); }
+.seg-camp-acciones { display: flex; flex-wrap: wrap; gap: .4rem; }
+.seg-camp-acciones .al-btn { min-height: 44px; }
+@media (min-width: 992px) { .seg-campanas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ── Casillas como fichas (modalidad, años, programas) ── */
+.seg-fichas { display: flex; flex-wrap: wrap; gap: .4rem; }
+.seg-ficha { position: relative; }
+.seg-ficha input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.seg-ficha span { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .4rem .85rem; border: 1px solid var(--al-borde); border-radius: 99px;
+    background: var(--al-fondo); font-weight: 700; font-size: .86rem; }
+.seg-ficha span small { color: var(--al-suave); font-weight: 600; }
+.seg-ficha input:checked + span { background: var(--al-oro); border-color: var(--al-oro); color: #fff; }
+.seg-ficha input:checked + span small { color: rgba(255, 255, 255, .85); }
+.seg-ficha input:focus-visible + span { outline: 2px solid var(--al-oro); outline-offset: 2px; }
+.seg-ficha input:disabled + span { opacity: .6; }
+.seg-campo { margin-bottom: 1rem; }
+.seg-campo > label, .seg-campo > .seg-campo-titulo { display: block; font-weight: 800; font-size: .86rem; margin-bottom: .35rem; }
+.seg-campo .form-control { font-size: 1rem; min-height: 44px; }
+.seg-ayuda { font-size: .8rem; color: var(--al-suave); margin: .3rem 0 0; }
+.seg-dos { display: grid; gap: 0 1rem; }
+@media (min-width: 768px) { .seg-dos { grid-template-columns: 1fr 1fr; } }
+
+/* ── Asignar: filtros, filas seleccionables y barra de acción fija ── */
+.seg-filtros { display: grid; gap: .6rem; }
+.seg-filtros .form-control { font-size: 1rem; min-height: 44px; }
+@media (min-width: 768px) { .seg-filtros { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .seg-filtros { grid-template-columns: 2fr repeat(5, minmax(0, 1fr)); } }
+.seg-filas { list-style: none; margin: 0; padding: 0; }
+.seg-fila { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 1rem; border-top: 1px solid var(--al-borde); }
+.seg-fila:first-child { border-top: 0; }
+.seg-fila > input[type=checkbox] { width: 1.3rem; height: 1.3rem; margin-top: .15rem; flex: none; accent-color: var(--al-oro); cursor: pointer; }
+.seg-fila-cuerpo { flex: 1; min-width: 0; }
+.seg-fila-nombre { font-weight: 800; }
+.seg-fila-meta { display: flex; flex-wrap: wrap; gap: .2rem .7rem; font-size: .82rem; color: var(--al-suave); }
+.seg-fila-lado { display: flex; flex-wrap: wrap; gap: .3rem; margin-top: .35rem; }
+.seg-fila.is-marcada { background: rgba(205, 146, 68, .08); }
+@media (min-width: 768px) {
+    .seg-fila { align-items: center; }
+    .seg-fila-cuerpo { display: flex; align-items: center; gap: 1rem; }
+    .seg-fila-cuerpo > div:first-child { flex: 1; min-width: 0; }
+    .seg-fila-lado { margin-top: 0; justify-content: flex-end; max-width: 50%; }
+}
+.seg-accion-fija { position: sticky; bottom: 0; z-index: 15; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem;
+    padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom)); background: var(--al-fondo); border-top: 1px solid var(--al-borde);
+    box-shadow: 0 -6px 16px rgba(15, 23, 42, .08); border-radius: 14px 14px 0 0; }
+.seg-accion-fija .al-btn { min-height: 44px; }
+.seg-accion-fija strong { margin-right: auto; }
+.seg-docentes { max-height: 320px; overflow-y: auto; border: 1px solid var(--al-borde); border-radius: 12px; }
+.seg-docente { display: flex; align-items: center; gap: .65rem; min-height: 48px; padding: .45rem .8rem; border-top: 1px solid var(--al-borde); cursor: pointer; margin: 0; }
+.seg-docente:first-child { border-top: 0; }
+.seg-docente input { width: 1.2rem; height: 1.2rem; accent-color: var(--al-oro); flex: none; }
+.seg-docente span { flex: 1; min-width: 0; font-weight: 700; }
+.seg-docente small { color: var(--al-suave); font-weight: 600; }
+
+/* ── Barras horizontales de resultados ── */
+.seg-resultados { display: grid; gap: 1rem; }
+@media (min-width: 992px) { .seg-resultados { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.seg-var { margin-bottom: 1rem; }
+.seg-var h4 { font-size: .9rem; margin: 0 0 .15rem; }
+.seg-var > p { font-size: .78rem; color: var(--al-suave); margin: 0 0 .4rem; }
+.seg-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .15rem .6rem; align-items: center; margin-bottom: .35rem; font-size: .84rem; }
+.seg-bar-pista { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--al-fondo-2); overflow: hidden; }
+.seg-bar-pista span { display: block; height: 100%; background: var(--al-oro); border-radius: 99px; }
+.seg-bar-valor { font-weight: 800; white-space: nowrap; }
+.seg-bar-valor small { color: var(--al-suave); font-weight: 600; }
+.seg-bar.is-sin-dato { color: var(--al-suave); }
+.seg-bar.is-sin-dato .seg-bar-pista span { background: var(--al-borde); }
+
+/* ── Docente: Mis egresados ── */
+.seg-egresado { padding: 1rem; border-top: 1px solid var(--al-borde); }
+.seg-egresado:first-child { border-top: 0; }
+.seg-egresado-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; }
+.seg-egresado-cab h3 { margin: 0; font-size: 1rem; }
+.seg-egresado-contacto { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
+.seg-egresado-contacto .al-btn, .seg-egresado-acciones .al-btn { min-height: 44px; }
+.seg-egresado-acciones { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+.seg-egresado details { width: 100%; }
+.seg-egresado details > summary { list-style: none; display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+.seg-egresado details > summary::-webkit-details-marker { display: none; }
+.seg-egresado .form-control { font-size: 1rem; }
+.seg-motivos { display: grid; gap: .3rem; margin: .5rem 0; }
+.seg-motivos label { display: flex; align-items: center; gap: .55rem; min-height: 44px; padding: .2rem .6rem; border: 1px solid var(--al-borde); border-radius: 10px; margin: 0; cursor: pointer; font-weight: 600; }
+.seg-motivos input { width: 1.15rem; height: 1.15rem; accent-color: var(--al-mal); flex: none; }
+@media (min-width: 768px) { .seg-motivos { grid-template-columns: 1fr 1fr; } }
+/* Asignar: en el celular el selector de docente va arriba (la lista puede ser larga); desde 992 px, a la derecha y fijo. */
+.seg-asignar { display: flex; flex-direction: column; }
+.seg-asignar-lado { order: -1; }
+@media (min-width: 992px) {
+    .seg-asignar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 0 1rem; align-items: start; }
+    .seg-asignar-lado { order: 0; position: sticky; top: 4rem; }
+    .seg-asignar .seg-accion-fija { grid-column: 1 / -1; }
+    .seg-docentes { max-height: 55vh; }
+}
+
+/* ── Editor del formulario (paso 2): antes en un <style> de la vista ── */
+.seg-fp-lista { list-style: none; margin: 0; padding: 0; counter-reset: pregunta; }
+.seg-fp-item { padding: .9rem 1rem; border-top: 1px solid var(--al-borde); }
+.seg-fp-item:first-child { border-top: 0; }
+.seg-fp-item.is-oculta { opacity: .6; }
+.seg-fp-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .6rem; margin-bottom: .5rem; }
+.seg-fp-num { font-weight: 800; color: var(--al-suave); font-size: .8rem; min-width: 2.2rem; }
+.seg-fp-original { font-size: .85rem; color: var(--al-suave); margin: 0 0 .5rem; }
+.seg-fp-campos { display: grid; gap: .5rem; }
+.seg-fp-campos label { font-size: .8rem; font-weight: 700; margin-bottom: .15rem; display: block; }
+.seg-fp-campos .form-control { font-size: 1rem; }
+.seg-fp-mostrar { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; font-weight: 600; cursor: pointer; margin: 0; }
+.seg-fp-mostrar input { width: 1.15rem; height: 1.15rem; accent-color: var(--al-oro); }
+.seg-fp-seccion { border-top: 1px solid var(--al-borde); }
+.seg-fp-seccion:first-of-type { border-top: 0; }
+.seg-fp-seccion > summary { list-style: none; cursor: pointer; padding: 1rem; display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.seg-fp-seccion > summary::-webkit-details-marker { display: none; }
+.seg-fp-seccion > summary .fa-chevron-down { margin-left: auto; transition: transform .15s; }
+.seg-fp-seccion[open] > summary .fa-chevron-down { transform: rotate(180deg); }
+.seg-fp-extra { border: 1px solid var(--al-borde); border-radius: .75rem; padding: .9rem; margin-bottom: .75rem; background: var(--al-fondo); }
+.seg-fp-extra-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-bottom: .6rem; }
+.seg-fp-extra-cab .seg-fp-orden { margin-left: auto; display: flex; gap: .3rem; }
+.seg-fp-orden .al-btn { min-height: 40px; min-width: 40px; justify-content: center; }
+.seg-fp-barra { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: flex-end;
+    padding: .75rem 1rem max(.75rem, env(safe-area-inset-bottom)); background: var(--al-fondo); border-top: 1px solid var(--al-borde);
+    box-shadow: 0 -6px 16px rgba(15, 23, 42, .08); border-radius: 14px 14px 0 0; }
+.seg-fp-barra .al-btn { min-height: 44px; }
+@media (min-width: 768px) {
+    .seg-fp-campos { grid-template-columns: 3fr 2fr; align-items: end; }
+    .seg-fp-campos .seg-fp-ancho { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .seg-fp-seccion > summary .fa-chevron-down { transition: none; } }

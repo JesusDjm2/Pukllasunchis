@@ -510,13 +510,8 @@ class CampanaAsignacionService
             $registrosAInsertar = [];
 
             foreach ($grupos as $docId => $info) {
-                // Asegurar que el docente conserve su rol institucional 'docente'
-                // y asignar el rol funcional 'seguimiento-egresados' si aún no lo tiene
-                $docUser = User::find($docId);
-                if ($docUser && !$docUser->hasRole('seguimiento-egresados')) {
-                    $docUser->assignRole('seguimiento-egresados');
-                }
-
+                // El docente entrevista por su asignación: NO recibe el rol de Coordinación (seguimiento-egresados),
+                // que le daría acceso a todo el padrón y al editor del formulario.
                 foreach ($info['egresados'] as $egr) {
                     $registrosAInsertar[] = [
                         'campana_id' => $campana->id,
@@ -574,10 +569,7 @@ class CampanaAsignacionService
 
             $nuevoDocente = User::role('docente')->findOrFail($nuevoDocenteId);
 
-            // Asegurar rol funcional al nuevo docente
-            if (!$nuevoDocente->hasRole('seguimiento-egresados')) {
-                $nuevoDocente->assignRole('seguimiento-egresados');
-            }
+            // Sin rol de Coordinación: el acceso del docente sale de la asignación.
 
             // Marcar la asignación anterior como reasignada para preservar el historial
             $docenteAnteriorId = $asignacion->docente_user_id;
@@ -1079,11 +1071,7 @@ class CampanaAsignacionService
                 $k++;
             }
 
-            foreach ($docentes as $docUser) {
-                if (!$docUser->hasRole('seguimiento-egresados')) {
-                    $docUser->assignRole('seguimiento-egresados');
-                }
-            }
+            // Sin rol de Coordinación para los docentes: el acceso sale de la asignación.
 
             if (!empty($registros)) {
                 foreach (array_chunk($registros, 100) as $chunk) {

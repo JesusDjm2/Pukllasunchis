@@ -1,4 +1,5 @@
-{{-- Detalle legible de una respuesta de la encuesta de seguimiento. Espera $d (array con los datos respondidos). --}}
+{{-- Detalle legible de una respuesta de la encuesta de seguimiento. Espera $d (array con los datos respondidos) y,
+     opcional, $preguntas (clave => texto de las preguntas propias del formulario con que se respondió). --}}
 @php
     $d = $d ?? [];
     $si = fn ($v) => $v === null || $v === '' ? null : ($v === true || $v === 'si' || $v === 1 || $v === '1' ? 'Sí' : ($v === false || $v === 'no' ? 'No' : $v));
@@ -26,6 +27,12 @@
         'Reporta discrepancia' => ! empty($d['discrepancia']['reportar']) ? ($d['discrepancia']['detalle'] ?? 'Sí') : null,
         'Lugar para encuentros' => $d['encuentros']['lugar'] ?? null,
     ], fn ($v) => $v !== null && $v !== '');
+    // Preguntas propias de la campaña: $preguntas = [clave => texto de la pregunta] del formulario con que se respondió.
+    $preguntas = $preguntas ?? [];
+    foreach ($d['extra'] ?? [] as $clave => $valor) {
+        if ($valor === null || $valor === '') continue;
+        $filas[$preguntas[$clave] ?? 'Pregunta de campaña'] = $valor === 'si' ? 'Sí' : ($valor === 'no' ? 'No' : $valor);
+    }
 @endphp
 @if ($filas || ! empty($d['trabajos']))
     <dl class="al-datos mb-2">

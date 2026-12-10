@@ -73,6 +73,9 @@ class PerfilTerritorialService
             'discrepancia' => 'sometimes|array:reportar,detalle',
             'discrepancia.reportar' => 'nullable|boolean',
             'discrepancia.detalle' => 'nullable|string|max:2000',
+            // Preguntas propias de la campaña: su contenido se valida contra el formulario (FormularioSeguimientoService).
+            'extra' => 'sometimes|nullable|array|max:30',
+            'extra.*' => 'nullable',
         ];
         foreach (['residencia', 'trabajos.*.lugar'] as $prefix) {
             $rules[$prefix] = 'sometimes|array:departamento,provincia,distrito,localidad,ubigeo,comunidad_tipo,comunidad_nombre,lugar_id,latitud,longitud';
@@ -145,18 +148,27 @@ class PerfilTerritorialService
         $data = $this->validar($input);
         $canal ??= (int) auth()->id() === $userId ? 'egresado' : 'entrevista';
         if (!$campanaId && (int)auth()->id()===$userId) {
-            $vigentes=\App\Models\SeguimientoEgresado\AsignacionCampana::activos()->where('egresado_user_id',$userId)->whereHas('campana',fn($q)=>$q->whereIn('estado',['activa','activo'])->where(fn($d)=>$d->whereNull('fecha_inicio')->orWhere('fecha_inicio','<=',now()->toDateString()))->where(fn($d)=>$d->whereNull('fecha_fin')->orWhere('fecha_fin','>=',now()->toDateString())))->pluck('campana_id')->unique();
-            // No adivinar atribución cuando concurren varias campañas.
-            if($vigentes->count()===1) $campanaId=(int)$vigentes->first();
+            // La misma campaña cuyo formulario se le mostró (asignado o dentro del público de una campaña en curso).
+            $campanaId = app(FormularioSeguimientoService::class)->campanaParaEgresado($userId);
         }
-        return DB::transaction(function () use ($userId, $data, $campanaId, $canal) {
+        // Preguntas propias: se validan contra el formulario de la campaña a la que se atribuye la respuesta.
+        $formularios = app(FormularioSeguimientoService::class);
+        $formulario = $formularios->paraFormulario($campanaId);
+        // Las obligatorias ya se exigieron al enviar el formulario sin sesión; al validarlo no se vuelven a exigir.
+        $data['extra'] = $formularios->validarExtras($formulario, (array) ($data['extra'] ?? []), $canal !== 'formulario_publico');
+        $vinculo = \Illuminate\Support\Facades\Schema::hasColumn('egresado_perfil_versiones', 'campana_id')
+            ? ['campana_id' => $campanaId, 'formulario_id' => $formulario['id'], 'formulario_version' => $formulario['version']] : [];
+        return DB::transaction(function () use ($userId, $data, $campanaId, $canal, $vinculo) {
             if ($campanaId) {
                 $c=\App\Models\SeguimientoEgresado\Campana::lockForUpdate()->findOrFail($campanaId);
                 abort_unless(in_array(strtolower($c->estado),['activo','activa']) && (!$c->fecha_inicio || $c->fecha_inicio<=now()->toDateString()) && (!$c->fecha_fin || $c->fecha_fin>=now()->toDateString()),422,'La campaña ya no está vigente.');
             }
             User::whereKey($userId)->lockForUpdate()->firstOrFail();
             $previous = $this->actual($userId);
+            // Las preguntas propias pertenecen a cada campaña: no se arrastran de una respuesta anterior.
+            unset($previous['extra']);
             $profile = array_replace_recursive($previous, $data);
+            $profile['extra'] = $data['extra'];
             if (array_key_exists('trabajos', $data)) $profile['trabajos'] = $data['trabajos'];
             if (isset($data['comunidad']['vinculos'])) $profile['comunidad']['vinculos'] = $data['comunidad']['vinculos'];
             if (isset($data['residencia'])) $profile['residencia'] = $this->lugar($data['residencia']);
@@ -210,7 +222,7 @@ class PerfilTerritorialService
                 'canal' => \Illuminate\Support\Facades\Schema::hasColumn('egresado_perfil_versiones', 'canal') ? $canal : null,
                 'datos' => json_encode($profile, JSON_UNESCAPED_UNICODE),
                 'confirmado_at' => now(), 'created_at' => now(), 'updated_at' => now(),
-            ], fn ($v) => $v !== null));
+            ] + $vinculo, fn ($v) => $v !== null));
             $support = $data['apoyo'] ?? [];
             if (!empty($support['solicitar']) && !empty($support['tema']) && $support !== ($previous['apoyo'] ?? [])) {
                 $user = User::findOrFail($userId);
@@ -294,13 +306,20 @@ class PerfilTerritorialService
      */
     public function guardarRespuestaPublica(int $userId, array $input): int
     {
-        $datos = $this->soloRespondido($this->validar($input));
+        $datos = $this->validar($input);
+        $formularios = app(FormularioSeguimientoService::class);
+        // La campaña en curso que le corresponde (asignado o dentro de su público): la misma del formulario mostrado.
+        $campanaId = $formularios->campanaParaEgresado($userId);
+        $formulario = $formularios->paraFormulario($campanaId);
+        $datos['extra'] = $formularios->validarExtras($formulario, (array) ($datos['extra'] ?? []));
+        $datos = $this->soloRespondido($datos);
         if ($datos === []) {
             throw ValidationException::withMessages(['formulario' => 'Responde al menos una pregunta antes de enviar.']);
         }
 
         return DB::table('egresado_respuestas_publicas')->insertGetId([
-            'user_id' => $userId, 'campana_id' => $this->campanaVigenteUnica(),
+            'user_id' => $userId, 'campana_id' => $campanaId,
+            'formulario_id' => $formulario['id'], 'formulario_version' => $formulario['version'],
             'datos' => json_encode($datos, JSON_UNESCAPED_UNICODE), 'estado' => 'por_verificar',
             'created_at' => now(), 'updated_at' => now(),
         ]);

@@ -59,19 +59,39 @@ class BolsaTrabajoOfertaController extends Controller
     public function index(Request $request)
     {
         $this->ensureAdminBolsa();
+        $f = $request->validate([
+            'buscar' => 'nullable|string|max:100',
+            'estado' => 'nullable|in:vigente,por_vencer,vencida,programada',
+            'anio' => 'nullable|integer|min:2000|max:2100',
+            'mes' => 'nullable|integer|between:1,12',
+        ]);
 
-        $query = BolsaTrabajoOferta::query()
-            ->orderByDesc('created_at')
-            ->orderByDesc('id');
+        // Vigencia = publicación + DIAS_VIGENCIA (calculada, igual que BolsaTrabajoOferta::vigente).
+        $hoy = now()->startOfDay();
+        $inicioVigencia = $hoy->copy()->subDays(BolsaTrabajoOferta::DIAS_VIGENCIA)->toDateString();
+        $porVencerDesde = $hoy->copy()->subDays(BolsaTrabajoOferta::DIAS_VIGENCIA - 5)->toDateString();
+        $estados = [
+            'vigente' => fn ($q) => $q->whereBetween('fecha_publicacion', [$inicioVigencia, $hoy->toDateString()]),
+            'por_vencer' => fn ($q) => $q->whereBetween('fecha_publicacion', [$inicioVigencia, $porVencerDesde]),
+            'vencida' => fn ($q) => $q->where('fecha_publicacion', '<', $inicioVigencia),
+            'programada' => fn ($q) => $q->where('fecha_publicacion', '>', $hoy->toDateString()),
+        ];
 
-        if ($request->filled('anio')) {
-            $query->where('anio', (int) $request->anio);
+        $base = BolsaTrabajoOferta::query()
+            ->when($f['anio'] ?? null, fn ($q, $v) => $q->where('anio', (int) $v))
+            ->when($f['mes'] ?? null, fn ($q, $v) => $q->where('mes', (int) $v))
+            ->when(trim($f['buscar'] ?? ''), fn ($q, $b) => $q->where(fn ($w) => $w->where('nombre', 'like', "%$b%")
+                ->orWhere('nombre_publicador', 'like', "%$b%")->orWhere('detalles', 'like', "%$b%")));
+
+        $resumen = ['total' => (clone $base)->count()];
+        foreach ($estados as $clave => $filtro) {
+            $resumen[$clave] = $filtro(clone $base)->count();
         }
-        if ($request->filled('mes')) {
-            $query->where('mes', (int) $request->mes);
-        }
 
-        $ofertas = $query->get();
+        $ofertas = (clone $base)
+            ->when($f['estado'] ?? null, fn ($q, $e) => $estados[$e]($q))
+            ->orderByDesc('fecha_publicacion')->orderByDesc('id')
+            ->paginate(12)->withQueryString();
         $anios = BolsaTrabajoOferta::query()->select('anio')->distinct()->orderByDesc('anio')->pluck('anio');
         $mesesNombres = [
             1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril',
@@ -81,7 +101,7 @@ class BolsaTrabajoOfertaController extends Controller
 
         $docente = auth()->user()?->docente;
 
-        return view('bolsa.ofertas.index', compact('ofertas', 'anios', 'mesesNombres', 'docente'));
+        return view('bolsa.ofertas.index', compact('ofertas', 'anios', 'mesesNombres', 'docente', 'resumen', 'f'));
     }
 
     public function edit(BolsaTrabajoOferta $oferta)
@@ -134,8 +154,8 @@ class BolsaTrabajoOfertaController extends Controller
 
         $oferta->update($data);
 
-        return redirect()->route('bolsa-trabajo.ofertas.index', $request->only(['anio', 'mes']))
-            ->with('success', 'Registro actualizado correctamente.');
+        return redirect()->route('bolsa-trabajo.ofertas.index', array_filter($request->only(['anio', 'mes', 'estado', 'buscar'])))
+            ->with('success', 'Oferta actualizada correctamente.');
     }
 
     public function destroy(Request $request, BolsaTrabajoOferta $oferta)
@@ -147,8 +167,8 @@ class BolsaTrabajoOfertaController extends Controller
         }
         $oferta->delete();
 
-        return redirect()->route('bolsa-trabajo.ofertas.index', $request->only(['anio', 'mes']))
-            ->with('success', 'Registro eliminado.');
+        return redirect()->route('bolsa-trabajo.ofertas.index', array_filter($request->only(['anio', 'mes', 'estado', 'buscar'])))
+            ->with('success', 'Oferta eliminada.');
     }
 
     private function ensureAdminBolsa(): void

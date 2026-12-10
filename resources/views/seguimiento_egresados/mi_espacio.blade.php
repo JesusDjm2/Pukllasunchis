@@ -6,7 +6,11 @@
 @if($esEntrevista)
 <x-seguimiento.encabezado seccion="entrevistas" :titulo="'Entrevista · ' . $titular->name . ' ' . $titular->apellidos"
     subtitulo="Preguntas de la campaña, ya llenadas con lo que se sabe de su perfil. Al guardar se actualiza su ficha de egresado.">
-    <a href="{{ route('seguimiento-egresados.mis-asignaciones', array_filter(['campana_id' => $campanaId, 'grupo_formacion' => $grupoFormacion ?? null])) }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Volver a Mis entrevistas</a>
+    @if (app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class)->esPersonalGestion() && $campanaId)
+        <a href="{{ route('seguimiento.campanas.avance', $campanaId) }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Volver al avance de la campaña</a>
+    @else
+        <a href="{{ route('seguimiento-egresados.mis-asignaciones') }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Volver a Mis egresados</a>
+    @endif
 </x-seguimiento.encabezado>
 @else
 <x-seguimiento.encabezado seccion="mi" titulo="Mi seguimiento"
@@ -21,6 +25,8 @@
         <p><span class="seg-origen-chip seg-origen-institucional"><i class="fas fa-bullhorn"></i> Campaña: {{ $campana->nombre }} ({{ $campana->codigo }})</span>
         <span class="seg-origen-chip seg-origen-confirmado">Titular: {{ $titular->name }} {{ $titular->apellidos }} · DNI {{ $titular->dni ?: ($titular->alumno?->dni ?: ($titular->alumnoB?->dni ?: 'Sin DNI')) }}</span></p>
     @endif
+@elseif(!empty($campana))
+    <p><span class="seg-origen-chip seg-origen-institucional"><i class="fas fa-bullhorn"></i> Respondes: {{ $campana->nombre }} · hasta el {{ \Carbon\Carbon::parse($campana->fecha_fin)->format('d/m/Y') }}</span></p>
 @endif
 <p><strong>Grupo de formación: {{ $clasificacion['etiqueta'] }}</strong> ·
 @if(($clasificacion['fuente'] ?? '') === 'trayectoria_evento_egreso')
@@ -167,6 +173,21 @@
 @endif
 </section>
 
+@if(!empty($fichaRegistro['datos']))
+    {{-- Lo que la escuela ya sabe por la ficha de registro/matrícula: referencia para no volver a preguntar a ciegas. --}}
+    <details class="seg-ficha-registro mb-3" open>
+        <summary><strong>Lo que ya sabemos por {{ $esEntrevista ? 'su' : 'tu' }} ficha de registro</strong>
+            @if($fichaRegistro['actualizada'])<small class="text-muted"> · última actualización en matrícula: {{ $fichaRegistro['actualizada'] }}</small>@endif
+        </summary>
+        <p class="mb-2"><small>Datos que {{ $esEntrevista ? 'llenó' : 'llenaste' }} como estudiante. Correo, celular y residencia ya vienen precargados abajo; confírmalos o corrígelos. El trabajo de la ficha corresponde a la etapa de estudios.</small></p>
+        <dl class="al-datos mb-0">
+            @foreach($fichaRegistro['datos'] as $etiqueta => $valor)
+                <div class="al-dato"><dt>{{ $etiqueta }}</dt><dd>{{ $valor }}</dd></div>
+            @endforeach
+        </dl>
+    </details>
+@endif
+
 @include('seguimiento_egresados.partials.formulario_perfil', ['esPublico' => false])
 
 @unless($esEntrevista)
@@ -226,7 +247,7 @@
 @endsection
 @push('scripts')
 <script>
-window.PUKLLA_PERFIL = {respuestaPublicaId: @json($respuestaEnUso), datos: @json($datos), borrador: @json($borrador), esEntrevista: @json($esEntrevista), campanaId: @json($campanaId), guardar: @json($esEntrevista ? route('seguimiento.panel.entrevista.guardar', ['egresado'=>$titular->id]) : route('seguimiento.mi-espacio.guardar')), draft: @json(route('seguimiento.mi-espacio.borrador')), divisiones: @json(route('seguimiento.divisiones')), lugares: @json(route('seguimiento.lugares'))};
+window.PUKLLA_PERFIL = {formulario: @json($formulario), respuestaPublicaId: @json($respuestaEnUso), datos: @json($datos), borrador: @json($borrador), esEntrevista: @json($esEntrevista), campanaId: @json($campanaId), guardar: @json($esEntrevista ? route('seguimiento.panel.entrevista.guardar', ['egresado'=>$titular->id]) : route('seguimiento.mi-espacio.guardar')), draft: @json(route('seguimiento.mi-espacio.borrador')), divisiones: @json(route('seguimiento.divisiones')), lugares: @json(route('seguimiento.lugares'))};
 
 const btnConfirmarSinCambios = document.getElementById('btn-confirmar-sin-cambios');
 if (btnConfirmarSinCambios) {

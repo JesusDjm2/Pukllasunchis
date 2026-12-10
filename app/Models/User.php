@@ -191,7 +191,7 @@ class User extends Authenticatable
         }
         $segAuth = app(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::class);
         if ($segAuth->esPersonalGestion($this)) {
-            return route('seguimiento.panel.coordinacion');
+            return route('seguimiento.campanas.index');
         }
         if ($segAuth->esDocenteOEntrevistador($this)) {
             return route('seguimiento-egresados.mis-asignaciones');

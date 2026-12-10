@@ -93,7 +93,7 @@
                         <span class="al-badge {{ $p->estado === 'descartada' ? 'is-muted' : 'is-warn' }}">{{ $p->estado === 'descartada' ? 'Descartada' : 'Por verificar' }}</span>
                     </summary>
                     <div class="mt-2">
-                        @include('seguimiento_egresados.partials.respuesta_detalle', ['d' => json_decode($p->datos, true)])
+                        @include('seguimiento_egresados.partials.respuesta_detalle', ['d' => json_decode($p->datos, true), 'preguntas' => $preguntasExtra[$p->formulario_id ?? 0] ?? []])
                         @if ($p->estado === 'por_verificar')
                             <div class="d-flex flex-wrap align-items-start mt-2" style="gap:.5rem;">
                                 <form method="POST" action="{{ route('seguimiento.respuestas.validar', $p->id) }}">@csrf
@@ -133,8 +133,9 @@
                         <span class="al-badge {{ $chipCanal[$canal] ?? 'is-muted' }}">{{ $canales[$canal] ?? $canal }}</span>
                         @if ($canal !== 'egresado' && $v->reg_name)<span class="small text-muted">por {{ $v->reg_name }} {{ $v->reg_apellidos }}</span>@endif
                         @if (($dv['trabaja'] ?? null) === 'si')<span class="al-badge is-ok">Trabaja</span>@elseif (($dv['trabaja'] ?? null) === 'no')<span class="al-badge is-muted">No trabaja</span>@endif
+                        @if ($v->campana_id)<span class="al-badge is-info"><i class="fas fa-bullhorn"></i> {{ $campanas->firstWhere('id', $v->campana_id)?->nombre ?? 'Campaña '.$v->campana_id }}</span>@endif
                     </summary>
-                    <div class="mt-2">@include('seguimiento_egresados.partials.respuesta_detalle', ['d' => $dv])</div>
+                    <div class="mt-2">@include('seguimiento_egresados.partials.respuesta_detalle', ['d' => $dv, 'preguntas' => $preguntasExtra[$v->formulario_id] ?? []])</div>
                 </details>
             </li>
         @empty

@@ -227,11 +227,22 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
     Route::delete('/grupos/{id}', [App\Http\Controllers\SeguimientoEgresadoController::class, 'eliminarGrupo'])
         ->name('seguimiento-egresados.grupos.eliminar');
 
-    // Gestión Operativa de Campañas, Asignación Equilibrada y Monitoreo (Fase Campañas con Docentes y Egresados Reales)
-    Route::get('/campanas/gestion', [App\Http\Controllers\SeguimientoCampanaController::class, 'gestion'])
-        ->name('seguimiento.campanas.gestion');
-    Route::get('/campanas/gestion-alias', [App\Http\Controllers\SeguimientoCampanaController::class, 'gestion'])
-        ->name('seguimiento-egresados.campanas.gestion');
+    // Campañas, en el orden en que las trabaja Coordinación (CampanasSeguimientoController):
+    // lista por periodo → 1 datos y público → 2 formulario (seguimiento.formulario) → 3 asignar → 4 avance → 5 resultados.
+    Route::get('/campanas', [App\Http\Controllers\CampanasSeguimientoController::class, 'index'])->name('seguimiento.campanas.index');
+    Route::post('/campanas', [App\Http\Controllers\CampanasSeguimientoController::class, 'guardar'])->middleware('throttle:30,1')->name('seguimiento.campanas.guardar');
+    Route::get('/campanas/{campana}/datos', [App\Http\Controllers\CampanasSeguimientoController::class, 'datos'])->whereNumber('campana')->name('seguimiento.campanas.datos');
+    Route::put('/campanas/{campana}', [App\Http\Controllers\CampanasSeguimientoController::class, 'actualizar'])->whereNumber('campana')->name('seguimiento.campanas.actualizar');
+    Route::get('/campanas/{campana}/asignar', [App\Http\Controllers\CampanasSeguimientoController::class, 'asignar'])->whereNumber('campana')->name('seguimiento.campanas.asignar');
+    Route::post('/campanas/{campana}/asignar', [App\Http\Controllers\CampanasSeguimientoController::class, 'asignarGuardar'])->whereNumber('campana')->middleware('throttle:60,1')->name('seguimiento.campanas.asignar.guardar');
+    Route::get('/campanas/{campana}/avance', [App\Http\Controllers\CampanasSeguimientoController::class, 'avance'])->whereNumber('campana')->name('seguimiento.campanas.avance');
+    Route::get('/campanas/{campana}/resultados', [App\Http\Controllers\CampanasSeguimientoController::class, 'resultados'])->whereNumber('campana')->name('seguimiento.campanas.resultados');
+    // Docente: «No se pudo contactar» (o quitar esa marca) sobre una asignación propia.
+    Route::post('/asignaciones/{asignacion}/no-contacto', [App\Http\Controllers\CampanasSeguimientoController::class, 'noContacto'])->whereNumber('asignacion')->middleware('throttle:60,1')->name('seguimiento.asignaciones.no-contacto');
+
+    // Pantallas anteriores de gestión y monitoreo: llevan a las nuevas.
+    Route::get('/campanas/gestion', fn () => redirect()->route('seguimiento.campanas.index'))->name('seguimiento.campanas.gestion');
+    Route::get('/campanas/gestion-alias', fn () => redirect()->route('seguimiento.campanas.index'))->name('seguimiento-egresados.campanas.gestion');
 
     Route::post('/campanas/distribuir/preview', [App\Http\Controllers\SeguimientoCampanaController::class, 'previewDistribucion'])
         ->name('seguimiento.campanas.distribuir.preview');
@@ -243,10 +254,10 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
     Route::post('/campanas/asignar-seleccionados', [App\Http\Controllers\SeguimientoCampanaController::class, 'ejecutarAsignarSeleccionados'])
         ->name('seguimiento.campanas.asignar-seleccionados');
 
-    Route::get('/campanas/{campanaId}/monitoreo', [App\Http\Controllers\SeguimientoCampanaController::class, 'monitoreo'])
-        ->name('seguimiento.campanas.monitoreo');
-    Route::get('/campanas/{campanaId}/monitoreo-alias', [App\Http\Controllers\SeguimientoCampanaController::class, 'monitoreo'])
-        ->name('seguimiento-egresados.campanas.monitoreo');
+    Route::get('/campanas/{campanaId}/monitoreo', fn ($campanaId) => redirect()->route('seguimiento.campanas.avance', (int) $campanaId))
+        ->whereNumber('campanaId')->name('seguimiento.campanas.monitoreo');
+    Route::get('/campanas/{campanaId}/monitoreo-alias', fn ($campanaId) => redirect()->route('seguimiento.campanas.avance', (int) $campanaId))
+        ->whereNumber('campanaId')->name('seguimiento-egresados.campanas.monitoreo');
 
     Route::post('/campanas/reasignar', [App\Http\Controllers\SeguimientoCampanaController::class, 'reasignar'])
         ->name('seguimiento.campanas.reasignar');
@@ -256,10 +267,10 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
     Route::get('/campanas/{campanaId}/territorio-alias', [App\Http\Controllers\SeguimientoCampanaController::class, 'territorio'])
         ->name('seguimiento-egresados.campanas.territorio');
 
-    // Panel del Docente: "Mis Egresados Asignados"
-    Route::get('/mis-asignaciones', [App\Http\Controllers\SeguimientoCampanaController::class, 'misAsignaciones'])
+    // Docente: «Mis egresados» (llenar el formulario de cada uno o registrar que no se pudo contactar).
+    Route::get('/mis-asignaciones', [App\Http\Controllers\CampanasSeguimientoController::class, 'misEgresados'])
         ->name('seguimiento-egresados.mis-asignaciones');
-    Route::get('/mis-asignaciones-alias', [App\Http\Controllers\SeguimientoCampanaController::class, 'misAsignaciones'])
+    Route::get('/mis-asignaciones-alias', [App\Http\Controllers\CampanasSeguimientoController::class, 'misEgresados'])
         ->name('seguimiento.docente.mis-asignaciones');
 
     // Bandeja de respuestas de la encuesta (Coordinación): por verificar (sin sesión) y registradas en perfiles.
@@ -485,6 +496,11 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
 
 Route::middleware('auth')->prefix('seguimiento-egresados/panel')->group(function () {
     Route::get('/coordinacion', [App\Http\Controllers\SeguimientoPanelController::class,'coordinacion'])->name('seguimiento.panel.coordinacion');
+    // Formulario de seguimiento (plantilla base y copia por campaña): lo ven Coordinación y admin; lo editan Coordinación y super-admin.
+    Route::get('/formulario', [App\Http\Controllers\SeguimientoFormularioController::class, 'editar'])->name('seguimiento.formulario');
+    Route::post('/formulario', [App\Http\Controllers\SeguimientoFormularioController::class, 'guardar'])->middleware('throttle:30,1')->name('seguimiento.formulario.guardar');
+    Route::get('/formulario/vista-previa', [App\Http\Controllers\SeguimientoFormularioController::class, 'vistaPrevia'])->name('seguimiento.formulario.vista-previa');
+    Route::post('/formulario/copiar', [App\Http\Controllers\SeguimientoFormularioController::class, 'copiar'])->middleware('throttle:30,1')->name('seguimiento.formulario.copiar');
     Route::post('/campanas', [App\Http\Controllers\SeguimientoPanelController::class,'crearCampana'])->name('seguimiento.panel.campana');
     Route::post('/casos/{caso}', [App\Http\Controllers\SeguimientoPanelController::class,'gestionarCaso'])->name('seguimiento.panel.caso');
     Route::post('/campanas/{campana}/cerrar', [App\Http\Controllers\SeguimientoPanelController::class,'cerrarCampana'])->name('seguimiento.panel.cerrar');

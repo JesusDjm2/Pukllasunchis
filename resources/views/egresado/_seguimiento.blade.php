@@ -19,11 +19,18 @@
                 </div></div>
             @endif
             @if ($seguimientoEgresado['campana'])
-                <div class="al-aviso is-info"><i class="fas fa-bullhorn"></i><div>
-                    <strong>{{ $seguimientoEgresado['campana']->nombre }}</strong> está en curso
-                    @if ($seguimientoEgresado['campana']->fecha_fin) hasta el {{ \Carbon\Carbon::parse($seguimientoEgresado['campana']->fecha_fin)->format('d/m/Y') }}@endif.
-                    Confirma o actualiza tus datos; un docente también podría llamarte para conversar.
-                </div></div>
+                @if (! empty($seguimientoEgresado['campana_respondida']))
+                    <div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>
+                        Ya respondiste <strong>{{ $seguimientoEgresado['campana']->nombre }}</strong>. ¡Gracias! Puedes corregir tus respuestas hasta el
+                        {{ \Carbon\Carbon::parse($seguimientoEgresado['campana']->fecha_fin)->format('d/m/Y') }}.
+                    </div></div>
+                @else
+                    <div class="al-aviso is-warn"><i class="fas fa-bullhorn"></i><div>
+                        <strong>{{ $seguimientoEgresado['campana']->nombre }}</strong>: responde el formulario hasta el
+                        {{ \Carbon\Carbon::parse($seguimientoEgresado['campana']->fecha_fin)->format('d/m/Y') }}. Toma unos minutos; si no puedes, un docente podría llamarte para llenarlo contigo.
+                        <div class="mt-2"><a href="{{ route('seguimiento.mi-espacio') }}" class="al-btn al-btn-oro al-btn-sm" style="min-height:44px;"><i class="fas fa-clipboard-list"></i> Responder el formulario</a></div>
+                    </div></div>
+                @endif
             @endif
 
             <div class="d-flex justify-content-between small mb-1"><span>Ficha de seguimiento</span><strong>{{ $avanceSeg['porcentaje'] }} %</strong></div>

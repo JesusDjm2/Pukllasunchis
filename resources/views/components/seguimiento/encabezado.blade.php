@@ -4,7 +4,8 @@
     para moverse entre ellas sin perderse. Las acciones propias de cada pantalla van en el slot (botones .al-btn).
 
     Uso: <x-seguimiento.encabezado seccion="laboratorio" titulo="…" subtitulo="…"> …acciones… </x-seguimiento.encabezado>
-    seccion: panel | campanas | respuestas | entrevistas | laboratorio | observatorio | conciliacion | bolsa
+    seccion: campanas | respuestas | panel | entrevistas | laboratorio | observatorio | conciliacion (formulario = campanas)
+    (La Bolsa de trabajo no va en estas pestañas: está en el menú lateral de admin y de Coordinación.)
 --}}
 @props(['seccion', 'titulo', 'subtitulo' => null])
 @php
@@ -13,18 +14,21 @@
     // Cruces, Visor territorial y Conciliación quedan fuera del núcleo por ahora (config/seguimiento.php).
     $extrasEnc = config('seguimiento.modulos_extra');
     $labEnc = $extrasEnc && $autEnc->puedeAccederLaboratorio();
-    $entrevistaEnc = $gestionEnc || $autEnc->esDocenteOEntrevistador();
+    // «Mis entrevistas» es del docente asignado; Coordinación y administración asignan, no entrevistan.
+    $entrevistaEnc = $autEnc->veMisEntrevistas();
     $filtroEnc = array_filter(['grupo_formacion' => request('grupo_formacion')]);
 
+    // Orden del trabajo de Coordinación: las campañas (con su formulario, asignación, avance y resultados) van primero.
+    // El formulario de cada campaña es un paso dentro de la campaña: su pantalla marca la pestaña «Campañas».
+    $seccion = $seccion === 'formulario' ? 'campanas' : $seccion;
     $pestanasEnc = array_filter([
-        'panel' => $gestionEnc ? ['Coordinación', 'fa-th-large', route('seguimiento.panel.coordinacion', $filtroEnc)] : null,
-        'campanas' => $gestionEnc ? ['Campañas y asignaciones', 'fa-bullhorn', route('seguimiento.campanas.gestion', $filtroEnc)] : null,
+        'campanas' => $gestionEnc ? ['Campañas', 'fa-bullhorn', route('seguimiento.campanas.index')] : null,
         'respuestas' => $gestionEnc ? ['Respuestas', 'fa-clipboard-list', route('seguimiento.respuestas', $filtroEnc)] : null,
-        'entrevistas' => $entrevistaEnc ? ['Mis entrevistas', 'fa-phone', route('seguimiento-egresados.mis-asignaciones', $filtroEnc)] : null,
+        'panel' => $gestionEnc ? ['Egresados y apoyos', 'fa-hands-helping', route('seguimiento.panel.coordinacion', $filtroEnc)] : null,
+        'entrevistas' => $entrevistaEnc ? ['Mis egresados', 'fa-user-graduate', route('seguimiento-egresados.mis-asignaciones')] : null,
         'laboratorio' => $labEnc ? ['Cruces y exportaciones', 'fa-chart-bar', route('seguimiento.laboratorio', $filtroEnc)] : null,
         'observatorio' => $labEnc ? ['Visor territorial', 'fa-map-marked-alt', route('seguimiento.observatorio-conectado', $filtroEnc)] : null,
         'conciliacion' => $extrasEnc && $gestionEnc ? ['Conciliación histórica', 'fa-link', route('seguimiento.panel.conciliacion')] : null,
-        'bolsa' => $gestionEnc ? ['Bolsa de trabajo', 'fa-briefcase', route('bolsa-trabajo.ofertas.index')] : null,
     ]);
 @endphp
 <section class="al-hero pk-seg-hero">

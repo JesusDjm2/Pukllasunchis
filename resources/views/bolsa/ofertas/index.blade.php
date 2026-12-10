@@ -1,353 +1,225 @@
-@php
-    $__u = auth()->user();
-    $__layout = $__u && $__u->hasRole("admin")
-        ? "layouts.admin"
-        : ($__u && $__u->hasRole("docente")
-            ? "layouts.docente"
-            : "layouts.bolsa");
-@endphp
-@extends($__layout)
-@section('titulo', 'Ofertas Bolsa de Trabajo')
+{{-- Bolsa de trabajo · gestión de ofertas (admin, super-admin, adminB, Coordinación de seguimiento y docentes).
+     layouts.seguimiento elige el layout de cada rol y aplica el sistema de diseño .al-ui. Mobile first. --}}
+@extends('layouts.seguimiento')
+@section('titulo', 'Bolsa de trabajo · Ofertas')
+@push('styles')
+<style>
+    .bt-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+    @media (min-width: 640px) { .bt-grid { grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr)); } }
+    .bt-oferta { display: flex; flex-direction: column; overflow: hidden; margin: 0; height: 100%; }
+    .bt-media { position: relative; aspect-ratio: 16 / 9; background: var(--al-fondo-2, #eef1f5); border: 0; padding: 0; width: 100%; display: block; }
+    .bt-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    button.bt-media { cursor: zoom-in; }
+    .bt-media-vacia { display: flex; align-items: center; justify-content: center; color: var(--al-suave, #6b7280); font-size: 2rem; }
+    .bt-estado { position: absolute; top: .6rem; left: .6rem; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); }
+    .bt-cuerpo { padding: 1rem; display: flex; flex-direction: column; gap: .5rem; flex: 1; }
+    .bt-cuerpo h3 { font-size: 1.05rem; font-weight: 800; margin: 0; line-height: 1.3; overflow-wrap: anywhere; }
+    .bt-meta { display: flex; flex-wrap: wrap; gap: .25rem .75rem; font-size: .85rem; color: var(--al-suave, #6b7280); margin: 0; }
+    .bt-meta i { width: 1rem; text-align: center; }
+    .bt-extracto { font-size: .92rem; margin: 0; color: var(--al-texto, #1f2937); overflow-wrap: anywhere; }
+    .bt-detalle summary { cursor: pointer; font-weight: 700; font-size: .9rem; min-height: 44px; display: flex; align-items: center; color: var(--al-petroleo, #1e3a5f); }
+    .bt-detalle .bt-rico { font-size: .9rem; line-height: 1.5; max-height: 22rem; overflow: auto; padding: .75rem; border-radius: .5rem; background: var(--al-fondo-2, #f6f7f9); overflow-wrap: anywhere; }
+    .bt-rico img { max-width: 100%; height: auto; }
+    .bt-rico p:last-child { margin-bottom: 0; }
+    .bt-acciones { display: flex; gap: .5rem; padding: .75rem 1rem; border-top: 1px solid var(--al-borde, #e5e7eb); margin-top: auto; }
+    .bt-acciones > * { flex: 1; }
+    .bt-acciones .al-btn { width: 100%; justify-content: center; min-height: 44px; }
+    .bt-filtros { display: grid; gap: .5rem; grid-template-columns: 1fr 1fr; padding: 1rem; }
+    .bt-filtros .bt-buscar { grid-column: 1 / -1; }
+    .bt-filtros .form-control { font-size: 1rem; min-height: 44px; }
+    .bt-filtros .bt-botones { grid-column: 1 / -1; display: flex; gap: .5rem; }
+    .bt-filtros .bt-botones .al-btn { min-height: 44px; }
+    @media (min-width: 992px) {
+        .bt-filtros { grid-template-columns: 2fr 1fr 1fr 1fr auto; align-items: end; }
+        .bt-filtros .bt-buscar, .bt-filtros .bt-botones { grid-column: auto; }
+    }
+    .bt-stat-boton { text-decoration: none !important; color: inherit; border: 2px solid transparent; }
+    .bt-stat-boton.is-activo { border-color: var(--al-oro, #cd9244); }
+    #bt-visor { border: 0; padding: 0; background: transparent; max-width: min(92vw, 1100px); }
+    #bt-visor::backdrop { background: rgba(0, 0, 0, .85); }
+    #bt-visor img { max-width: 100%; max-height: 85dvh; display: block; border-radius: .5rem; }
+    #bt-visor form { position: fixed; top: max(.75rem, env(safe-area-inset-top)); right: 1rem; }
+    #bt-visor button { width: 44px; height: 44px; border-radius: 50%; border: 0; font-size: 1.5rem; background: rgba(255, 255, 255, .9); }
+</style>
+@endpush
 @section('contenido')
-    <div class="container-fluid bg-white pt-3 bolsa-admin-ofertas">
-        <div class="d-sm-flex align-items-center justify-content-between mb-3 flex-wrap">
-            <div class="mb-2 mb-sm-0">
-                <h4 class="mb-0 font-weight-bold" style="color:#1e293b;">
-                    <i class="fas fa-briefcase mr-2" style="color:#64748b;"></i>Bolsa de Trabajo &mdash; Ofertas
-                </h4>
-                <small class="text-muted">Ofertas y convocatorias publicadas en la bolsa de trabajo</small>
-            </div>
-            <div>
-                <a href="{{ route('bolsa') }}" class="btn btn-sm btn-info mr-1 mb-1" target="_blank"
-                    rel="noopener noreferrer">Página bolsa de trabajo</a>
-                <a href="{{ route('index') }}" class="btn btn-sm btn-secondary mb-1" target="_blank"
-                    rel="noopener noreferrer">Inicio web</a>
-            </div>
+@php
+    $estadoActual = $f['estado'] ?? null;
+    $filtrosActivos = array_filter(\Illuminate\Support\Arr::only($f, ['buscar', 'anio', 'mes', 'estado']), fn ($v) => $v !== null && $v !== '');
+    $hoy = now()->startOfDay();
+    $estadoDe = function ($o) use ($hoy) {
+        if (! $o->fecha_publicacion) return ['Sin fecha', 'is-muted', null];
+        if ($o->fecha_publicacion->gt($hoy)) return ['Programada', 'is-info', null];
+        $dias = (int) $hoy->diffInDays($o->fechaLimiteVigencia()->copy()->startOfDay(), false);
+        if ($dias < 0) return ['Vencida', 'is-muted', $dias];
+        return $dias <= 5 ? ['Vence pronto', 'is-warn', $dias] : ['Vigente', 'is-ok', $dias];
+    };
+    $tarjetas = [
+        null => ['Todas', 'fa-briefcase', '', $resumen['total']],
+        'vigente' => ['Vigentes', 'fa-check-circle', 'is-ok', $resumen['vigente']],
+        'por_vencer' => ['Vencen en 5 días o menos', 'fa-hourglass-half', 'is-oro', $resumen['por_vencer']],
+        'vencida' => ['Vencidas', 'fa-archive', 'is-mal', $resumen['vencida']],
+    ];
+@endphp
+
+<section class="al-hero">
+    <div class="al-hero-fila">
+        <div class="al-hero-texto">
+            <div class="al-kicker"><i class="fas fa-briefcase"></i> Bolsa de trabajo</div>
+            <h1>Ofertas y convocatorias</h1>
+            <p class="al-hero-sub">Lo que ven estudiantes y egresados en la página de la bolsa. Cada oferta queda vigente {{ \App\Models\BolsaTrabajoOferta::DIAS_VIGENCIA }} días desde su publicación.</p>
         </div>
-
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('success') }}
-                <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-            </div>
-        @endif
-
-        @php
-            $qsEditOferta = http_build_query(
-                array_filter(request()->only(['anio', 'mes']), fn($v) => $v !== null && $v !== ''),
-            );
-        @endphp
-
-        <form method="get" action="{{ route('bolsa-trabajo.ofertas.index') }}" class="form-inline flex-wrap mb-3">
-            <label class="mr-2 small font-weight-bold">Año</label>
-            <select name="anio" class="form-control form-control-sm mr-3 mb-2">
-                <option value="">Todos</option>
-                @foreach ($anios as $a)
-                    <option value="{{ $a }}" {{ request('anio') == $a ? 'selected' : '' }}>{{ $a }}
-                    </option>
-                @endforeach
-            </select>
-            <label class="mr-2 small font-weight-bold">Mes</label>
-            <select name="mes" class="form-control form-control-sm mr-3 mb-2">
-                <option value="">Todos</option>
-                @foreach ($mesesNombres as $num => $label)
-                    <option value="{{ $num }}" {{ (int) request('mes') === $num ? 'selected' : '' }}>
-                        {{ $label }}</option>
-                @endforeach
-            </select>
-            <button type="submit" class="btn btn-primary btn-sm mb-2">Filtrar</button>
-            @if (request()->hasAny(['anio', 'mes']))
-                <a href="{{ route('bolsa-trabajo.ofertas.index') }}"
-                    class="btn btn-outline-secondary btn-sm mb-2 ml-2">Limpiar</a>
-            @endif
-        </form>
-
-        <style>
-            .bolsa-admin-ofertas .bolsa-oferta-img-wrap {
-                position: relative;
-                width: 100%;
-                max-width: 240px;
-                height: 200px;
-                overflow: hidden;
-                cursor: zoom-in;
-                background: #e9ecef;
-                border-radius: 0.35rem;
-            }
-
-            .bolsa-admin-ofertas .bolsa-oferta-img-wrap:focus {
-                outline: 2px solid #4e73df;
-                outline-offset: 2px;
-            }
-
-            .bolsa-admin-ofertas .bolsa-oferta-img-wrap img.bolsa-oferta-img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
-                object-position: center;
-                display: block;
-            }
-
-            .bolsa-admin-ofertas .bolsa-oferta-sin-img {
-                width: 100%;
-                max-width: 240px;
-                height: 200px;
-                min-height: 160px;
-                background: linear-gradient(145deg, #eef1f5 0%, #dee3ea 100%);
-                border: 1px dashed #ced4da;
-                border-radius: 0.35rem;
-                color: #6c757d;
-            }
-
-            .bolsa-admin-ofertas .contenido-rico-bolsa {
-                font-size: 0.9rem;
-                line-height: 1.45;
-                max-height: 240px;
-                overflow-y: auto;
-                padding-right: 0.25rem;
-            }
-
-            .bolsa-admin-ofertas .contenido-rico-bolsa img {
-                max-width: 100%;
-                height: auto;
-            }
-
-            .bolsa-admin-ofertas .contenido-rico-bolsa p:last-child {
-                margin-bottom: 0;
-            }
-
-            .bolsa-admin-ofertas-table td {
-                vertical-align: top;
-            }
-
-            .bolsa-admin-ofertas-table .col-imagen {
-                width: 10%;
-                white-space: nowrap;
-            }
-
-            .bolsa-admin-ofertas-table .col-acciones {
-                width: 1%;
-                min-width: 130px;
-            }
-
-            #bolsaAdminLightboxOverlay {
-                position: fixed;
-                inset: 0;
-                z-index: 20050;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                padding: 3rem 1rem 1rem;
-                box-sizing: border-box;
-                background: rgba(0, 0, 0, 0);
-                opacity: 0;
-                visibility: hidden;
-                pointer-events: none;
-                transition: background 0.38s ease, opacity 0.38s ease, visibility 0.38s ease;
-            }
-
-            #bolsaAdminLightboxOverlay.is-open {
-                background: rgba(0, 0, 0, 0.88);
-                opacity: 1;
-                visibility: visible;
-                pointer-events: auto;
-            }
-
-            #bolsaAdminLightboxOverlay img {
-                max-width: 100%;
-                max-height: 90vh;
-                width: auto;
-                height: auto;
-                object-fit: contain;
-                border-radius: 6px;
-                box-shadow: 0 12px 48px rgba(0, 0, 0, 0.55);
-                transform: scale(0.94) translateY(8px);
-                opacity: 0;
-                transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.38s ease,
-                    box-shadow 0.42s ease;
-            }
-
-            #bolsaAdminLightboxOverlay.is-open img {
-                transform: scale(1) translateY(0);
-                opacity: 1;
-            }
-
-            #bolsaAdminLightboxClose {
-                position: fixed;
-                top: 0.75rem;
-                right: 1rem;
-                z-index: 20051;
-                font-size: 2.75rem;
-                line-height: 1;
-                color: #fff;
-                background: transparent;
-                border: 0;
-                cursor: pointer;
-                padding: 0.25rem 0.5rem;
-                text-shadow: 0 1px 4px #000;
-            }
-
-            #bolsaAdminLightboxClose:hover {
-                color: #f8f9fa;
-            }
-
-            @media (prefers-reduced-motion: reduce) {
-
-                #bolsaAdminLightboxOverlay,
-                #bolsaAdminLightboxOverlay img {
-                    transition: none !important;
-                }
-            }
-        </style>
-        
-        <div id="bolsaAdminLightboxOverlay" role="dialog" aria-modal="true" aria-label="Vista ampliada de imagen"
-            onclick="if (event.target === this) bolsaAdminLightboxClose();">
-            <button type="button" id="bolsaAdminLightboxClose" onclick="bolsaAdminLightboxClose();"
-                aria-label="Cerrar">&times;</button>
-            <img id="bolsaAdminLightboxImg" src="" alt="">
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover bolsa-admin-ofertas-table mb-0">
-                <thead class="thead-light">
-                    <tr>
-                        <th class="col-imagen">Imagen</th>
-                        <th>Registro (vista previa)</th>
-                        <th class="col-acciones">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse ($ofertas as $o)
-                        <tr>
-                            <td class="col-imagen p-2">
-                                @if ($o->imagen)
-                                    <div class="bolsa-oferta-img-wrap bolsa-admin-oferta-img-trigger" role="button"
-                                        tabindex="0" data-full="{{ e(asset($o->imagen)) }}"
-                                        title="Clic para ampliar">
-                                        <img src="{{ asset($o->imagen) }}" class="bolsa-oferta-img"
-                                            alt="{{ $o->nombre }}" loading="lazy">
-                                    </div>
-                                @else
-                                    <div
-                                        class="bolsa-oferta-sin-img d-flex flex-column align-items-center justify-content-center px-2">
-                                        <i class="fas fa-image fa-2x mb-2 opacity-50" aria-hidden="true"></i>
-                                        <span class="small font-weight-bold text-uppercase"
-                                            style="letter-spacing: .05em;">Sin imagen</span>
-                                    </div>
-                                @endif
-                            </td>
-                            <td class="p-3">
-                                <div class="d-flex flex-wrap justify-content-between align-items-start mb-2">
-                                    <h5 class="mb-1 pr-2">{{ $o->nombre }}</h5>
-                                    <div class="text-right">
-                                        <span class="badge {{ $o->vigente ? 'badge-success' : 'badge-secondary' }}">
-                                            {{ $o->vigente ? 'Vigente' : 'No vigente' }}
-                                        </span>
-                                        <span class="badge badge-info text-wrap">
-                                            {{ $mesesNombres[$o->mes] ?? $o->mes }} {{ $o->anio }}
-                                        </span>
-                                    </div>
-                                </div>
-                                <p class="text-muted small mb-2">
-                                    <i class="far fa-calendar-alt mr-1" aria-hidden="true"></i>
-                                    Publicado: {{ $o->fecha_publicacion?->locale('es')->translatedFormat('d \\d\\e F \\d\\e\\l Y') }}
-                                    &middot; Vigente hasta: {{ $o->fechaLimiteVigencia()?->locale('es')->translatedFormat('d \\d\\e F \\d\\e\\l Y') }}
-                                </p>
-                                <p class="text-muted small mb-2">
-                                    <strong>Publicado por:</strong> {{ $o->nombre_publicador }}
-                                    @if ($o->telefono_publicador)
-                                        &middot; {{ $o->telefono_publicador }}
-                                    @endif
-                                    @if ($o->relacion_publicador)
-                                        &middot; {{ $o->relacion_publicador }}
-                                    @endif
-                                    @if ($o->numero_correo)
-                                        &middot; N° correo/oficio: {{ $o->numero_correo }}
-                                    @endif
-                                </p>
-                                <div class="contenido-rico-bolsa border rounded bg-light p-2">
-                                    {!! $o->detalles !!}
-                                </div>
-                            </td>
-                            <td class="col-acciones p-2">
-                                <a href="{{ route('bolsa-trabajo.ofertas.edit', $o) }}{{ $qsEditOferta !== '' ? '?' . $qsEditOferta : '' }}"
-                                    class="btn btn-warning btn-sm btn-block mb-2">Editar</a>
-                                <form action="{{ route('bolsa-trabajo.ofertas.destroy', $o) }}" method="POST"
-                                    onsubmit="return confirm('¿Eliminar este registro?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <input type="hidden" name="anio" value="{{ request('anio') }}">
-                                    <input type="hidden" name="mes" value="{{ request('mes') }}">
-                                    <button type="submit" class="btn btn-danger btn-sm btn-block">Eliminar</button>
-                                </form>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="3" class="text-center text-muted py-4">No hay registros.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
+        <div class="al-hero-acciones">
+            <a href="{{ route('bolsa') }}" class="al-btn al-btn-oro" target="_blank" rel="noopener"><i class="fas fa-plus"></i> Publicar oferta</a>
+            <a href="{{ route('bolsa') }}" class="al-btn al-btn-claro" target="_blank" rel="noopener"><i class="fas fa-external-link-alt"></i> Ver página pública</a>
         </div>
     </div>
+</section>
 
-    <script>
-        (function() {
-            var bolsaAdminLightboxCloseTimer = null;
+@if (session('success'))
+    <div class="al-aviso is-ok" role="status"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>
+@endif
 
-            window.bolsaAdminLightboxOpen = function(src) {
-                var overlay = document.getElementById('bolsaAdminLightboxOverlay');
-                var img = document.getElementById('bolsaAdminLightboxImg');
-                if (!overlay || !img) return;
-                if (bolsaAdminLightboxCloseTimer) {
-                    clearTimeout(bolsaAdminLightboxCloseTimer);
-                    bolsaAdminLightboxCloseTimer = null;
-                }
-                overlay.classList.remove('is-open');
-                img.removeAttribute('src');
-                img.alt = '';
-                void overlay.offsetWidth;
-                img.src = src;
-                document.body.style.overflow = 'hidden';
-                requestAnimationFrame(function() {
-                    requestAnimationFrame(function() {
-                        overlay.classList.add('is-open');
-                    });
-                });
-            };
+{{-- Indicadores: también filtran por estado --}}
+<div class="al-stats">
+    @foreach ($tarjetas as $clave => [$texto, $icono, $tono, $valor])
+        <a class="al-stat bt-stat-boton {{ $estadoActual === ($clave ?: null) ? 'is-activo' : '' }}"
+           href="{{ route('bolsa-trabajo.ofertas.index', array_filter(array_merge($filtrosActivos, ['estado' => $clave ?: null]))) }}"
+           @if ($estadoActual === ($clave ?: null)) aria-current="true" @endif>
+            <span class="al-stat-icono {{ $tono }}"><i class="fas {{ $icono }}"></i></span>
+            <div><div class="al-stat-valor">{{ $valor }}</div><div class="al-stat-etiqueta">{{ $texto }}</div></div>
+        </a>
+    @endforeach
+</div>
 
-            window.bolsaAdminLightboxClose = function() {
-                var overlay = document.getElementById('bolsaAdminLightboxOverlay');
-                var img = document.getElementById('bolsaAdminLightboxImg');
-                if (!overlay || !img) return;
-                if (!overlay.classList.contains('is-open')) {
-                    return;
-                }
-                overlay.classList.remove('is-open');
-                bolsaAdminLightboxCloseTimer = setTimeout(function() {
-                    img.removeAttribute('src');
-                    img.alt = '';
-                    document.body.style.overflow = '';
-                    bolsaAdminLightboxCloseTimer = null;
-                }, 400);
-            };
+{{-- Filtros --}}
+<form method="GET" action="{{ route('bolsa-trabajo.ofertas.index') }}" class="al-card" role="search">
+    <div class="bt-filtros">
+        <div class="bt-buscar">
+            <label for="bt-buscar" class="small font-weight-bold mb-1">Buscar</label>
+            <input id="bt-buscar" name="buscar" type="search" class="form-control" value="{{ $f['buscar'] ?? '' }}" placeholder="Puesto, institución o publicador">
+        </div>
+        <div>
+            <label for="bt-estado" class="small font-weight-bold mb-1">Estado</label>
+            <select id="bt-estado" name="estado" class="form-control">
+                <option value="">Todos</option>
+                @foreach (['vigente' => 'Vigentes', 'por_vencer' => 'Vencen pronto', 'vencida' => 'Vencidas', 'programada' => 'Programadas'] as $k => $v)
+                    <option value="{{ $k }}" @selected($estadoActual === $k)>{{ $v }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label for="bt-anio" class="small font-weight-bold mb-1">Año</label>
+            <select id="bt-anio" name="anio" class="form-control">
+                <option value="">Todos</option>
+                @foreach ($anios as $a)<option value="{{ $a }}" @selected((int) ($f['anio'] ?? 0) === (int) $a)>{{ $a }}</option>@endforeach
+            </select>
+        </div>
+        <div>
+            <label for="bt-mes" class="small font-weight-bold mb-1">Mes</label>
+            <select id="bt-mes" name="mes" class="form-control">
+                <option value="">Todos</option>
+                @foreach ($mesesNombres as $num => $nombreMes)<option value="{{ $num }}" @selected((int) ($f['mes'] ?? 0) === $num)>{{ $nombreMes }}</option>@endforeach
+            </select>
+        </div>
+        <div class="bt-botones">
+            <button type="submit" class="al-btn al-btn-oro"><i class="fas fa-search"></i> Filtrar</button>
+            @if ($filtrosActivos)
+                <a href="{{ route('bolsa-trabajo.ofertas.index') }}" class="al-btn al-btn-borde">Limpiar</a>
+            @endif
+        </div>
+    </div>
+</form>
 
-            document.addEventListener('DOMContentLoaded', function() {
-                document.querySelectorAll('.bolsa-admin-oferta-img-trigger').forEach(function(el) {
-                    el.addEventListener('click', function() {
-                        bolsaAdminLightboxOpen(this.getAttribute('data-full'));
-                    });
-                    el.addEventListener('keydown', function(e) {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            bolsaAdminLightboxOpen(this.getAttribute('data-full'));
-                        }
-                    });
-                });
-                document.addEventListener('keydown', function(e) {
-                    if (e.key === 'Escape') bolsaAdminLightboxClose();
-                });
-            });
-        })();
-    </script>
+<p class="small text-muted mb-2" aria-live="polite">
+    {{ $ofertas->total() }} {{ $ofertas->total() === 1 ? 'oferta' : 'ofertas' }}{{ $filtrosActivos ? ' con estos filtros' : '' }}
+    @if ($ofertas->total() > $ofertas->count()) · mostrando {{ $ofertas->firstItem() }}–{{ $ofertas->lastItem() }} @endif
+</p>
+
+@if ($ofertas->isEmpty())
+    <div class="al-card"><div class="al-vacio"><i class="fas fa-briefcase"></i>
+        {{ $filtrosActivos ? 'No hay ofertas con estos filtros.' : 'Aún no hay ofertas publicadas.' }}
+    </div></div>
+@else
+    <ul class="bt-grid list-unstyled">
+        @foreach ($ofertas as $o)
+            @php
+                [$estadoTexto, $estadoTono, $dias] = $estadoDe($o);
+                $extracto = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace(['<br>', '</p>', '</li>'], ' ', $o->detalles))))), 180);
+                $qs = array_filter(array_merge($filtrosActivos, ['page' => $ofertas->currentPage() > 1 ? $ofertas->currentPage() : null]));
+            @endphp
+            <li>
+                <article class="al-card bt-oferta" aria-labelledby="bt-o-{{ $o->id }}">
+                    @if ($o->imagen)
+                        <button type="button" class="bt-media" data-visor="{{ asset($o->imagen) }}" aria-label="Ampliar imagen de {{ $o->nombre }}">
+                            <img src="{{ asset($o->imagen) }}" alt="" loading="lazy" decoding="async">
+                            <span class="al-badge {{ $estadoTono }} bt-estado">{{ $estadoTexto }}</span>
+                        </button>
+                    @else
+                        <div class="bt-media bt-media-vacia" aria-hidden="true">
+                            <i class="fas fa-briefcase"></i>
+                            <span class="al-badge {{ $estadoTono }} bt-estado">{{ $estadoTexto }}</span>
+                        </div>
+                    @endif
+                    <div class="bt-cuerpo">
+                        <h3 id="bt-o-{{ $o->id }}">{{ $o->nombre }}</h3>
+                        <p class="bt-meta">
+                            <span><i class="far fa-calendar-alt" aria-hidden="true"></i> {{ $o->fecha_publicacion?->locale('es')->translatedFormat('d M Y') ?? 'Sin fecha' }}</span>
+                            @if ($dias !== null)
+                                <span><i class="far fa-clock" aria-hidden="true"></i>
+                                    @if ($dias < 0) Venció el {{ $o->fechaLimiteVigencia()->locale('es')->translatedFormat('d M') }}
+                                    @elseif ($dias === 0) Vence hoy
+                                    @else Vence en {{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}
+                                    @endif
+                                </span>
+                            @endif
+                        </p>
+                        <p class="bt-meta">
+                            <span><i class="fas fa-user" aria-hidden="true"></i> {{ $o->nombre_publicador }}{{ $o->relacion_publicador ? ' · ' . $o->relacion_publicador : '' }}</span>
+                            @if ($o->telefono_publicador)
+                                <span><i class="fas fa-phone" aria-hidden="true"></i> <a href="tel:{{ preg_replace('/[^0-9+]/', '', $o->telefono_publicador) }}">{{ $o->telefono_publicador }}</a></span>
+                            @endif
+                            @if ($o->numero_correo)<span><i class="fas fa-hashtag" aria-hidden="true"></i> Oficio {{ $o->numero_correo }}</span>@endif
+                        </p>
+                        @if ($extracto !== '')<p class="bt-extracto">{{ $extracto }}</p>@endif
+                        <details class="bt-detalle">
+                            <summary>Ver la oferta completa</summary>
+                            <div class="bt-rico">{!! $o->detalles !!}</div>
+                        </details>
+                    </div>
+                    <div class="bt-acciones">
+                        <a href="{{ route('bolsa-trabajo.ofertas.edit', $o) }}{{ $qs ? '?' . http_build_query($qs) : '' }}" class="al-btn al-btn-borde"><i class="fas fa-pen"></i> Editar</a>
+                        <form action="{{ route('bolsa-trabajo.ofertas.destroy', $o) }}" method="POST" onsubmit="return confirm('¿Eliminar la oferta «{{ addslashes($o->nombre) }}»? No se puede deshacer.');">
+                            @csrf @method('DELETE')
+                            @foreach ($filtrosActivos as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+                            <button type="submit" class="al-btn al-btn-rojo"><i class="fas fa-trash-alt"></i> Eliminar</button>
+                        </form>
+                    </div>
+                </article>
+            </li>
+        @endforeach
+    </ul>
+    @if ($ofertas->hasPages())
+        <div class="mt-3">{{ $ofertas->links() }}</div>
+    @endif
+@endif
+
+<dialog id="bt-visor" aria-label="Imagen ampliada">
+    <form method="dialog"><button type="submit" aria-label="Cerrar">&times;</button></form>
+    <img src="" alt="">
+</dialog>
 @endsection
+@push('scripts')
+<script>
+(() => {
+    const visor = document.getElementById('bt-visor');
+    if (!visor || typeof visor.showModal !== 'function') return;
+    document.querySelectorAll('[data-visor]').forEach(b => b.addEventListener('click', () => {
+        visor.querySelector('img').src = b.dataset.visor;
+        visor.showModal();
+    }));
+    visor.addEventListener('click', e => { if (e.target === visor) visor.close(); });
+    visor.addEventListener('close', () => { visor.querySelector('img').removeAttribute('src'); });
+})();
+</script>
+@endpush

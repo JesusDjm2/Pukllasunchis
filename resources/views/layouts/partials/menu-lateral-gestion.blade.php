@@ -43,6 +43,14 @@
     {{-- ── Seguimiento de Egresados (rol seguimiento-egresados sin rol admin; los admin lo tienen en «Seguimiento») ── --}}
     @unless ($usuarioSb?->hasAnyRole(['admin', 'super-admin']))
         @include('layouts.partials.menu-seguimiento-egresados', ['estilo' => 'pk'])
+        {{-- Coordinación publica y revisa ofertas para egresados (admin la tiene en «Comunicación»). --}}
+        @if ($usuarioSb?->hasRole(\App\Services\SeguimientoEgresado\SeguimientoAutorizacionService::ROL_COORDINACION) && Route::has('bolsa-trabajo.ofertas.index'))
+            <li class="nav-item">
+                <a class="nav-link pk-sb-link {{ request()->routeIs('bolsa-trabajo.*') ? 'is-activo' : '' }}" href="{{ route('bolsa-trabajo.ofertas.index') }}" title="Ofertas de trabajo para egresados">
+                    <span class="pk-sb-icono"><i class="fas fa-briefcase"></i></span><span class="pk-sb-texto">Bolsa de trabajo<small>Ofertas para egresados</small></span>
+                </a>
+            </li>
+        @endif
     @endunless
 
     {{-- ── Tutor ── --}}

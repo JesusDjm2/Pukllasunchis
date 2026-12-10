@@ -1,22 +1,20 @@
-@php
-    $__u = auth()->user();
-    $__layout = $__u && $__u->hasRole("admin")
-        ? "layouts.admin"
-        : ($__u && $__u->hasRole("docente")
-            ? "layouts.docente"
-            : "layouts.bolsa");
-@endphp
-@extends($__layout)
-@section('titulo')
-    <title>Editar oferta — Bolsa de trabajo</title>
-@endsection
+{{-- Mismo layout que el listado: layouts.seguimiento elige el de cada rol y aplica .al-ui. --}}
+@extends('layouts.seguimiento')
+@section('titulo', 'Editar oferta · Bolsa de trabajo')
 @section('contenido')
-    <div class="container-fluid bg-white pt-3">
-        <div class="d-sm-flex align-items-center justify-content-between mb-3">
-            <h4 class="text-primary font-weight-bold mb-0">Editar registro</h4>
-            <a href="{{ route('bolsa-trabajo.ofertas.index', request()->only(['anio', 'mes'])) }}"
-                class="btn btn-sm btn-secondary">Volver</a>
+    <section class="al-hero">
+        <div class="al-hero-fila">
+            <div class="al-hero-texto">
+                <div class="al-kicker"><i class="fas fa-briefcase"></i> Bolsa de trabajo</div>
+                <h1>Editar oferta</h1>
+                <p class="al-hero-sub">{{ $oferta->nombre }}</p>
+            </div>
+            <div class="al-hero-acciones">
+                <a href="{{ route('bolsa-trabajo.ofertas.index', array_filter(request()->only(['anio', 'mes', 'estado', 'buscar', 'page']))) }}" class="al-btn al-btn-claro"><i class="fas fa-arrow-left"></i> Volver a las ofertas</a>
+            </div>
         </div>
+    </section>
+    <div class="al-card"><div class="al-card-cuerpo">
 
         @if ($errors->any())
             <div class="alert alert-danger">
@@ -109,9 +107,12 @@
                 @endif
             </div>
 
-            <button type="submit" class="btn btn-primary btn-sm">Guardar cambios</button>
+            @foreach (['estado', 'buscar'] as $k)
+                @if (request()->filled($k))<input type="hidden" name="{{ $k }}" value="{{ request($k) }}">@endif
+            @endforeach
+            <button type="submit" class="al-btn al-btn-oro" style="min-height:44px;"><i class="fas fa-save"></i> Guardar cambios</button>
         </form>
-    </div>
+    </div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/tinymce@6/tinymce.min.js"></script>
     <script>

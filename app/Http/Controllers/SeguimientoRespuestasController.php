@@ -75,16 +75,22 @@ class SeguimientoRespuestasController extends Controller
                     ->when($f['canal'] === 'entrevista', fn ($y) => $y->whereColumn('v.registrado_por', '!=', 'v.user_id'))
                     ->when($f['canal'] === 'formulario_publico', fn ($y) => $y->whereRaw('1 = 0'))));
             })
-            ->when(! empty($f['campana_id']), fn ($q) => $q->whereExists(fn ($s) => $s->from('egresado_actualizaciones as a')
-                ->whereColumn('a.user_id', 'v.user_id')->where('a.campana_id', $f['campana_id'])))
+            // Cada respuesta guarda su campaña; las anteriores a ese registro se ubican por la actualización de la campaña.
+            ->when(! empty($f['campana_id']), fn ($q) => $q->where(fn ($w) => $w->where('v.campana_id', $f['campana_id'])
+                ->orWhere(fn ($x) => $x->whereNull('v.campana_id')->whereExists(fn ($s) => $s->from('egresado_actualizaciones as a')
+                    ->whereColumn('a.user_id', 'v.user_id')->where('a.campana_id', $f['campana_id'])))))
             ->orderByDesc('v.id')
-            ->select(['v.id', 'v.user_id', 'v.registrado_por', 'v.canal', 'v.datos', 'v.confirmado_at', 'u.name', 'u.apellidos', 'u.dni',
-                'reg.name as reg_name', 'reg.apellidos as reg_apellidos'])
+            ->select(['v.id', 'v.user_id', 'v.registrado_por', 'v.canal', 'v.campana_id', 'v.formulario_id', 'v.datos', 'v.confirmado_at',
+                'u.name', 'u.apellidos', 'u.dni', 'reg.name as reg_name', 'reg.apellidos as reg_apellidos'])
             ->paginate(20)->withQueryString();
 
         $campanas = Campana::orderByDesc('fecha_inicio')->get(['id', 'nombre']);
+        // Texto de las preguntas propias por formulario (la copia de una campaña queda fija desde su primera respuesta).
+        $idsFormulario = collect($versiones->items())->pluck('formulario_id')->merge($pendientes->pluck('formulario_id'))->filter()->unique();
+        $preguntasExtra = DB::table('egresado_formularios')->whereIn('id', $idsFormulario->all() ?: [0])->pluck('estructura', 'id')
+            ->map(fn ($e) => collect(json_decode($e, true)['extras'] ?? [])->pluck('etiqueta', 'clave')->all());
 
-        return view('seguimiento_egresados.respuestas', compact('metricas', 'pendientes', 'versiones', 'campanas', 'f', 'grupo'));
+        return view('seguimiento_egresados.respuestas', compact('metricas', 'pendientes', 'versiones', 'campanas', 'f', 'grupo', 'preguntasExtra'));
     }
 
     public function validar(int $respuesta)
