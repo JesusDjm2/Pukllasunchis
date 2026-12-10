@@ -13,6 +13,7 @@ use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use App\Services\Titulacion\ArchivosRd;
 use App\Services\Titulacion\GrupoTitulacion;
+use App\Services\Titulacion\PasosProceso;
 use App\Services\Titulacion\PlantillasRd;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -374,9 +375,55 @@ class ResolucionDirectoralController extends Controller
                 ?->asesorNombre()
             ?? '';
 
+        // Dictaminantes adicionales (Dictaminante 3, 4…) y jurado de sustentación asignado por Secretaría.
+        $ordinales = ['Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto', 'Séptimo'];
+        $juradoActo = $seguimiento->participantes
+            ->where('etapa', 'tesis')
+            ->where('funcion', 'jurado')
+            ->reject(fn ($p) => PasosProceso::esDictaminante($p->cargo))
+            ->values();
+
+        $usados = [];
+        $buscarJurado = function (array $palabras) use ($juradoActo, &$usados): ?Participante {
+            foreach ($juradoActo as $p) {
+                if (in_array($p->id, $usados, true)) {
+                    continue;
+                }
+                $c = mb_strtolower((string) $p->cargo);
+                foreach ($palabras as $pal) {
+                    if ($c !== '' && str_contains($c, $pal)) {
+                        $usados[] = $p->id;
+
+                        return $p;
+                    }
+                }
+            }
+
+            return null;
+        };
+
+        $presidente = $buscarJurado(['presidente']);
+        $secretario = $buscarJurado(['secretario', 'replicante']);
+
+        $lineasJurado = [
+            'Presidente(a): '.($presidente?->asesorNombre() ?? ''),
+            "Primer Dictaminante: {$d2Nombre}",
+        ];
+        foreach (collect((array) ($tesis?->flujo_dictamen['dictaminantes_extra'] ?? []))->filter(fn ($e) => is_array($e) && filled($e['nombre'] ?? null))->values() as $i => $e) {
+            $lineasJurado[] = ($ordinales[$i] ?? ($i + 2).'.º').' Dictaminante: '.$e['nombre'];
+        }
+        $lineasJurado[] = 'Primer Replicante y secretario: '.($secretario?->asesorNombre() ?? '');
+        foreach ($juradoActo as $p) {
+            if (in_array($p->id, $usados, true)) {
+                continue;
+            }
+            $cargo = filled($p->cargo) ? trim((string) $p->cargo) : 'Jurado';
+            $lineasJurado[] = $cargo.': '.($p->asesorNombre() ?? '');
+        }
+
         $juradoPorDefecto = $actaTesis && $actaTesis->jurados->isNotEmpty()
             ? $actaTesis->jurados->map(fn ($j, $i) => $jurado[$i].': '.$j->asesorNombre())->implode("\n")
-            : "Presidente(a): \nPrimer Dictaminante: {$d2Nombre}\nPrimer Replicante y secretario: ";
+            : implode("\n", $lineasJurado);
 
         return [
             'expedientes' => $preseleccion->map(fn ($u) => $u->seguimientoTitulacion?->numero_expediente)->filter()->unique()->implode(', '),

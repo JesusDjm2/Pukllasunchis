@@ -10,6 +10,9 @@
     $cargosSugeridos = $cargosSugeridos ?? \App\Models\Titulacion\Participante::CARGOS[$funcion];
     $idLista = $idP.'-cargos';
     $plano = $plano ?? false;
+    // Los dictaminantes de la Tesis los gestiona Investigación; el jurado de sustentación de Tesis, Secretaría.
+    $areaEdicion = \App\Services\Titulacion\AreasTitulacion::areaParticipante($etapaP, $funcion, $cargoFijo);
+    $puedeEditar = \App\Services\Titulacion\AreasTitulacion::puede($areaEdicion);
 @endphp
 @if ($lista->isNotEmpty())
     <ul class="ft-participantes {{ $plano ? 'tp-lista' : '' }}">
@@ -20,7 +23,7 @@
                 @if ($part->cargo && ! $cargoFijo) <span class="badge badge-light border">{{ $part->cargo }}</span> @endif
                 <form method="POST" action="{{ route('titulacion.participantes.eliminar', $part->id) }}" class="ml-auto"
                       data-confirm="Se quitará a {{ $part->asesorNombre() }} de la lista." data-confirm-titulo="¿Quitar?" data-confirm-boton="Sí, quitar">
-<fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.participantes.eliminar'))>
+<fieldset class="ft-area" @disabled(! $puedeEditar)>
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-link btn-sm text-danger p-0" title="Quitar"><i class="fas fa-times"></i></button>
                 </fieldset>
@@ -32,7 +35,7 @@
     <div class="small text-muted">Registrado antes: <strong>{{ $asesorPrevio }}</strong>. Agréguelo aquí si sigue siendo su asesor(a).</div>
 @endif
 
-@if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.participantes.guardar'))
+@if ($puedeEditar)
 @unless ($plano)
 <details class="ft-desplegable ft-paso mt-1" id="{{ $idP }}">
     <summary><i class="fas fa-plus-circle mr-1"></i>Agregar {{ $nombreFuncion }}</summary>
@@ -75,5 +78,5 @@
 </details>
 @endunless
 @else
-    <div class="small text-muted mt-2"><i class="fas fa-lock mr-1"></i>Solo lectura · Este paso lo gestiona el Área de Investigación.</div>
+    <div class="small text-muted mt-2"><i class="fas fa-lock mr-1"></i>Solo lectura · Este paso lo gestiona {{ $areaEdicion === \App\Services\Titulacion\AreasTitulacion::SECRETARIA ? 'Secretaría' : 'el Área de Investigación' }}.</div>
 @endif

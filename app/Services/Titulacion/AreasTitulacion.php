@@ -108,11 +108,12 @@ class AreasTitulacion
         'cartas.importar.aplicar' => self::SOLO_SUPER_ADMIN,
         'rdpti.aplicar' => self::SOLO_SUPER_ADMIN,
         'ti.correo-jurado' => self::INVESTIGACION,
-        'tesis.dictamen.asignar-d2' => self::SECRETARIA,
+        'tesis.dictamen.asignar-d2' => self::INVESTIGACION,
         'tesis.dictamen.enviar' => self::INVESTIGACION,
         'tesis.dictamen.resultado' => self::INVESTIGACION,
-        'participantes.guardar' => self::INVESTIGACION,
-        'participantes.eliminar' => self::INVESTIGACION,
+        // Dictaminantes de la Tesis: Investigación; jurado de sustentación de la Tesis: Secretaría (ver areaParticipante()).
+        'participantes.guardar' => self::AMBAS,
+        'participantes.eliminar' => self::AMBAS,
         'tesis.guardar' => self::INVESTIGACION,
         'actas.guardar' => self::INVESTIGACION,
         'actas.actualizar' => self::INVESTIGACION,
@@ -152,6 +153,17 @@ class AreasTitulacion
         }
 
         return isset(self::ROLES[$area]) && $user->hasRole(self::ROLES[$area]);
+    }
+
+    /**
+     * Quién agrega o quita un participante: el jurado de la sustentación de Tesis lo asigna Secretaría
+     * (pasa a la RD de fecha de sustentación); asesores, jurados de TI y dictaminantes de Tesis, Investigación.
+     */
+    public static function areaParticipante(?string $etapa, ?string $funcion, ?string $cargo): string
+    {
+        return $etapa === 'tesis' && $funcion === 'jurado' && ! PasosProceso::esDictaminante($cargo)
+            ? self::SECRETARIA
+            : self::INVESTIGACION;
     }
 
     /** $ruta con o sin el prefijo «titulacion.». Las que no están en la lista son de lectura. */

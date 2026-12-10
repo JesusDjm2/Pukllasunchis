@@ -14,7 +14,7 @@
     $d2 = $flujo['d2'] ?? [];
     $asesorD1 = FlujoDictamenTesis::asesorParaD1($seguimiento);
     $docentesFid = FlujoDictamenTesis::docentesFidDisponibilidad();
-    $formatoDefecto = $flujo['formato_dictamen_url'] ?? '';
+    $formatoDefecto = ($flujo['formato_dictamen_url'] ?? null) ?: FlujoDictamenTesis::FORMATO_DICTAMEN_URL;
     $linkTesisDefecto = $tesis?->link_tesis ?? '';
 
     $d1Aprobado = ($d1['estado'] ?? null) === 'aprobado';
@@ -121,6 +121,8 @@
         [$cls2, $txt2] = $badgeDe($est2);
         $d2Aprobado = $est2 === 'aprobado';
         $d2Asignado = ! empty($d2['docente_id']);
+        $extrasD2 = array_values(array_filter((array) ($flujo['dictaminantes_extra'] ?? []), 'is_array'));
+        $idsExtrasD2 = array_map(fn ($e) => (int) ($e['docente_id'] ?? 0), $extrasD2);
     @endphp
     <div class="border rounded p-2" style="background:{{ $d1Aprobado ? '#f8fafc' : '#f1f5f9' }}; opacity:{{ $d1Aprobado ? '1' : '.72' }};">
         <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap:.5rem;">
@@ -136,12 +138,24 @@
         @if (! $d1Aprobado)
             <div class="small text-muted">Se habilita automáticamente cuando el <strong>Dictamen 1 (Asesor)</strong> quede aprobado.</div>
         @else
-            @if ($puedeAsignarD2 && ! $d2Aprobado)
-                <form method="POST" action="{{ route('titulacion.tesis.dictamen.asignar-d2', $egresado->id) }}" class="mb-2">
-                    @csrf
-                    <label class="small font-weight-bold mb-1">Asignar Dictaminante 2 — Secretaría (Docentes FID · disponibilidad actual)</label>
-                    <div class="input-group input-group-sm">
-                        <select name="docente_id" class="form-control" required>
+            @if ($extrasD2 !== [])
+                <div class="small mb-2">
+                    <span class="text-muted">Dictaminantes adicionales (van a la RD de fecha de sustentación):</span>
+                    @foreach ($extrasD2 as $i => $ex)
+                        <span class="badge badge-light border">Dictaminante {{ $i + 3 }} · {{ $ex['nombre'] ?? '' }}</span>
+                    @endforeach
+                </div>
+            @endif
+
+            @if ($puedeAsignarD2)
+                <details class="mb-2" @if (! $d2Asignado) open @endif>
+                    <summary class="small font-weight-bold" style="cursor:pointer;">
+                        <i class="fas fa-user-plus mr-1"></i>{{ $d2Asignado ? 'Cambiar o agregar dictaminantes' : 'Asignar dictaminantes' }} — Área de Investigación
+                    </summary>
+                    <form method="POST" action="{{ route('titulacion.tesis.dictamen.asignar-d2', $egresado->id) }}" class="mt-2">
+                        @csrf
+                        <label class="small font-weight-bold mb-1" for="d2-principal-{{ $egresado->id }}">Dictaminante 2 <span class="font-weight-normal text-muted">(revisa la tesis y emite el Dictamen 2)</span></label>
+                        <select name="docente_id" id="d2-principal-{{ $egresado->id }}" class="form-control form-control-sm mb-2" required @disabled($d2Aprobado)>
                             <option value="">— Elegir docente FID —</option>
                             @foreach ($docentesFid as $doc)
                                 <option value="{{ $doc->id }}" @selected((int) ($d2['docente_id'] ?? 0) === $doc->id)>
@@ -149,13 +163,26 @@
                                 </option>
                             @endforeach
                         </select>
-                        <div class="input-group-append">
-                            <button type="submit" class="btn btn-outline-secondary">Asignar</button>
+                        @if ($d2Aprobado)
+                            <input type="hidden" name="docente_id" value="{{ $d2['docente_id'] }}">
+                        @endif
+
+                        <div class="small font-weight-bold mb-1">Dictaminantes adicionales <span class="font-weight-normal text-muted">(opcional · Dictaminante 3, 4… · se incluyen en la RD de fecha de sustentación)</span></div>
+                        <input type="search" class="form-control form-control-sm mb-1" placeholder="Buscar docente…" autocomplete="off"
+                               oninput="var t=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('label').forEach(function(l){l.style.display=l.textContent.toLowerCase().indexOf(t)>-1?'':'none';});">
+                        <div class="border rounded px-2 py-1 mb-2 bg-white" style="max-height:12rem;overflow-y:auto;">
+                            @foreach ($docentesFid as $doc)
+                                <label class="d-flex align-items-center small mb-0 py-1" style="gap:.4rem;cursor:pointer;">
+                                    <input type="checkbox" name="docentes_ids[]" value="{{ $doc->id }}" @checked(in_array($doc->id, $idsExtrasD2, true))>
+                                    <span>{{ $doc->nombre }} <span class="text-muted">— {{ $doc->ocupado ? 'Ocupado hasta '.$fmtFecha($doc->hasta) : 'Libre' }}</span></span>
+                                </label>
+                            @endforeach
                         </div>
-                    </div>
-                </form>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-save mr-1"></i>Guardar dictaminantes</button>
+                    </form>
+                </details>
             @elseif (! $d2Asignado)
-                <div class="small text-muted mb-2"><i class="fas fa-user-clock mr-1"></i>Pendiente de asignación del Dictaminante 2 por <strong>Secretaría</strong>.</div>
+                <div class="small text-muted mb-2"><i class="fas fa-user-clock mr-1"></i>Pendiente de asignación del Dictaminante 2 por <strong>el Área de Investigación</strong>.</div>
             @endif
 
             @if ($est2 === 'enviado')
