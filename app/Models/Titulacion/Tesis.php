@@ -23,7 +23,7 @@ class Tesis extends Model
         'bachiller_sunedu', 'fecha_bachiller_sunedu', 'rd_extension', 'fecha_extension', 'fecha_sustentacion', 'rd_tesis',
         'titulo_sunedu', 'fecha_titulo_sunedu',
         'url_repositorio', 'estado',
-        'enlaces_dictamen', 'link_tesis', 'licenciatura_escuela', 'fecha_licenciatura_escuela',
+        'enlaces_dictamen', 'flujo_dictamen', 'link_tesis', 'licenciatura_escuela', 'fecha_licenciatura_escuela',
         'link_ti', 'link_ti_estado', 'link_ti_enviado_en', 'link_ti_aprobado_en',
         'link_tesis_estado', 'link_tesis_enviado_en', 'link_tesis_aprobado_en',
         'tramite_sust_pagado_en', 'tramite_sust_recibo', 'correo_rd_tesis_enviado_en',
@@ -48,6 +48,22 @@ class Tesis extends Model
         return $this->{"link_{$etapa}_estado"} === 'aprobado' ? 'aprobado' : 'enviado';
     }
 
+    /** Estado del flujo de dictamen ('d1' | 'd2'). */
+    public function flujoDictamen(string $cual): array
+    {
+        return (array) (($this->flujo_dictamen ?? [])[$cual] ?? []);
+    }
+
+    public function dictamenAprobado(string $cual): bool
+    {
+        return ($this->flujoDictamen($cual)['estado'] ?? null) === 'aprobado';
+    }
+
+    public function dictamenesCompletos(): bool
+    {
+        return $this->dictamenAprobado('d1') && $this->dictamenAprobado('d2');
+    }
+
     /** Situación de la tesis (columna `estado`). 'aprobado' queda solo para registros antiguos. */
     public const SITUACIONES = [
         'en_repositorio' => 'En repositorio',
@@ -58,6 +74,7 @@ class Tesis extends Model
 
     protected $casts = [
         'enlaces_dictamen' => 'array',
+        'flujo_dictamen' => 'array',
         'licenciatura_escuela' => 'boolean',
         'fecha_licenciatura_escuela' => 'date',
         'fecha_exposicion' => 'date',

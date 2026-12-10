@@ -552,6 +552,7 @@
                         @break
 
                     @case('tesis_dictaminantes')
+                        @include('titulacion._flujo_dictamen', ['seguimiento' => $seguimiento, 'egresado' => $egresado, 'tesis' => $tesis])
                         @include('titulacion._participantes', ['lista' => $dictaminantes, 'funcion' => 'jurado', 'etapaP' => 'tesis', 'idP' => $idPaso('dictaminantes'), 'plano' => true,
                             'asesorPrevio' => null, 'cargoFijo' => 'Dictaminante', 'nombreFuncion' => 'dictaminante'])
                         @include('titulacion._correo_jurado', ['jurado' => $dictaminantes, 'idC' => $idPaso('correodictamen'), 'motivo' => 'dictamen'])

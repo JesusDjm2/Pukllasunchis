@@ -105,6 +105,8 @@ Route::middleware('auth')->group(function () {
         ->name('mi-titulacion.originalidad');
     Route::post('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.originalidad.enviar');
+    Route::post('/mi-titulacion/dictamen/levantar-observaciones', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'levantarObservaciones'])
+        ->middleware('throttle:20,10')->name('mi-titulacion.dictamen.levantar');
     // Ampliación de plazo de PTI (extensión extraordinaria)
     Route::get('/mi-titulacion/ampliacion-pti', [App\Http\Controllers\Titulacion\MiSolicitudAmpliacionPtiController::class, 'crear'])
         ->name('mi-titulacion.ampliacion-pti');
@@ -691,6 +693,9 @@ Route::middleware('auth')->group(function () {
             Route::post('/egresados/{egresado}/informe-iti', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'informe'])->name('ti.informe');
             Route::post('/egresados/{egresado}/participantes', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'participanteGuardar'])->name('participantes.guardar');
             Route::post('/egresados/{egresado}/correo-jurado', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'correoJurado'])->name('ti.correo-jurado');
+            Route::post('/egresados/{egresado}/dictamen/asignar-d2', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'asignarD2'])->name('tesis.dictamen.asignar-d2');
+            Route::post('/egresados/{egresado}/dictamen/enviar', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'enviar'])->name('tesis.dictamen.enviar');
+            Route::post('/egresados/{egresado}/dictamen/resultado', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'resultado'])->name('tesis.dictamen.resultado');
             Route::get('/cartas-aceptacion', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'registros'])->name('cartas.index');
             // Importar las del formulario de Google (Excel de respuestas): subir → vista previa → importar (super-admin).
             Route::get('/cartas-aceptacion/importar', [App\Http\Controllers\Titulacion\ImportarCartasController::class, 'form'])->name('cartas.importar');

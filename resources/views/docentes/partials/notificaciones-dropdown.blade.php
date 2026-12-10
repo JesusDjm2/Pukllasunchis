@@ -448,6 +448,13 @@
                         'Revisión de originalidad', 'fa-spell-check', 'bg-primary',
                         ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita la revisión Turnitin de su '.(($n->data['etapa'] ?? '') ?: 'documento'),
                     ],
+                    \App\Notifications\TitulacionDictamenObservacionesLevantadas::class => [
+                        'Dictamen de Tesis', 'fa-redo-alt', 'bg-info',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' notificó que levantó las observaciones de '.($n->data['etapa'] ?? 'Dictamen').' · Listo para reenviar al dictaminante',
+                    ],
+                    \App\Notifications\TitulacionDictamenResultado::class => ($n->data['resultado'] ?? '') === 'aprobado'
+                        ? ['Dictamen de Tesis', 'fa-check-circle', 'bg-success', ($n->data['etapa'] ?? 'Dictamen').' aprobado (Apto)']
+                        : ['Dictamen de Tesis', 'fa-exclamation-triangle', 'bg-warning', ($n->data['etapa'] ?? 'Dictamen').' con observaciones · Tienes hasta '.($n->data['fecha_limite'] ?? '4 días hábiles').' para levantarlas'],
                     \App\Notifications\TitulacionOriginalidadAtendida::class => match (true) {
                         ($n->data['estado'] ?? '') === 'observada' => ['Revisión de originalidad', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: revísala y envíala de nuevo'],
                         (bool) ($n->data['apto'] ?? false) => ['Revisión de originalidad', 'fa-check-circle', 'bg-success', 'Tu reporte Turnitin está listo: '.($n->data['similitud'] ?? '').' % de similitud (apto)'],

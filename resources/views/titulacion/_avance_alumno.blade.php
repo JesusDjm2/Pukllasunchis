@@ -352,6 +352,58 @@
             </a>
         @endif
 
+        {{-- ── Revisión de Tesis por Dictaminantes (Paso 2 Licenciatura: Dictamen 1 Asesor + Dictamen 2 FID) ── --}}
+        @php
+            $flujoDict = $tesis?->flujo_dictamen ?? [];
+            $d1Al = $flujoDict['d1'] ?? [];
+            $d2Al = $flujoDict['d2'] ?? [];
+            $mostrarDictamen = ! $ptiVencido && $avance->hitos['tesis_enlace']['logrado'] && ! $avance->hitos['tesis_aprobada']['logrado']
+                && (! empty($d1Al) || ! empty($d2Al));
+        @endphp
+        @if ($mostrarDictamen)
+            @php
+                $etapaObs = ($d1Al['estado'] ?? null) === 'observado' ? 'd1' : (($d2Al['estado'] ?? null) === 'observado' ? 'd2' : null);
+                $etapaLev = ($d1Al['estado'] ?? null) === 'levantado' ? 'd1' : (($d2Al['estado'] ?? null) === 'levantado' ? 'd2' : null);
+                $bloqueObs = $etapaObs ? ($flujoDict[$etapaObs] ?? []) : null;
+                $dictCompletos = ($d1Al['estado'] ?? null) === 'aprobado' && ($d2Al['estado'] ?? null) === 'aprobado';
+                $dictClase = $etapaObs ? 'is-warn' : ($dictCompletos ? 'is-ok' : 'is-info');
+            @endphp
+            <div class="mt-carta {{ $dictClase }}" style="cursor:default; align-items:flex-start;">
+                <span class="mt-carta__icono"><i class="fas {{ $etapaObs ? 'fa-exclamation-triangle' : ($dictCompletos ? 'fa-check-circle' : 'fa-clipboard-check') }}"></i></span>
+                <span class="mt-carta__texto" style="flex:1;">
+                    <span class="mt-carta__kicker">Revisión de Tesis por Dictaminantes (Paso 2)</span>
+                    @if ($dictCompletos)
+                        <span>¡Listo! Tu tesis fue aprobada por ambos dictaminantes (Dictamen 1 y Dictamen 2).</span>
+                    @elseif ($etapaObs)
+                        <span>
+                            <strong>{{ $etapaObs === 'd1' ? 'Dictamen 1 (Asesor)' : 'Dictamen 2' }} con observaciones:</strong>
+                            {{ $bloqueObs['observacion'] ?: 'Revisa los comentarios en tu enlace de Google Drive.' }}
+                            @if (! empty($bloqueObs['fecha_limite_levantar']))
+                                <br><small>Tienes hasta el <strong>{{ \Carbon\Carbon::parse($bloqueObs['fecha_limite_levantar'])->format('d/m/Y') }}</strong> (4 días hábiles) para corregir y notificar.</small>
+                            @endif
+                        </span>
+                    @elseif ($etapaLev)
+                        <span>Ya notificaste a Investigación que levantaste las observaciones. Tu tesis será reenviada al dictaminante para nueva revisión.</span>
+                    @else
+                        <span>
+                            Dictamen 1 (Asesor): <strong>{{ \App\Services\Titulacion\FlujoDictamenTesis::ESTADOS[$d1Al['estado'] ?? 'pendiente'] ?? 'Pendiente' }}</strong>
+                            @if (($d1Al['estado'] ?? null) === 'aprobado')
+                                · Dictamen 2: <strong>{{ \App\Services\Titulacion\FlujoDictamenTesis::ESTADOS[$d2Al['estado'] ?? 'pendiente'] ?? 'Pendiente' }}</strong>
+                            @endif
+                        </span>
+                    @endif
+                </span>
+                @if ($etapaObs)
+                    <form method="POST" action="{{ route('mi-titulacion.dictamen.levantar') }}" class="align-self-center">
+                        @csrf
+                        <button type="submit" class="btn btn-sm btn-warning font-weight-bold">
+                            <i class="fas fa-bell mr-1"></i>Notificar a Investigación que se levantaron observaciones
+                        </button>
+                    </form>
+                @endif
+            </div>
+        @endif
+
         {{-- ── Revisión del TI por asesor/a: con el TI abierto (carta aprobada) y hasta la RD de exposición (vista propia).
              Solo con config titulacion.revision_ti_alumnos encendido (por ahora siguen con el formulario de Google). ── --}}
         @php
