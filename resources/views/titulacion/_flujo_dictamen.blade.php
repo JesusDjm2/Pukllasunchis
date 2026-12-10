@@ -8,6 +8,7 @@
     use Carbon\Carbon;
 
     $puedeInv = AreasTitulacion::puedeRuta('titulacion.tesis.dictamen.enviar');
+    $puedeAsignarD2 = AreasTitulacion::puedeRuta('titulacion.tesis.dictamen.asignar-d2');
     $flujo = $tesis?->flujo_dictamen ?? [];
     $d1 = $flujo['d1'] ?? [];
     $d2 = $flujo['d2'] ?? [];
@@ -135,10 +136,10 @@
         @if (! $d1Aprobado)
             <div class="small text-muted">Se habilita automáticamente cuando el <strong>Dictamen 1 (Asesor)</strong> quede aprobado.</div>
         @else
-            @if ($puedeInv && ! $d2Aprobado)
+            @if ($puedeAsignarD2 && ! $d2Aprobado)
                 <form method="POST" action="{{ route('titulacion.tesis.dictamen.asignar-d2', $egresado->id) }}" class="mb-2">
                     @csrf
-                    <label class="small font-weight-bold mb-1">Asignar Dictaminante 2 (Docentes FID · disponibilidad actual)</label>
+                    <label class="small font-weight-bold mb-1">Asignar Dictaminante 2 — Secretaría (Docentes FID · disponibilidad actual)</label>
                     <div class="input-group input-group-sm">
                         <select name="docente_id" class="form-control" required>
                             <option value="">— Elegir docente FID —</option>
@@ -153,6 +154,8 @@
                         </div>
                     </div>
                 </form>
+            @elseif (! $d2Asignado)
+                <div class="small text-muted mb-2"><i class="fas fa-user-clock mr-1"></i>Pendiente de asignación del Dictaminante 2 por <strong>Secretaría</strong>.</div>
             @endif
 
             @if ($est2 === 'enviado')

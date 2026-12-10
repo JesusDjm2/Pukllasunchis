@@ -108,7 +108,7 @@ class AreasTitulacion
         'cartas.importar.aplicar' => self::SOLO_SUPER_ADMIN,
         'rdpti.aplicar' => self::SOLO_SUPER_ADMIN,
         'ti.correo-jurado' => self::INVESTIGACION,
-        'tesis.dictamen.asignar-d2' => self::INVESTIGACION,
+        'tesis.dictamen.asignar-d2' => self::SECRETARIA,
         'tesis.dictamen.enviar' => self::INVESTIGACION,
         'tesis.dictamen.resultado' => self::INVESTIGACION,
         'participantes.guardar' => self::INVESTIGACION,
