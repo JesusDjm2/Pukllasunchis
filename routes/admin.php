@@ -107,6 +107,11 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:30,10')->name('mi-titulacion.originalidad.enviar');
     Route::post('/mi-titulacion/dictamen/levantar-observaciones', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'levantarObservaciones'])
         ->middleware('throttle:20,10')->name('mi-titulacion.dictamen.levantar');
+    // Solicitud de asignación de fecha y hora de sustentación de Tesis (cód. 21)
+    Route::get('/mi-titulacion/fecha-sustentacion', [App\Http\Controllers\Titulacion\MiSolicitudFechaSustentacionController::class, 'crear'])
+        ->name('mi-titulacion.fecha-sustentacion');
+    Route::post('/mi-titulacion/fecha-sustentacion', [App\Http\Controllers\Titulacion\MiSolicitudFechaSustentacionController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.fecha-sustentacion.enviar');
     // Ampliación de plazo de PTI (extensión extraordinaria)
     Route::get('/mi-titulacion/ampliacion-pti', [App\Http\Controllers\Titulacion\MiSolicitudAmpliacionPtiController::class, 'crear'])
         ->name('mi-titulacion.ampliacion-pti');
@@ -741,6 +746,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-fecha-exposicion', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'index'])->name('solicitudes-fecha-exposicion.index');
             Route::post('/solicitudes-fecha-exposicion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'atender'])->name('solicitudes-fecha-exposicion.atender');
             Route::post('/solicitudes-fecha-exposicion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'observar'])->name('solicitudes-fecha-exposicion.observar');
+            // Solicitudes de asignación de fecha y hora de sustentación de Tesis (cód. 21).
+            Route::get('/solicitudes-fecha-sustentacion', [App\Http\Controllers\Titulacion\SolicitudFechaSustentacionController::class, 'index'])->name('solicitudes-fecha-sustentacion.index');
+            Route::post('/solicitudes-fecha-sustentacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudFechaSustentacionController::class, 'atender'])->name('solicitudes-fecha-sustentacion.atender');
+            Route::post('/solicitudes-fecha-sustentacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudFechaSustentacionController::class, 'observar'])->name('solicitudes-fecha-sustentacion.observar');
             Route::get('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarForm'])->name('solicitudes-fecha-exposicion.importar');
             Route::post('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarPrevia'])->name('solicitudes-fecha-exposicion.importar.previa');
             Route::get('/solicitudes-fecha-exposicion/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarVista'])->name('solicitudes-fecha-exposicion.importar.vista');

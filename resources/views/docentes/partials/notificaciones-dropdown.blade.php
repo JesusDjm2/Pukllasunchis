@@ -483,6 +483,13 @@
                         ($n->data['resultado'] ?? '') === 'apto' => ['Revisión del TI', 'fa-check-circle', 'bg-success', 'Tu Informe de TI apto está listo: ya puedes solicitar la fecha de exposición'],
                         default => ['Revisión del TI', 'fa-clipboard-list', 'bg-warning', 'Tu asesor/a envió observaciones a tu TI: corrígelas y solicita la segunda revisión'],
                     },
+                    \App\Notifications\TitulacionFechaSustentacionSolicitada::class => [
+                        'Fecha de sustentación', 'fa-calendar-check', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita asignación de fecha y hora de sustentación de Tesis',
+                    ],
+                    \App\Notifications\TitulacionFechaSustentacionAtendida::class => ($n->data['estado'] ?? '') === 'observada'
+                        ? ['Fecha de sustentación', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de fecha de sustentación fue observada: corrígela y envíala de nuevo']
+                        : ['Fecha de sustentación', 'fa-calendar-check', 'bg-success', 'Se asignó fecha de sustentación'.(($n->data['fecha'] ?? null) ? ' para el '.\Carbon\Carbon::parse($n->data['fecha'])->format('d/m/Y') : '').(($n->data['hora'] ?? null) ? ' ('.$n->data['hora'].')' : '')],
                     \App\Notifications\TitulacionFechaExposicionSolicitada::class => [
                         'Fecha de exposición de TI', 'fa-calendar-check', 'bg-primary',
                         ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita asignación de fecha de exposición de su TI',

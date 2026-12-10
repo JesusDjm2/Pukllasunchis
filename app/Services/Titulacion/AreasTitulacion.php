@@ -78,6 +78,8 @@ class AreasTitulacion
         'solicitudes-revision-ti.observar' => self::INVESTIGACION,
         'solicitudes-fecha-exposicion.atender' => self::AMBAS,
         'solicitudes-fecha-exposicion.observar' => self::AMBAS,
+        'solicitudes-fecha-sustentacion.atender' => self::AMBAS,
+        'solicitudes-fecha-sustentacion.observar' => self::AMBAS,
         'solicitudes-fecha-exposicion.importar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-fecha-exposicion.importar.previa' => self::SOLO_SUPER_ADMIN,
         'solicitudes-fecha-exposicion.importar.vista' => self::SOLO_SUPER_ADMIN,

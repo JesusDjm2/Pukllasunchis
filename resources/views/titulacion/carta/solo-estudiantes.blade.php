@@ -47,6 +47,17 @@
             'ruta' => route('titulacion.solicitudes-fecha-exposicion.index'),
             'boton' => 'Ver solicitudes de fecha de exposición',
         ],
+        'fecha-sustentacion' => [
+            'titulo' => 'Fecha de sustentación de Tesis',
+            'kicker' => 'Proceso de titulación · Licenciatura',
+            'h1' => 'Solicitud de asignación de fecha y hora de sustentación de Tesis',
+            'sub' => 'Formulario con el que los tesistas, con sus dictámenes de Tesis aprobados, solicitan fecha y hora para sustentar su Tesis.',
+            'cuando' => 'cuando cuentan con sus dictámenes de Tesis aptos.',
+            'bandeja' => 'Solicitudes de fecha de sustentación',
+            'area' => 'Secretaría y el Área de Investigación',
+            'ruta' => route('titulacion.solicitudes-fecha-sustentacion.index'),
+            'boton' => 'Ver solicitudes de fecha de sustentación',
+        ],
         'rd-ti' => [
             'titulo' => 'R.D. de aprobación de TI',
             'kicker' => 'Proceso de titulación · Trabajo de Investigación',

@@ -31,6 +31,12 @@ return [
     'fecha_exposicion_alumnos' => (bool) env('TITULACION_FECHA_EXPOSICION_ALUMNOS', true),
 
     /*
+     * Solicitud de fecha y hora de sustentación de Tesis (cód. 21) desde la intranet del alumno.
+     * Para desactivar sin subir código: TITULACION_FECHA_SUSTENTACION_ALUMNOS=false en el .env.
+     */
+    'fecha_sustentacion_alumnos' => (bool) env('TITULACION_FECHA_SUSTENTACION_ALUMNOS', true),
+
+    /*
      * Solicitud de R.D. de aprobación del TI (cód. 17) desde la intranet del alumno.
      */
     'rd_ti_alumnos' => (bool) env('TITULACION_RD_TI_ALUMNOS', true),
@@ -294,7 +300,9 @@ return [
                 'Con tu Informe de Tesis Apta y tu Constancia SUNEDU de Bachiller, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de solicitud de fecha de sustentación y adjunta todos los documentos.',
             ],
-            'formulario' => ['Solicitar fecha de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSf4DRlwjTV-vK5FVud94tUxTHi8h61brejjn9bzxBpv7ouqpQ/viewform'],
+            'formulario' => env('TITULACION_FECHA_SUSTENTACION_ALUMNOS', true)
+                ? ['Solicitar fecha de sustentación', 'mi-titulacion.fecha-sustentacion']
+                : ['Solicitar fecha de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSf4DRlwjTV-vK5FVud94tUxTHi8h61brejjn9bzxBpv7ouqpQ/viewform'],
             'adjuntar' => [
                 'Informe de Tesis Apta (Word o PDF)',
                 'Reporte Turnitin aprobado (≤ 20 %)',

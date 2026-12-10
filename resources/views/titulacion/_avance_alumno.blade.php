@@ -404,6 +404,33 @@
             </div>
         @endif
 
+        {{-- ── Solicitud de fecha y hora de sustentación de Tesis (cód. 21) ── --}}
+        @php
+            $mostrarFs = ! $ptiVencido
+                && config('titulacion.fecha_sustentacion_alumnos')
+                && (($tesis?->dictamenesCompletos() ?? false) || ! empty($tesis?->enlaces_dictamen) || $avance->hitos['tesis_enlace']['logrado'])
+                && ! $avance->hitos['tesis_sustentada']['logrado'];
+            $fsUltima = $mostrarFs ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::FECHA_SUSTENTACION, $persona)->first() : null;
+        @endphp
+        @if ($mostrarFs)
+            @php
+                [$fsClase, $fsIcono, $fsTexto, $fsBoton] = match ($fsUltima?->estado) {
+                    'recibida' => ['is-info', 'fa-hourglass-half', 'Tu solicitud de fecha de sustentación de Tesis está en revisión.', 'Ver mi solicitud'],
+                    'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de fecha de sustentación fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    'atendida' => ['is-ok', 'fa-calendar-check', 'Tu fecha de sustentación ya fue programada.', 'Ver detalles'],
+                    default => ['', 'fa-graduation-cap', 'Con tus dictámenes de Tesis aptos, solicita fecha y hora de sustentación (cód. 21).', 'Solicitar fecha de sustentación'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.fecha-sustentacion') }}" class="mt-carta {{ $fsClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $fsIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">Sustentación de Tesis · Cód. 21</span>
+                    <span>{{ $fsTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $fsBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Revisión del TI por asesor/a: con el TI abierto (carta aprobada) y hasta la RD de exposición (vista propia).
              Solo con config titulacion.revision_ti_alumnos encendido (por ahora siguen con el formulario de Google). ── --}}
         @php

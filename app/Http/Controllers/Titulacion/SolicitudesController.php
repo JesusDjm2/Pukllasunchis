@@ -26,6 +26,7 @@ class SolicitudesController extends Controller
         Solicitud::AMPLIACION_PTI => 'titulacion.solicitudes-ampliacion.index',
         Solicitud::REVISION_TI => 'titulacion.solicitudes-revision-ti.index',
         Solicitud::FECHA_EXPOSICION => 'titulacion.solicitudes-fecha-exposicion.index',
+        Solicitud::FECHA_SUSTENTACION => 'titulacion.solicitudes-fecha-sustentacion.index',
         Solicitud::RD_TI => 'titulacion.solicitudes-rd-ti.index',
         Solicitud::REPOSITORIO_TI => 'titulacion.solicitudes-repositorio-ti.index',
     ];

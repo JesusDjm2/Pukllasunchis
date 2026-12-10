@@ -21,6 +21,7 @@ class BandejasSolicitudes
         'originalidad' => ['Revisión de originalidad', 'fa-spell-check', 'titulacion.solicitudes-originalidad.index', 'titulacion.solicitudes-originalidad.*', 'Investigación'],
         'revision-ti' => ['Revisión del TI', 'fa-user-check', 'titulacion.solicitudes-revision-ti.index', 'titulacion.solicitudes-revision-ti.*', 'Investigación'],
         'fecha-exposicion' => ['Fecha de exposición de TI', 'fa-calendar-check', 'titulacion.solicitudes-fecha-exposicion.index', 'titulacion.solicitudes-fecha-exposicion.*', 'Investigación'],
+        'fecha-sustentacion' => ['Fecha de sustentación de Tesis', 'fa-graduation-cap', 'titulacion.solicitudes-fecha-sustentacion.index', 'titulacion.solicitudes-fecha-sustentacion.*', 'Investigación'],
         'rd-ti' => ['R.D. de aprobación de TI', 'fa-gavel', 'titulacion.solicitudes-rd-ti.index', 'titulacion.solicitudes-rd-ti.*', 'Secretaría'],
         'repositorio-ti' => ['Repositorio Institucional', 'fa-archive', 'titulacion.solicitudes-repositorio-ti.index', 'titulacion.solicitudes-repositorio-ti.*', 'Investigación'],
         'ampliacion-pti' => ['Ampliación de PTI', 'fa-hourglass-half', 'titulacion.solicitudes-ampliacion.index', 'titulacion.solicitudes-ampliacion.*', 'Secretaría'],
@@ -35,6 +36,7 @@ class BandejasSolicitudes
             'originalidad' => Solicitud::deTipo(Solicitud::ORIGINALIDAD)->where('estado', 'recibida')->count(),
             'revision-ti' => Solicitud::deTipo(Solicitud::REVISION_TI)->where('estado', 'recibida')->count(),
             'fecha-exposicion' => Solicitud::deTipo(Solicitud::FECHA_EXPOSICION)->where('estado', 'recibida')->count(),
+            'fecha-sustentacion' => Solicitud::deTipo(Solicitud::FECHA_SUSTENTACION)->where('estado', 'recibida')->count(),
             'rd-ti' => Solicitud::deTipo(Solicitud::RD_TI)->where('estado', 'recibida')->count(),
             'repositorio-ti' => Solicitud::deTipo(Solicitud::REPOSITORIO_TI)->where('estado', 'recibida')->count(),
             'ampliacion-pti' => Solicitud::deTipo(Solicitud::AMPLIACION_PTI)->where('estado', 'recibida')->count(),
@@ -138,7 +140,18 @@ class BandejasSolicitudes
                 'url' => route('titulacion.solicitudes-ampliacion.index', ['resaltar' => $s->id]),
             ]);
 
-        return $pti->concat($cartas)->concat($originalidad)->concat($revisionesTi)->concat($exposiciones)->concat($rdTi)->concat($repositorioTi)->concat($ampliaciones)
+        $sustentaciones = Solicitud::deTipo(Solicitud::FECHA_SUSTENTACION)->where('estado', 'recibida')->with('solicitante')->get()
+            ->map(fn (Solicitud $s) => [
+                'tipo' => 'fecha-sustentacion',
+                'fecha' => $s->created_at,
+                'quien' => $s->solicitante ? trim($s->solicitante->apellidos.', '.$s->solicitante->name) : (implode('; ', $s->nombresIntegrantes()) ?: '—'),
+                'detalle' => 'Fecha de sustentación de Tesis: “'.Str::limit((string) $s->titulo, 90).'”',
+                'origen' => $s->origen,
+                'limite' => null,
+                'url' => route('titulacion.solicitudes-fecha-sustentacion.index', ['resaltar' => $s->id]),
+            ]);
+
+        return $pti->concat($cartas)->concat($originalidad)->concat($revisionesTi)->concat($exposiciones)->concat($sustentaciones)->concat($rdTi)->concat($repositorioTi)->concat($ampliaciones)
             ->sortBy('fecha')->values();
     }
 

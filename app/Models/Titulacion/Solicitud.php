@@ -58,6 +58,26 @@ class Solicitud extends Model
     /** Pago en Caja Cusco de la fecha de exposición del TI: [código, monto, concepto]. */
     public const PAGO_FECHA_EXPOSICION = [55, 50.00, 'FECHA DE EXPOSICIÓN DE TI'];
 
+    /** Solicitud de asignación de fecha y hora de sustentación de Tesis (cód. 21). */
+    public const FECHA_SUSTENTACION = 'fecha_sustentacion';
+
+    /** Pago en Caja Cusco de la fecha de sustentación de Tesis: [código, monto, concepto]. */
+    public const PAGO_FECHA_SUSTENTACION = [21, 100.00, 'RD FECHA DE SUSTENTACIÓN TESIS'];
+
+    /** Títulos profesionales a optar en la sustentación de Tesis. */
+    public const TITULOS_LICENCIATURA = [
+        'Licenciado en Educación Inicial',
+        'Licenciado en Educación Primaria Intercultural Bilingüe',
+        'Licenciado en Educación Primaria',
+        'Segunda Especialidad en Educación',
+    ];
+
+    public const DRIVE_EVIDENCIAS_TESIS = 'https://drive.google.com/drive/folders/1a9-NGRneL1V0rWeNaeENgkxf56esZNK3?usp=sharing';
+
+    public const DRIVE_PRODUCTO_TESIS = 'https://drive.google.com/drive/folders/11MPAdoetdtL2tPwD63S7FNke_BO6IZ-Q?usp=sharing';
+
+    public const CORREO_INVESTIGACION_DOCS = 'u.investigacion.eespp@pukllavirtual.edu.pe';
+
     /** Solicitud de Resolución Directoral (R.D.) de aprobación del TI (cód. 17). */
     public const RD_TI = 'rd_ti';
 

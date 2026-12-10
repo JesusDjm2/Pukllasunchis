@@ -250,10 +250,15 @@
                                 </div>
                             </div>
 
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSf4DRlwjTV-vK5FVud94tUxTHi8h61brejjn9bzxBpv7ouqpQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar Fecha de Sustentación
-                            </a>
+                            @auth
+                                <a href="{{ route('mi-titulacion.fecha-sustentacion') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-calendar-check"></i> Solicitar Fecha de Sustentación
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalFechaSustentacionIntranet">
+                                    <i class="fa fa-sign-in"></i> Solicitar Fecha de Sustentación
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -642,4 +647,5 @@
             </div>
         </div>
     </div>
+@include('tramites.titulacion._modal_fecha_sustentacion')
 @endsection
