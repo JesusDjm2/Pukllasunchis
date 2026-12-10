@@ -1705,7 +1705,8 @@ class TitulacionController extends Controller
     public function asesorGuardar(Request $request)
     {
         $data = $request->validate($this->reglasAsesor());
-        $asesor = Asesor::create($data + ['activo' => true, 'created_by' => auth()->id()]);
+        $asesor = Asesor::create(collect($data)->except(['firma', 'quitar_firma'])->all() + ['activo' => true, 'created_by' => auth()->id()]);
+        $this->guardarFirmaAsesor($request, $asesor);
         $mensaje = 'Asesor(a) '.$asesor->nombreCompleto().' agregado(a). Ya aparece en las listas de asesor y jurado.';
 
         if ($request->filled('volver_a')) {
@@ -1718,7 +1719,8 @@ class TitulacionController extends Controller
     public function asesorActualizar(Request $request, Asesor $asesor)
     {
         $data = $request->validate($this->reglasAsesor() + ['activo' => 'nullable|boolean']);
-        $asesor->update($data + ['activo' => $request->boolean('activo'), 'updated_by' => auth()->id()]);
+        $asesor->update(collect($data)->except(['firma', 'quitar_firma'])->all() + ['activo' => $request->boolean('activo'), 'updated_by' => auth()->id()]);
+        $this->guardarFirmaAsesor($request, $asesor);
 
         return redirect()->route('titulacion.asesores.index')->with('success', 'Datos de '.$asesor->nombreCompleto().' actualizados.');
     }
@@ -1733,7 +1735,40 @@ class TitulacionController extends Controller
             'email' => 'nullable|email|max:150',
             'telefono' => 'nullable|string|max:30',
             'institucion' => 'nullable|string|max:150',
+            'firma' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:1024',
+            'quitar_firma' => 'nullable|boolean',
         ];
+    }
+
+    /** Guarda (o quita) la firma digital del asesor en el disco privado; reemplaza la anterior. */
+    private function guardarFirmaAsesor(Request $request, Asesor $asesor): void
+    {
+        $disco = \Illuminate\Support\Facades\Storage::disk('local');
+        $anterior = $asesor->firma;
+
+        if ($request->hasFile('firma')) {
+            $archivo = $request->file('firma');
+            $ruta = $archivo->storeAs(Asesor::CARPETA_FIRMAS, 'asesor-'.$asesor->id.'-'.\Illuminate\Support\Str::random(8).'.'.strtolower($archivo->extension()), 'local');
+            $asesor->forceFill(['firma' => $ruta])->save();
+        } elseif ($request->boolean('quitar_firma')) {
+            $asesor->forceFill(['firma' => null])->save();
+        } else {
+            return;
+        }
+
+        if ($anterior && $anterior !== $asesor->firma) {
+            $disco->delete($anterior);
+        }
+    }
+
+    /** Muestra la firma (solo personal de Titulación; el archivo no es público). */
+    public function asesorFirma(Asesor $asesor)
+    {
+        abort_unless($asesor->tieneFirma(), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($asesor->firma, null, [
+            'Cache-Control' => 'private, max-age=300',
+        ]);
     }
 
     /** Las RD emitidas no vencen ni se eliminan (Unidad de Investigación, 30/10): solo se corrigen. */

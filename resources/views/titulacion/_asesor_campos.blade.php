@@ -31,4 +31,21 @@
         <label for="{{ $prefijo }}-institucion">Institución</label>
         <input type="text" id="{{ $prefijo }}-institucion" name="institucion" class="al-campo" maxlength="150" placeholder="Si es externo" value="{{ $valor('institucion') }}">
     </div>
+    <div class="as-campo as-campo--ancho">
+        <label for="{{ $prefijo }}-firma">Firma digital</label>
+        <div class="as-firma">
+            @if ($a?->firma)
+                <a href="{{ route('titulacion.asesores.firma', $a->id) }}" target="_blank" rel="noopener" class="as-firma__vista" title="Ver firma en tamaño real">
+                    <img src="{{ route('titulacion.asesores.firma', $a->id) }}" alt="Firma de {{ $a->nombreCompleto() }}" loading="lazy">
+                </a>
+            @endif
+            <div class="as-firma__campos">
+                <input type="file" id="{{ $prefijo }}-firma" name="firma" class="al-campo" accept="image/png,image/jpeg,image/webp">
+                <small>{{ $a?->firma ? 'Sube otra imagen para reemplazarla.' : 'Imagen PNG con fondo transparente (también JPG o WEBP), máx. 1 MB.' }}</small>
+                @if ($a?->firma)
+                    <label class="as-firma__quitar"><input type="checkbox" name="quitar_firma" value="1"> Quitar la firma</label>
+                @endif
+            </div>
+        </div>
+    </div>
 </div>

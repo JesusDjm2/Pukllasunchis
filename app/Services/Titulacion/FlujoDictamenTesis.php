@@ -19,6 +19,9 @@ class FlujoDictamenTesis
 
     public const DIAS_ALUMNO_LEVANTAR = 4;
 
+    /** Formato oficial de Dictamen (Google Docs) que se envía a los dictaminantes; se puede cambiar en cada envío. */
+    public const FORMATO_DICTAMEN_URL = 'https://docs.google.com/document/d/1C066ccBs8WdOUG8RsyarTZxUpsBkS105/edit?usp=sharing&ouid=101720943339713116186&rtpof=true&sd=true';
+
     public const ESTADOS = [
         'pendiente' => 'Pendiente de envío',
         'enviado' => 'En revisión por dictaminante',

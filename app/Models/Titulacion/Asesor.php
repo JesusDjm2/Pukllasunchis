@@ -23,6 +23,26 @@ class Asesor extends Model
         return trim($this->nombres.' '.$this->apellidos);
     }
 
+    /** Carpeta (disco local, privado) donde se guardan las firmas. */
+    public const CARPETA_FIRMAS = 'titulacion/firmas';
+
+    public function tieneFirma(): bool
+    {
+        return filled($this->firma) && \Illuminate\Support\Facades\Storage::disk('local')->exists($this->firma);
+    }
+
+    /** Firma como data URI, lista para incrustarla en un PDF (dompdf) o en un correo. */
+    public function firmaDataUri(): ?string
+    {
+        if (! $this->tieneFirma()) {
+            return null;
+        }
+        $disco = \Illuminate\Support\Facades\Storage::disk('local');
+        $mime = $disco->mimeType($this->firma) ?: 'image/png';
+
+        return 'data:'.$mime.';base64,'.base64_encode($disco->get($this->firma));
+    }
+
     public function scopeActivos($query)
     {
         return $query->where('activo', true);

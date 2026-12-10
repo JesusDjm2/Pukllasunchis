@@ -794,6 +794,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/resoluciones/{resolucion}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'resolucionEliminar'])->name('resoluciones.eliminar');
             Route::put('/resoluciones/{resolucion}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'resolucionActualizar'])->name('resoluciones.actualizar');
             Route::get('/asesores', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesoresIndex'])->name('asesores.index');
+            Route::get('/asesores/{asesor}/firma', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorFirma'])->name('asesores.firma');
             Route::get('/demograficos', [App\Http\Controllers\Titulacion\TitulacionController::class, 'demograficos'])->name('demograficos');
 
             // Reportes MINEDU (Oficio Múltiple 00083-2026 DIFOID)

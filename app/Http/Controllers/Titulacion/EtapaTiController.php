@@ -120,6 +120,11 @@ class EtapaTiController extends TitulacionController
             'docentes.required' => 'Elija al menos un docente.',
         ]);
 
+        $area = \App\Services\Titulacion\AreasTitulacion::areaParticipante($data['etapa'], $data['funcion'], $data['cargo'] ?? null);
+        if (! \App\Services\Titulacion\AreasTitulacion::puede($area)) {
+            return $this->volverAlAcordeon($egresado->id, 'Esta acción le corresponde a '.\App\Services\Titulacion\AreasTitulacion::NOMBRES[$area].'.', 'proceso', 'error');
+        }
+
         $seguimiento = SeguimientoTitulacion::with(['pti', 'ptis', 'tesis', 'actas', 'resoluciones', 'participantes'])
             ->where('user_id', $egresado->id)->firstOrFail();
         if ($motivo = $this->bloqueo($seguimiento, $data['etapa'])) {
@@ -147,6 +152,10 @@ class EtapaTiController extends TitulacionController
     public function participanteEliminar(Participante $participante)
     {
         $seguimiento = $participante->seguimiento;
+        $area = \App\Services\Titulacion\AreasTitulacion::areaParticipante($participante->etapa, $participante->funcion, $participante->cargo);
+        if (! \App\Services\Titulacion\AreasTitulacion::puede($area)) {
+            return $this->volverAlAcordeon($seguimiento->user_id, 'Esta acción le corresponde a '.\App\Services\Titulacion\AreasTitulacion::NOMBRES[$area].'.', 'proceso', 'error');
+        }
         $participante->delete();
         if ($participante->funcion === 'asesor') {
             $this->sincronizarAsesor($seguimiento);

@@ -20,3 +20,10 @@ yarn-error.log
 /.idea
 /.vscode
 *.zip
+
+# FTP credentials (local only)
+.env.ftp
+ftp-deploy.js
+deploy-ftp.js
+deploy-ftp.cjs
+deploy-curl.cjs

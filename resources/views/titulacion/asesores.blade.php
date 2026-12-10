@@ -55,7 +55,7 @@
                 <div class="al-aviso is-mal"><i class="fas fa-exclamation-circle"></i><div>{{ $errors->first() }}</div></div>
             @endif
 
-            <form method="POST" action="{{ route('titulacion.asesores.guardar') }}" id="as-alta" class="al-card al-form" @unless ($abrirAlta) hidden @endunless>
+            <form method="POST" action="{{ route('titulacion.asesores.guardar') }}" id="as-alta" class="al-card al-form" enctype="multipart/form-data" @unless ($abrirAlta) hidden @endunless>
 <fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.asesores.guardar'))>
                 @csrf
                 <div class="al-card-cab">
@@ -113,6 +113,9 @@
                                                 @if ($orcidCodigo)
                                                     <a href="https://orcid.org/{{ $orcidCodigo }}" target="_blank" rel="noopener noreferrer" class="tl-persona__dni" title="Código ORCID (abrir perfil)">ORCID: {{ $orcidCodigo }}</a>
                                                 @endif
+                                                @if ($a->firma)
+                                                    <a href="{{ route('titulacion.asesores.firma', $a->id) }}" target="_blank" rel="noopener" class="tl-persona__dni as-chip-firma" title="Ver firma digital"><i class="fas fa-signature"></i> Firma</a>
+                                                @endif
                                             </span>
                                             @if ($a->telefono || $a->email)
                                                 <span class="tl-contacto">
@@ -136,7 +139,7 @@
                                                     @endif
                                                 </span>
                                             @else
-                                                <span class="as-falta">Sin datos de contacto</span>
+                                                <span class="as-falta"><i class="far fa-envelope"></i> Sin correo · agrégalo en «Editar» para enviarle los avisos</span>
                                             @endif
                                         </span>
                                     </div>
@@ -170,7 +173,7 @@
                             @endif
                             <tr class="as-detalle" id="as-editar-{{ $a->id }}" @unless ($abierto) hidden @endunless>
                                 <td colspan="5">
-                                    <form method="POST" action="{{ route('titulacion.asesores.actualizar', $a->id) }}" class="al-ui al-form">
+                                    <form method="POST" action="{{ route('titulacion.asesores.actualizar', $a->id) }}" class="al-ui al-form" enctype="multipart/form-data">
 <fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.asesores.actualizar'))>
                                         @csrf @method('PUT')
                                         <input type="hidden" name="editando" value="{{ $a->id }}">
