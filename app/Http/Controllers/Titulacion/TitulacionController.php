@@ -1870,13 +1870,35 @@ class TitulacionController extends Controller
         $seguimiento = SeguimientoTitulacion::where('user_id', $egresado->id)->firstOrFail();
         $seguimiento->documentos()->create($data);
 
-        return $this->volverAlAcordeon($egresado->id, 'Documento agregado.', 'resoluciones');
+        $aplicados = 0;
+        if ($request->boolean('aplicar_grupo')) {
+            foreach (\App\Services\Titulacion\GrupoTitulacion::companeros($seguimiento) as $otroUser) {
+                if ($otroSeg = $otroUser->seguimientoTitulacion) {
+                    $otroSeg->documentos()->create($data);
+                    $aplicados++;
+                }
+            }
+        }
+
+        $msg = 'Documento agregado.'.($aplicados ? " (también a {$aplicados} integrante(s) del grupo)" : '');
+        if ($request->input('volver_a') === 'proceso') {
+            return redirect()->route('titulacion.index', ['ver' => $egresado->id, 'tab' => 'proceso', 'paso' => 'tesis_enlace'])
+                ->with('success', $msg);
+        }
+
+        return $this->volverAlAcordeon($egresado->id, $msg, 'resoluciones');
     }
 
-    public function documentoEliminar(Documento $documento)
+    public function documentoEliminar(Request $request, Documento $documento)
     {
         $userId = $documento->seguimiento->user_id;
         $documento->delete();
+
+        if ($request->input('volver_a') === 'proceso') {
+            return redirect()->route('titulacion.index', ['ver' => $userId, 'tab' => 'proceso', 'paso' => 'tesis_enlace'])
+                ->with('success', 'Documento eliminado.');
+        }
+
         return $this->volverAlAcordeon($userId, 'Documento eliminado.', 'resoluciones');
     }
 

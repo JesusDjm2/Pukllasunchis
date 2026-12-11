@@ -63,3 +63,72 @@
     </fieldset>
 </form>
 @endif
+
+@if ($etapaEnlace === 'tesis')
+    @php
+        $reportesOrig = ($seguimiento->documentos ?? collect())->where('tipo', 'Originalidad')->values();
+        $puedeSubirDoc = \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.documentos.guardar');
+        $puedeEliminarDoc = \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.documentos.eliminar');
+    @endphp
+    <div class="border rounded p-3 mt-3 bg-white">
+        <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap:.5rem;">
+            <strong class="small text-uppercase text-muted"><i class="fas fa-file-pdf mr-1"></i>Reportes de originalidad (Turnitin)</strong>
+            <span class="badge badge-light border">{{ $reportesOrig->count() }} archivo(s)</span>
+        </div>
+
+        @if ($reportesOrig->isNotEmpty())
+            <ul class="ft-docs mb-3">
+                @foreach ($reportesOrig as $doc)
+                    @php $esPdf = $doc->url && \App\Services\Titulacion\ArchivosRd::nombreDesdeUrl($doc->url); @endphp
+                    <li class="ft-docs__item">
+                        <span class="ft-docs__icono"><i class="fas {{ $esPdf ? 'fa-file-pdf' : 'fa-link' }}"></i></span>
+                        <div class="ft-rd-linea__info">
+                            <strong class="small">{{ $doc->descripcion ?: 'Reporte de originalidad' }}</strong>
+                            @if ($doc->created_at)
+                                <div class="small text-muted">Registrado el {{ $doc->created_at->format('d/m/Y') }}</div>
+                            @endif
+                        </div>
+                        <div class="ft-acciones">
+                            @if ($doc->url)
+                                <a href="{{ $doc->url }}" target="_blank" rel="noopener" class="ft-accion" title="{{ $esPdf ? 'Ver PDF' : 'Abrir enlace' }}"><i class="fas fa-external-link-alt"></i></a>
+                            @endif
+                            @if ($puedeEliminarDoc)
+                                <form method="POST" action="{{ route('titulacion.documentos.eliminar', $doc->id) }}" data-confirm="Se eliminará este reporte." data-confirm-danger data-confirm-titulo="¿Eliminar reporte?">
+                                    @csrf @method('DELETE')
+                                    <input type="hidden" name="volver_a" value="proceso">
+                                    <button type="submit" class="ft-accion ft-accion--peligro" title="Eliminar"><i class="fas fa-trash-alt"></i></button>
+                                </form>
+                            @endif
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+        @else
+            <div class="small text-muted mb-2">Aún no se ha subido el PDF del reporte Turnitin en esta ficha.</div>
+        @endif
+
+        @if ($puedeSubirDoc)
+            <form method="POST" action="{{ route('titulacion.documentos.guardar', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
+                @csrf
+                <input type="hidden" name="tipo" value="Originalidad">
+                <input type="hidden" name="volver_a" value="proceso">
+                <div class="form-row">
+                    <div class="form-group col-md-6 mb-2">
+                        <label class="small font-weight-bold mb-1">Subir reporte PDF <span class="text-muted font-weight-normal">(máx. 20 MB)</span></label>
+                        <input type="file" name="archivo" accept=".pdf,application/pdf" class="form-control-file form-control-sm">
+                    </div>
+                    <div class="form-group col-md-6 mb-2">
+                        <label class="small font-weight-bold mb-1">Descripción / % similitud <span class="text-muted font-weight-normal">(opcional)</span></label>
+                        <input type="text" name="descripcion" maxlength="255" class="form-control form-control-sm" placeholder="Ej.: Reporte Turnitin — 14%">
+                    </div>
+                    <div class="form-group col-12 mb-2">
+                        <label class="small font-weight-bold mb-1">… o pegar enlace del reporte <span class="text-muted font-weight-normal">(si no sube PDF)</span></label>
+                        <input type="url" name="url" class="form-control form-control-sm" placeholder="https://drive.google.com/...">
+                    </div>
+                </div>
+                @include('titulacion._aplicar_grupo', ['idCasilla' => $id.'-rep-grupo'])
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-upload mr-1"></i>Subir reporte</button>
+            </form>
+        @endif
+    </div>
+@endif
