@@ -235,48 +235,84 @@ class DictamenTesisController extends Controller
         return $this->volver($egresado->id, "{$etapaLabel} enviado a {$dest['nombre']} ({$dest['email']}). Plazo hasta {$fechaLimite->format('d/m/Y')}.");
     }
 
-    /** Registra la respuesta del Dictaminante 1 o 2 (Apto o Con observaciones). */
+    /** Registra la respuesta del Dictaminante 1 o 2 (Apto, Con observaciones o Pendiente), con adjunto opcional. */
     public function resultado(Request $request, User $egresado)
     {
         $data = $request->validate([
             'cual' => 'required|in:d1,d2',
-            'resultado' => 'required|in:aprobado,observado',
+            'resultado' => 'required|in:aprobado,observado,pendiente',
             'observacion' => 'nullable|string|max:1500',
-            'informe_observaciones' => 'nullable|file|mimes:doc,docx,pdf|max:10240',
+            'informe_observaciones' => 'nullable|file|mimes:doc,docx,pdf|max:20480',
         ], [
             'informe_observaciones.mimes' => 'El informe adjunto debe ser un archivo Word (.doc, .docx) o PDF.',
-            'informe_observaciones.max' => 'El informe adjunto no puede superar los 10 MB.',
+            'informe_observaciones.max' => 'El informe adjunto no puede superar los 20 MB.',
         ]);
 
         $cual = $data['cual'];
-        $seg = SeguimientoTitulacion::with('tesis')->where('user_id', $egresado->id)->firstOrFail();
+        $seg = SeguimientoTitulacion::with(['tesis', 'pti'])->where('user_id', $egresado->id)->firstOrFail();
         $flujo = $seg->tesis?->flujo_dictamen ?? [];
         $bloque = $flujo[$cual] ?? [];
         $etapaLabel = $cual === 'd1' ? 'Dictamen 1 (Asesor)' : 'Dictamen 2';
 
         $apto = $data['resultado'] === 'aprobado';
-        $fechaLevantar = $apto ? null : DiasHabiles::sumar(now(), FlujoDictamenTesis::DIAS_ALUMNO_LEVANTAR);
+        $pendiente = $data['resultado'] === 'pendiente';
+        $fechaLevantar = ($apto || $pendiente) ? null : DiasHabiles::sumar(now(), FlujoDictamenTesis::DIAS_ALUMNO_LEVANTAR);
+
+        $asesorD1 = FlujoDictamenTesis::asesorParaD1($seg);
+        if ($cual === 'd1' && empty($bloque['nombre']) && $asesorD1) {
+            $bloque['docente_id'] = $asesorD1['docente_id'] ?? null;
+            $bloque['asesor_externo_id'] = $asesorD1['asesor_externo_id'] ?? null;
+            $bloque['nombre'] = $asesorD1['nombre'];
+            $bloque['email'] = $asesorD1['email'];
+        }
 
         $flujo[$cual] = array_merge($bloque, [
             'estado' => $data['resultado'],
-            'aprobado_en' => $apto ? now()->toDateString() : ($bloque['aprobado_en'] ?? null),
-            'observado_en' => $apto ? ($bloque['observado_en'] ?? null) : now()->toDateString(),
+            'aprobado_en' => $apto ? now()->toDateString() : ($pendiente ? null : ($bloque['aprobado_en'] ?? null)),
+            'observado_en' => ($apto || $pendiente) ? ($pendiente ? null : ($bloque['observado_en'] ?? null)) : now()->toDateString(),
             'fecha_limite_levantar' => $fechaLevantar?->toDateString(),
-            'observacion' => filled($data['observacion'] ?? null) ? trim($data['observacion']) : null,
+            'observacion' => filled($data['observacion'] ?? null) ? trim($data['observacion']) : ($pendiente ? null : ($bloque['observacion'] ?? null)),
         ]);
 
         FlujoDictamenTesis::sincronizarGrupo($seg, $flujo);
 
-        $enviadosCorreo = 0;
-        $enviadosObsCorreo = 0;
-        $asesorNombre = $flujo['d1']['nombre'] ?? FlujoDictamenTesis::asesorParaD1($seg)['nombre'] ?? 'su asesor(a)';
-        $dictaminanteNombre = $cual === 'd1' ? $asesorNombre : ($flujo['d2']['nombre'] ?? 'Dictaminante 2');
-        $tituloTesis = (string) ($seg->tesis?->titulo ?: $seg->pti?->titulo ?: 'Tesis');
-        $enlaceTesis = $seg->tesis?->link_tesis ?: null;
-        $archivoObs = (! $apto && $request->hasFile('informe_observaciones')) ? $request->file('informe_observaciones') : null;
+        if ($cual === 'd1' && $asesorD1) {
+            foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {
+                Participante::updateOrCreate(
+                    ['seguimiento_id' => $miembro->id, 'etapa' => 'tesis', 'funcion' => 'jurado', 'cargo' => 'Dictaminante 1'],
+                    ['docente_id' => $asesorD1['docente_id'] ?? null, 'asesor_externo_id' => $asesorD1['asesor_externo_id'] ?? null]
+                );
+            }
+        }
+
+        // Si se subió archivo (PDF/Word) del dictamen, guardarlo en Documentos del grupo.
+        $archivoObs = $request->hasFile('informe_observaciones') ? $request->file('informe_observaciones') : null;
         $adjuntoRuta = $archivoObs?->getRealPath() ?: null;
         $adjuntoNombre = $archivoObs?->getClientOriginalName() ?: null;
         $adjuntoMime = $archivoObs?->getMimeType() ?: null;
+
+        if ($archivoObs && strtolower((string) $archivoObs->getClientOriginalExtension()) === 'pdf') {
+            $urlDoc = \App\Services\Titulacion\ArchivosRd::guardarSubido($archivoObs);
+            $descDoc = $etapaLabel.' — '.($apto ? 'Aprobado (Apto)' : ($pendiente ? 'Pendiente' : 'Con observaciones'));
+            foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {
+                $miembro->documentos()->create([
+                    'tipo' => 'Dictamen',
+                    'url' => $urlDoc,
+                    'descripcion' => $descDoc,
+                ]);
+            }
+        }
+
+        if ($pendiente) {
+            return $this->volver($egresado->id, "{$etapaLabel} marcado como Pendiente.");
+        }
+
+        $enviadosCorreo = 0;
+        $enviadosObsCorreo = 0;
+        $asesorNombre = $flujo['d1']['nombre'] ?? $asesorD1['nombre'] ?? 'su asesor(a)';
+        $dictaminanteNombre = $cual === 'd1' ? $asesorNombre : ($flujo['d2']['nombre'] ?? 'Dictaminante 2');
+        $tituloTesis = (string) ($seg->tesis?->titulo ?: $seg->pti?->titulo ?: 'Tesis');
+        $enlaceTesis = $seg->tesis?->link_tesis ?: null;
         $mailer = (($cual === 'd1' && $apto) || ! $apto) ? Remitente::mailer('investigacion') : null;
 
         foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {

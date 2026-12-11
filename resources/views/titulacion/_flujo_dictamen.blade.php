@@ -74,8 +74,19 @@
                 <i class="fas fa-bell mr-1"></i><strong>Los tesistas levantaron las observaciones el {{ $fmtFecha($d1['levantado_en'] ?? null) }}.</strong> Reenvía al Dictaminante 1 para nueva revisión.
             </div>
         @elseif ($est1 === 'aprobado')
-            <div class="small text-success mb-2">
-                <i class="fas fa-check-circle mr-1"></i>Aprobado el {{ $fmtFecha($d1['aprobado_en'] ?? null) }}. Ya puedes continuar con el <strong>Dictamen 2</strong>.
+            <div class="d-flex align-items-center justify-content-between flex-wrap mb-1" style="gap:.5rem;">
+                <div class="small text-success">
+                    <i class="fas fa-check-circle mr-1"></i>Aprobado el {{ $fmtFecha($d1['aprobado_en'] ?? null) }}. Ya puedes continuar con el <strong>Dictamen 2</strong>.
+                </div>
+                @if ($puedeInv)
+                    <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}">
+                        @csrf
+                        <input type="hidden" name="cual" value="d1">
+                        <button type="submit" name="resultado" value="pendiente" class="btn btn-xs btn-outline-secondary py-0 px-2 small">
+                            <i class="fas fa-undo mr-1"></i>Cambiar a Pendiente
+                        </button>
+                    </form>
+                @endif
             </div>
         @endif
 
@@ -98,25 +109,26 @@
                 </button>
             </form>
 
-            @if (in_array($est1, ['enviado', 'levantado'], true))
-                <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
-                    @csrf
-                    <input type="hidden" name="cual" value="d1">
-                    <div class="form-group mb-2">
-                        <input type="text" name="observacion" class="form-control form-control-sm" maxlength="1500" placeholder="Observaciones (opcional si aprueba, recomendado si observa)">
-                    </div>
-                    <div class="form-group mb-2">
-                        <label class="small text-muted mb-1">Adjuntar informe del dictaminante (Word o PDF, opcional · se envía si tiene observaciones)</label>
-                        <input type="file" name="informe_observaciones" accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" class="form-control-file form-control-sm">
-                    </div>
-                    <button type="submit" name="resultado" value="aprobado" class="btn btn-sm btn-success mr-1">
-                        <i class="fas fa-check mr-1"></i>Aprobar Dictamen 1 (Apto)
-                    </button>
-                    <button type="submit" name="resultado" value="observado" class="btn btn-sm btn-warning">
-                        <i class="fas fa-exclamation-triangle mr-1"></i>Con observaciones (4 días hábiles)
-                    </button>
-                </form>
-            @endif
+            <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
+                @csrf
+                <input type="hidden" name="cual" value="d1">
+                <div class="form-group mb-2">
+                    <input type="text" name="observacion" class="form-control form-control-sm" maxlength="1500" placeholder="Observaciones (opcional si aprueba, recomendado si observa)">
+                </div>
+                <div class="form-group mb-2">
+                    <label class="small text-muted mb-1">Subir informe/dictamen (PDF o Word, opcional · PDF queda guardado en Documentos; en observaciones se adjunta al correo)</label>
+                    <input type="file" name="informe_observaciones" accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" class="form-control-file form-control-sm">
+                </div>
+                <button type="submit" name="resultado" value="aprobado" class="btn btn-sm btn-success mr-1">
+                    <i class="fas fa-check mr-1"></i>Aprobar Dictamen 1 (Apto)
+                </button>
+                <button type="submit" name="resultado" value="observado" class="btn btn-sm btn-warning mr-1">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>Con observaciones (4 días hábiles)
+                </button>
+                <button type="submit" name="resultado" value="pendiente" class="btn btn-sm btn-outline-secondary">
+                    <i class="fas fa-clock mr-1"></i>Pendiente
+                </button>
+            </form>
         @endif
     </div>
 
@@ -216,8 +228,19 @@
                     <i class="fas fa-bell mr-1"></i><strong>Los tesistas levantaron las observaciones el {{ $fmtFecha($d2['levantado_en'] ?? null) }}.</strong> Reenvía al Dictaminante 2 para nueva revisión.
                 </div>
             @elseif ($est2 === 'aprobado')
-                <div class="small text-success">
-                    <i class="fas fa-check-circle mr-1"></i>Dictamen 2 aprobado el {{ $fmtFecha($d2['aprobado_en'] ?? null) }}. Paso 2 completado.
+                <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
+                    <div class="small text-success">
+                        <i class="fas fa-check-circle mr-1"></i>Dictamen 2 aprobado el {{ $fmtFecha($d2['aprobado_en'] ?? null) }}. Paso 2 completado.
+                    </div>
+                    @if ($puedeInv)
+                        <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}">
+                            @csrf
+                            <input type="hidden" name="cual" value="d2">
+                            <button type="submit" name="resultado" value="pendiente" class="btn btn-xs btn-outline-secondary py-0 px-2 small">
+                                <i class="fas fa-undo mr-1"></i>Cambiar a Pendiente
+                            </button>
+                        </form>
+                    @endif
                 </div>
             @endif
 
@@ -240,26 +263,38 @@
                     </button>
                 </form>
 
-                @if (in_array($est2, ['enviado', 'levantado'], true))
-                    <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
-                        @csrf
-                        <input type="hidden" name="cual" value="d2">
-                        <div class="form-group mb-2">
-                            <input type="text" name="observacion" class="form-control form-control-sm" maxlength="1500" placeholder="Observaciones (opcional si aprueba, recomendado si observa)">
-                        </div>
-                        <div class="form-group mb-2">
-                            <label class="small text-muted mb-1">Adjuntar informe del dictaminante (Word o PDF, opcional · se envía si tiene observaciones)</label>
-                            <input type="file" name="informe_observaciones" accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" class="form-control-file form-control-sm">
-                        </div>
-                        <button type="submit" name="resultado" value="aprobado" class="btn btn-sm btn-success mr-1">
-                            <i class="fas fa-check mr-1"></i>Aprobar Dictamen 2 (Apto)
-                        </button>
-                        <button type="submit" name="resultado" value="observado" class="btn btn-sm btn-warning">
-                            <i class="fas fa-exclamation-triangle mr-1"></i>Con observaciones (4 días hábiles)
-                        </button>
-                    </form>
-                @endif
+                <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
+                    @csrf
+                    <input type="hidden" name="cual" value="d2">
+                    <div class="form-group mb-2">
+                        <input type="text" name="observacion" class="form-control form-control-sm" maxlength="1500" placeholder="Observaciones (opcional si aprueba, recomendado si observa)">
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small text-muted mb-1">Subir informe/dictamen (PDF o Word, opcional · PDF queda guardado en Documentos; en observaciones se adjunta al correo)</label>
+                        <input type="file" name="informe_observaciones" accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" class="form-control-file form-control-sm">
+                    </div>
+                    <button type="submit" name="resultado" value="aprobado" class="btn btn-sm btn-success mr-1">
+                        <i class="fas fa-check mr-1"></i>Aprobar Dictamen 2 (Apto)
+                    </button>
+                    <button type="submit" name="resultado" value="observado" class="btn btn-sm btn-warning mr-1">
+                        <i class="fas fa-exclamation-triangle mr-1"></i>Con observaciones (4 días hábiles)
+                    </button>
+                    <button type="submit" name="resultado" value="pendiente" class="btn btn-sm btn-outline-secondary">
+                        <i class="fas fa-clock mr-1"></i>Pendiente
+                    </button>
+                </form>
             @endif
         @endif
     </div>
+    @php $docsDictamen = ($seguimiento->documentos ?? collect())->where('tipo', 'Dictamen')->values(); @endphp
+    @if ($docsDictamen->isNotEmpty())
+        <div class="mt-2 pt-2 border-top small">
+            <strong class="text-muted">Dictámenes subidos:</strong>
+            @foreach ($docsDictamen as $dd)
+                <a href="{{ $dd->url }}" target="_blank" rel="noopener" class="badge badge-light border mr-1">
+                    <i class="fas fa-file-pdf text-danger mr-1"></i>{{ $dd->descripcion ?: 'Dictamen' }}
+                </a>
+            @endforeach
+        </div>
+    @endif
 </div>
