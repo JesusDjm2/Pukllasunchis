@@ -9,6 +9,7 @@
 
     $puedeInv = AreasTitulacion::puedeRuta('titulacion.tesis.dictamen.enviar');
     $puedeAsignarD2 = AreasTitulacion::puedeRuta('titulacion.tesis.dictamen.asignar-d2');
+    $puedeAsignarExtras = AreasTitulacion::puedeRuta('titulacion.tesis.dictamen.asignar-extras');
     $flujo = $tesis?->flujo_dictamen ?? [];
     $d1 = $flujo['d1'] ?? [];
     $d2 = $flujo['d2'] ?? [];
@@ -151,27 +152,41 @@
                 </div>
             @endif
 
-            @if ($puedeAsignarD2)
+            @if ($puedeAsignarD2 && ! $d2Aprobado)
                 <details class="mb-2" @if (! $d2Asignado) open @endif>
                     <summary class="small font-weight-bold" style="cursor:pointer;">
-                        <i class="fas fa-user-plus mr-1"></i>{{ $d2Asignado ? 'Cambiar o agregar dictaminantes' : 'Asignar dictaminantes' }} — Área de Investigación
+                        <i class="fas fa-user-plus mr-1"></i>{{ $d2Asignado ? 'Cambiar Dictaminante 2' : 'Asignar Dictaminante 2' }} — Área de Investigación
                     </summary>
                     <form method="POST" action="{{ route('titulacion.tesis.dictamen.asignar-d2', $egresado->id) }}" class="mt-2">
                         @csrf
                         <label class="small font-weight-bold mb-1" for="d2-principal-{{ $egresado->id }}">Dictaminante 2 <span class="font-weight-normal text-muted">(revisa la tesis y emite el Dictamen 2)</span></label>
-                        <select name="docente_id" id="d2-principal-{{ $egresado->id }}" class="form-control form-control-sm mb-2" required @disabled($d2Aprobado)>
-                            <option value="">— Elegir docente FID —</option>
-                            @foreach ($docentesFid as $doc)
-                                <option value="{{ $doc->id }}" @selected((int) ($d2['docente_id'] ?? 0) === $doc->id)>
-                                    {{ $doc->nombre }} — {{ $doc->ocupado ? 'Ocupado hasta '.$fmtFecha($doc->hasta).' ('.$doc->cargas->count().' dict.)' : 'Libre' }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @if ($d2Aprobado)
-                            <input type="hidden" name="docente_id" value="{{ $d2['docente_id'] }}">
-                        @endif
+                        <div class="input-group input-group-sm mb-2">
+                            <select name="docente_id" id="d2-principal-{{ $egresado->id }}" class="form-control form-control-sm" required>
+                                <option value="">— Elegir docente FID —</option>
+                                @foreach ($docentesFid as $doc)
+                                    <option value="{{ $doc->id }}" @selected((int) ($d2['docente_id'] ?? 0) === $doc->id)>
+                                        {{ $doc->nombre }} — {{ $doc->ocupado ? 'Ocupado hasta '.$fmtFecha($doc->hasta).' ('.$doc->cargas->count().' dict.)' : 'Libre' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                            <div class="input-group-append">
+                                <button type="submit" class="btn btn-outline-primary"><i class="fas fa-save mr-1"></i>Guardar</button>
+                            </div>
+                        </div>
+                    </form>
+                </details>
+            @elseif (! $d2Asignado)
+                <div class="small text-muted mb-2"><i class="fas fa-user-clock mr-1"></i>Pendiente de asignación del Dictaminante 2 por <strong>el Área de Investigación</strong>.</div>
+            @endif
 
-                        <div class="small font-weight-bold mb-1">Dictaminantes adicionales <span class="font-weight-normal text-muted">(opcional · Dictaminante 3, 4… · se incluyen en la RD de fecha de sustentación)</span></div>
+            @if ($puedeAsignarExtras)
+                <details class="mb-2">
+                    <summary class="small font-weight-bold" style="cursor:pointer;">
+                        <i class="fas fa-users-cog mr-1"></i>Dictaminantes adicionales (para RD) — Secretaría
+                    </summary>
+                    <form method="POST" action="{{ route('titulacion.tesis.dictamen.asignar-extras', $egresado->id) }}" class="mt-2">
+                        @csrf
+                        <div class="small text-muted mb-1">Opcional · Dictaminante 3, 4… que irán en la RD de fecha de sustentación además del Dictaminante 2.</div>
                         <input type="search" class="form-control form-control-sm mb-1" placeholder="Buscar docente…" autocomplete="off"
                                oninput="var t=this.value.toLowerCase();this.nextElementSibling.querySelectorAll('label').forEach(function(l){l.style.display=l.textContent.toLowerCase().indexOf(t)>-1?'':'none';});">
                         <div class="border rounded px-2 py-1 mb-2 bg-white" style="max-height:12rem;overflow-y:auto;">
@@ -182,11 +197,9 @@
                                 </label>
                             @endforeach
                         </div>
-                        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-save mr-1"></i>Guardar dictaminantes</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary"><i class="fas fa-save mr-1"></i>Guardar adicionales</button>
                     </form>
                 </details>
-            @elseif (! $d2Asignado)
-                <div class="small text-muted mb-2"><i class="fas fa-user-clock mr-1"></i>Pendiente de asignación del Dictaminante 2 por <strong>el Área de Investigación</strong>.</div>
             @endif
 
             @if ($est2 === 'enviado')
@@ -223,7 +236,7 @@
                         </div>
                     </div>
                     <button type="submit" class="btn btn-sm {{ $est2 === 'levantado' ? 'btn-primary' : 'btn-outline-primary' }}">
-                        <i class="fas fa-paper-plane mr-1"></i>{{ $est2 === 'levantado' ? 'Reenviar a Dictaminante 2 (8 días hábiles)' : ($est2 === 'enviado' ? 'Reenviar correo a Dictaminante 2' : 'Enviar a Dictaminante 2 (8 días hábiles)') }}
+                        <i class="fas fa-paper-plane mr-1"></i>{{ $est2 === 'levantado' ? 'Reenviar a Dictaminante 2 (10 días hábiles)' : ($est2 === 'enviado' ? 'Reenviar correo a Dictaminante 2' : 'Enviar a Dictaminante 2 (10 días hábiles)') }}
                     </button>
                 </form>
 

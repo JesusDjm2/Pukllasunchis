@@ -109,6 +109,7 @@ class AreasTitulacion
         'rdpti.aplicar' => self::SOLO_SUPER_ADMIN,
         'ti.correo-jurado' => self::INVESTIGACION,
         'tesis.dictamen.asignar-d2' => self::INVESTIGACION,
+        'tesis.dictamen.asignar-extras' => self::SECRETARIA,
         'tesis.dictamen.enviar' => self::INVESTIGACION,
         'tesis.dictamen.resultado' => self::INVESTIGACION,
         // Dictaminantes de la Tesis: Investigación; jurado de sustentación de la Tesis: Secretaría (ver areaParticipante()).

@@ -17,6 +17,8 @@ class FlujoDictamenTesis
 {
     public const DIAS_DICTAMINANTE = 8;
 
+    public const DIAS_DICTAMINANTE_2 = 10;
+
     public const DIAS_ALUMNO_LEVANTAR = 4;
 
     /** Formato oficial de Dictamen (Google Docs) que se envía a los dictaminantes; se puede cambiar en cada envío. */

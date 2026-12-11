@@ -24,23 +24,17 @@ use Illuminate\Support\Facades\Notification;
 
 class DictamenTesisController extends Controller
 {
-    /** Asigna Dictaminante 2 (y dictaminantes adicionales de FID, exclusivo Área de Investigación) tras aprobar Dictamen 1. */
+    /** Asigna Dictaminante 2 (exclusivo Área de Investigación) tras aprobar Dictamen 1. */
     public function asignarD2(Request $request, User $egresado)
     {
-        $ids = collect((array) $request->input('docentes_ids', []))
-            ->when($request->filled('docente_id'), fn ($c) => $c->prepend($request->input('docente_id')))
-            ->map(fn ($v) => (int) $v)
-            ->filter(fn ($v) => $v > 0)
-            ->unique()
-            ->values();
-
-        if ($ids->isEmpty()) {
-            return $this->volver($egresado->id, 'Seleccione al menos un docente de FID para Dictaminante 2.', 'error');
+        $docenteId = (int) $request->input('docente_id');
+        if ($docenteId <= 0) {
+            return $this->volver($egresado->id, 'Seleccione un docente de FID para Dictaminante 2.', 'error');
         }
 
-        $docentes = User::whereIn('id', $ids)->get()->keyBy('id');
-        if ($docentes->count() !== $ids->count()) {
-            return $this->volver($egresado->id, 'Alguno de los docentes seleccionados no es válido.', 'error');
+        $principal = User::find($docenteId);
+        if (! $principal) {
+            return $this->volver($egresado->id, 'El docente seleccionado no es válido.', 'error');
         }
 
         $seg = SeguimientoTitulacion::with('tesis')->where('user_id', $egresado->id)->firstOrFail();
@@ -50,10 +44,9 @@ class DictamenTesisController extends Controller
             return $this->volver($egresado->id, 'Primero debe aprobarse el Dictamen 1 (Asesor) antes de asignar el Dictaminante 2.', 'warning');
         }
 
-        $principal = $docentes->get($ids->first());
         $actualD2 = $flujo['d2'] ?? [];
         if (($actualD2['estado'] ?? null) === 'aprobado' && (int) ($actualD2['docente_id'] ?? 0) !== $principal->id) {
-            return $this->volver($egresado->id, 'El Dictamen 2 ya fue aprobado: no se puede cambiar al Dictaminante 2, solo agregar o quitar adicionales.', 'warning');
+            return $this->volver($egresado->id, 'El Dictamen 2 ya fue aprobado: no se puede cambiar al Dictaminante 2.', 'warning');
         }
         // Si cambia el Dictaminante 2, su dictamen empieza de cero (el anterior ya no cuenta).
         if ((int) ($actualD2['docente_id'] ?? 0) !== $principal->id) {
@@ -66,7 +59,41 @@ class DictamenTesisController extends Controller
             'email' => trim((string) $principal->email),
         ]);
 
-        $extras = $ids->skip(1)->values()->map(function ($id) use ($docentes) {
+        FlujoDictamenTesis::sincronizarGrupo($seg, $flujo);
+
+        // Registrar Dictaminante 2 en Participante (sin tocar Dictaminante 1 ni los adicionales de Secretaría).
+        foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {
+            Participante::updateOrCreate(
+                ['seguimiento_id' => $miembro->id, 'etapa' => 'tesis', 'funcion' => 'jurado', 'cargo' => 'Dictaminante 2'],
+                ['docente_id' => $principal->id, 'asesor_externo_id' => null]
+            );
+        }
+
+        return $this->volver($egresado->id, 'Dictaminante 2 asignado por el Área de Investigación: '.$flujo['d2']['nombre'].'.');
+    }
+
+    /** Asigna dictaminantes adicionales de FID para la RD de fecha de sustentación (exclusivo Secretaría). */
+    public function asignarExtras(Request $request, User $egresado)
+    {
+        $ids = collect((array) $request->input('docentes_ids', []))
+            ->map(fn ($v) => (int) $v)
+            ->filter(fn ($v) => $v > 0)
+            ->unique()
+            ->values();
+
+        $docentes = $ids->isNotEmpty() ? User::whereIn('id', $ids)->get()->keyBy('id') : collect();
+        if ($docentes->count() !== $ids->count()) {
+            return $this->volver($egresado->id, 'Alguno de los docentes seleccionados no es válido.', 'error');
+        }
+
+        $seg = SeguimientoTitulacion::with('tesis')->where('user_id', $egresado->id)->firstOrFail();
+        $flujo = $seg->tesis?->flujo_dictamen ?? [];
+
+        if (($flujo['d1']['estado'] ?? null) !== 'aprobado') {
+            return $this->volver($egresado->id, 'Primero debe aprobarse el Dictamen 1 (Asesor).', 'warning');
+        }
+
+        $extras = $ids->map(function ($id) use ($docentes) {
             $u = $docentes->get($id);
 
             return [
@@ -79,13 +106,12 @@ class DictamenTesisController extends Controller
 
         FlujoDictamenTesis::sincronizarGrupo($seg, $flujo);
 
-        // Registrar en Participante (Dictaminante 2 y adicionales) para que pasen a la RD de Fecha de Sustentación.
         foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {
             Participante::where('seguimiento_id', $miembro->id)
                 ->where('etapa', 'tesis')
                 ->where('funcion', 'jurado')
                 ->where('cargo', 'like', 'Dictaminante _%')
-                ->where('cargo', '!=', 'Dictaminante 1')
+                ->whereNotIn('cargo', ['Dictaminante 1', 'Dictaminante 2'])
                 ->delete();
 
             foreach ($ids as $idx => $docId) {
@@ -93,7 +119,7 @@ class DictamenTesisController extends Controller
                     'seguimiento_id' => $miembro->id,
                     'etapa' => 'tesis',
                     'funcion' => 'jurado',
-                    'cargo' => 'Dictaminante '.($idx + 2),
+                    'cargo' => 'Dictaminante '.($idx + 3),
                     'docente_id' => $docId,
                 ]);
             }
@@ -101,7 +127,12 @@ class DictamenTesisController extends Controller
 
         $nombres = $ids->map(fn ($id) => trim($docentes->get($id)->name.' '.$docentes->get($id)->apellidos))->implode(', ');
 
-        return $this->volver($egresado->id, 'Dictaminante(s) asignado(s) por el Área de Investigación: '.$nombres.'.');
+        return $this->volver(
+            $egresado->id,
+            $nombres !== ''
+                ? 'Dictaminantes adicionales guardados por Secretaría (para RD): '.$nombres.'.'
+                : 'Se quitaron los dictaminantes adicionales.'
+        );
     }
 
     /** Envía (o reenvía tras levantamiento de observaciones) al Dictaminante 1 o 2 con los 2 enlaces de Google. */
@@ -140,13 +171,15 @@ class DictamenTesisController extends Controller
 
         $anterior = $flujo[$cual] ?? [];
         $ronda = (int) ($anterior['ronda'] ?? 0) + 1;
-        $fechaLimite = DiasHabiles::sumar(now(), FlujoDictamenTesis::DIAS_DICTAMINANTE);
+        $diasPlazo = $cual === 'd2' ? FlujoDictamenTesis::DIAS_DICTAMINANTE_2 : FlujoDictamenTesis::DIAS_DICTAMINANTE;
+        $fechaLimite = DiasHabiles::sumar(now(), $diasPlazo);
 
         $tituloTesis = $seg->tesis?->titulo ?: $seg->pti?->titulo ?: 'Trabajo de Investigación / Tesis';
         $tesistas = collect([$egresado])->concat(GrupoTitulacion::companeros($seg))->unique('id')
             ->map(fn (User $u) => trim($u->apellidos.', '.$u->name))->implode('; ');
         $programa = $egresado->programa?->nombre ?: 'Educación';
         $etapaLabel = $cual === 'd1' ? 'Dictamen 1 (Asesor)' : 'Dictamen 2';
+        $asesorNombre = $flujo['d1']['nombre'] ?? FlujoDictamenTesis::asesorParaD1($seg)['nombre'] ?? null;
 
         try {
             $mailer = Remitente::mailer('investigacion');
@@ -159,7 +192,9 @@ class DictamenTesisController extends Controller
                 trim($data['enlace_tesis']),
                 filled($data['formato_dictamen'] ?? null) ? trim($data['formato_dictamen']) : null,
                 $fechaLimite->format('d/m/Y'),
-                $ronda
+                $ronda,
+                $cual === 'd2',
+                $asesorNombre
             );
             $mailer
                 ? Mail::mailer($mailer)->to($dest['email'])->send($mailable)

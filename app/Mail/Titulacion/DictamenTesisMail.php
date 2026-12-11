@@ -26,6 +26,8 @@ class DictamenTesisMail extends Mailable
         protected ?string $enlaceFormato,
         protected string $fechaLimite,
         protected int $ronda = 1,
+        protected bool $esD2 = false,
+        protected ?string $asesorNombre = null,
     ) {}
 
     public function envelope(): Envelope
@@ -54,6 +56,8 @@ class DictamenTesisMail extends Mailable
                 'enlaceFormato' => $this->enlaceFormato,
                 'fechaLimite' => $this->fechaLimite,
                 'ronda' => $this->ronda,
+                'esD2' => $this->esD2,
+                'asesorNombre' => $this->asesorNombre,
             ],
         );
     }

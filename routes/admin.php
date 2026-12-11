@@ -699,6 +699,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/egresados/{egresado}/participantes', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'participanteGuardar'])->name('participantes.guardar');
             Route::post('/egresados/{egresado}/correo-jurado', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'correoJurado'])->name('ti.correo-jurado');
             Route::post('/egresados/{egresado}/dictamen/asignar-d2', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'asignarD2'])->name('tesis.dictamen.asignar-d2');
+            Route::post('/egresados/{egresado}/dictamen/asignar-extras', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'asignarExtras'])->name('tesis.dictamen.asignar-extras');
             Route::post('/egresados/{egresado}/dictamen/enviar', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'enviar'])->name('tesis.dictamen.enviar');
             Route::post('/egresados/{egresado}/dictamen/resultado', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'resultado'])->name('tesis.dictamen.resultado');
             Route::get('/cartas-aceptacion', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'registros'])->name('cartas.index');
