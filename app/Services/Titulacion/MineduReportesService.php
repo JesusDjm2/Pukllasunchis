@@ -429,7 +429,8 @@ class MineduReportesService
             'actas',
         ])
             ->where(function ($q) {
-                $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado'))
+                $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado')
+                    ->orWhereHas('ciclo', fn ($cq) => $cq->where('nombre', 'like', 'Egresados%')))
                     ->orWhereIn('estado_titulacion_id', [4, 5, 6, 7])
                     ->orWhereHas('tesis', fn ($tq) => $tq->whereNotNull('fecha_sustentacion')
                         ->orWhereNotNull('fecha_exposicion')
