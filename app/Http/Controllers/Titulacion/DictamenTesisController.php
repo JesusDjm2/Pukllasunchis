@@ -108,11 +108,10 @@ class DictamenTesisController extends Controller
         $data = $request->validate([
             'cual' => 'required|in:d1,d2',
             'enlace_tesis' => 'required|url|max:1000',
-            'formato_dictamen' => 'required|url|max:1000',
+            'formato_dictamen' => 'nullable|url|max:1000',
         ], [
             'enlace_tesis.required' => 'Ingrese el enlace de la Tesis en Google Drive.',
             'enlace_tesis.url' => 'El enlace de la Tesis debe ser una URL válida.',
-            'formato_dictamen.required' => 'Ingrese el enlace del Formato de Dictamen en Google.',
             'formato_dictamen.url' => 'El enlace del Formato de Dictamen debe ser una URL válida.',
         ]);
 
@@ -156,7 +155,7 @@ class DictamenTesisController extends Controller
                 $tesistas,
                 $programa,
                 trim($data['enlace_tesis']),
-                trim($data['formato_dictamen']),
+                filled($data['formato_dictamen'] ?? null) ? trim($data['formato_dictamen']) : null,
                 $fechaLimite->format('d/m/Y'),
                 $ronda
             );
@@ -169,14 +168,17 @@ class DictamenTesisController extends Controller
             return $this->volver($egresado->id, 'No se pudo enviar el correo a '.$dest['email'].': '.$e->getMessage(), 'error');
         }
 
-        $flujo['formato_dictamen_url'] = trim($data['formato_dictamen']);
+        $formatoUrl = filled($data['formato_dictamen'] ?? null) ? trim($data['formato_dictamen']) : null;
+        if ($formatoUrl) {
+            $flujo['formato_dictamen_url'] = $formatoUrl;
+        }
         $flujo[$cual] = array_merge($anterior, [
             'estado' => 'enviado',
             'docente_id' => $dest['docente_id'] ?? null,
             'asesor_externo_id' => $dest['asesor_externo_id'] ?? null,
             'nombre' => $dest['nombre'],
             'email' => $dest['email'],
-            'formato_url' => trim($data['formato_dictamen']),
+            'formato_url' => $formatoUrl,
             'enviado_en' => now()->toDateString(),
             'fecha_limite_dictamen' => $fechaLimite->toDateString(),
             'ronda' => $ronda,

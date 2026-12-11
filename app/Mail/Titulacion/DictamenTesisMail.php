@@ -2,14 +2,17 @@
 
 namespace App\Mail\Titulacion;
 
+use App\Services\Titulacion\InformeDictamenTesisDocx;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
+use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Envío de Tesis al Dictaminante 1 (Asesor/a) o Dictaminante 2 (Docente FID)
- * con 2 enlaces de Google (Enlace de Tesis y Formato de Dictamen) y plazo de 8 días hábiles.
+ * con el enlace de la Tesis del estudiante, el formato Word adjunto (Informe dictamen de revisión de tesis)
+ * y plazo de 8 días hábiles.
  */
 class DictamenTesisMail extends Mailable
 {
@@ -20,7 +23,7 @@ class DictamenTesisMail extends Mailable
         protected string $tesistas,
         protected string $programa,
         protected string $enlaceTesis,
-        protected string $enlaceFormato,
+        protected ?string $enlaceFormato,
         protected string $fechaLimite,
         protected int $ronda = 1,
     ) {}
@@ -53,5 +56,21 @@ class DictamenTesisMail extends Mailable
                 'ronda' => $this->ronda,
             ],
         );
+    }
+
+    public function attachments(): array
+    {
+        $ruta = InformeDictamenTesisDocx::generar(
+            $this->dictaminanteNombre,
+            $this->tituloTesis,
+            $this->tesistas,
+            $this->programa
+        );
+
+        return [
+            Attachment::fromPath($ruta)
+                ->as('Informe-Dictamen-Revision-Tesis.docx')
+                ->withMime('application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+        ];
     }
 }

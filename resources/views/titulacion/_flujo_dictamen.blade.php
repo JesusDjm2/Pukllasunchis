@@ -88,8 +88,8 @@
                         <input type="url" name="enlace_tesis" class="form-control form-control-sm" value="{{ $linkTesisDefecto }}" required placeholder="https://docs.google.com/...">
                     </div>
                     <div class="col-md-6 mb-2">
-                        <label class="small font-weight-bold mb-1">Enlace Formato de Dictamen (Google)</label>
-                        <input type="url" name="formato_dictamen" class="form-control form-control-sm" value="{{ $d1['formato_url'] ?? $formatoDefecto }}" required placeholder="https://docs.google.com/...">
+                        <label class="small font-weight-bold mb-1">Enlace Formato de Dictamen (opcional · además se adjunta el Word)</label>
+                        <input type="url" name="formato_dictamen" class="form-control form-control-sm" value="{{ $d1['formato_url'] ?? $formatoDefecto }}" placeholder="https://docs.google.com/...">
                     </div>
                 </div>
                 <button type="submit" class="btn btn-sm {{ $est1 === 'levantado' ? 'btn-primary' : 'btn-outline-primary' }}" @disabled(! $asesorD1)>
@@ -214,8 +214,8 @@
                             <input type="url" name="enlace_tesis" class="form-control form-control-sm" value="{{ $linkTesisDefecto }}" required placeholder="https://docs.google.com/...">
                         </div>
                         <div class="col-md-6 mb-2">
-                            <label class="small font-weight-bold mb-1">Enlace Formato de Dictamen (Google)</label>
-                            <input type="url" name="formato_dictamen" class="form-control form-control-sm" value="{{ $d2['formato_url'] ?? $formatoDefecto }}" required placeholder="https://docs.google.com/...">
+                            <label class="small font-weight-bold mb-1">Enlace Formato de Dictamen (opcional · además se adjunta el Word)</label>
+                            <input type="url" name="formato_dictamen" class="form-control form-control-sm" value="{{ $d2['formato_url'] ?? $formatoDefecto }}" placeholder="https://docs.google.com/...">
                         </div>
                     </div>
                     <button type="submit" class="btn btn-sm {{ $est2 === 'levantado' ? 'btn-primary' : 'btn-outline-primary' }}">
