@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
+use App\Mail\Titulacion\Dictamen1AprobadoAlumnoMail;
 use App\Mail\Titulacion\DictamenTesisMail;
 use App\Mail\Titulacion\Remitente;
 use App\Models\Titulacion\Participante;
@@ -226,6 +227,10 @@ class DictamenTesisController extends Controller
 
         FlujoDictamenTesis::sincronizarGrupo($seg, $flujo);
 
+        $enviadosCorreo = 0;
+        $asesorNombre = $flujo['d1']['nombre'] ?? FlujoDictamenTesis::asesorParaD1($seg)['nombre'] ?? 'su asesor(a)';
+        $mailer = ($cual === 'd1' && $apto) ? Remitente::mailer('investigacion') : null;
+
         foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {
             if ($u = User::find($miembro->user_id)) {
                 try {
@@ -238,13 +243,28 @@ class DictamenTesisController extends Controller
                 } catch (\Throwable $e) {
                     Log::warning('No se pudo notificar resultado de dictamen', ['user' => $u->id, 'error' => $e->getMessage()]);
                 }
+
+                if ($cual === 'd1' && $apto && filled($u->email) && filter_var($u->email, FILTER_VALIDATE_EMAIL)) {
+                    try {
+                        $mailable = new Dictamen1AprobadoAlumnoMail($asesorNombre, (string) ($seg->tesis?->titulo ?? ''));
+                        $mailer
+                            ? Mail::mailer($mailer)->to($u->email)->send($mailable)
+                            : Mail::to($u->email)->send($mailable);
+                        $enviadosCorreo++;
+                    } catch (\Throwable $e) {
+                        Log::warning('No se pudo enviar correo de Dictamen 1 aprobado al estudiante', ['user' => $u->id, 'error' => $e->getMessage()]);
+                    }
+                }
             }
         }
+
+        $msgApto = "{$etapaLabel} marcado como Aprobado (Apto)."
+            .($cual === 'd1' && $enviadosCorreo > 0 ? " Se envió el correo de notificación a {$enviadosCorreo} bachiller(es)." : '');
 
         return $this->volver(
             $egresado->id,
             $apto
-                ? "{$etapaLabel} marcado como Aprobado (Apto)."
+                ? $msgApto
                 : "{$etapaLabel} registrado con observaciones. Los tesistas tienen hasta el {$fechaLevantar->format('d/m/Y')} (4 días hábiles) para levantarlas."
         );
     }
