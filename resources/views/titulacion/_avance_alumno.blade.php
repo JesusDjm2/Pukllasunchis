@@ -381,6 +381,7 @@
                             @if (! empty($bloqueObs['fecha_limite_levantar']))
                                 <br><small>Tienes hasta el <strong>{{ \Carbon\Carbon::parse($bloqueObs['fecha_limite_levantar'])->format('d/m/Y') }}</strong> (4 días hábiles) para corregir y notificar.</small>
                             @endif
+                            <br><small><strong>Importante:</strong> No des «check» (resolver) a los comentarios u observaciones del dictaminante; levanta cada observación escribiendo tus correcciones con <strong>otro color de texto</strong>.</small>
                         </span>
                     @elseif ($etapaLev)
                         <span>Ya notificaste a Investigación que levantaste las observaciones. Tu tesis será reenviada al dictaminante para nueva revisión.</span>

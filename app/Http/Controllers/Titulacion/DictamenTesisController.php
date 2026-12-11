@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Mail\Titulacion\Dictamen1AprobadoAlumnoMail;
+use App\Mail\Titulacion\DictamenObservadoAlumnoMail;
 use App\Mail\Titulacion\DictamenTesisMail;
 use App\Mail\Titulacion\Remitente;
 use App\Models\Titulacion\Participante;
@@ -206,6 +207,10 @@ class DictamenTesisController extends Controller
             'cual' => 'required|in:d1,d2',
             'resultado' => 'required|in:aprobado,observado',
             'observacion' => 'nullable|string|max:1500',
+            'informe_observaciones' => 'nullable|file|mimes:doc,docx,pdf|max:10240',
+        ], [
+            'informe_observaciones.mimes' => 'El informe adjunto debe ser un archivo Word (.doc, .docx) o PDF.',
+            'informe_observaciones.max' => 'El informe adjunto no puede superar los 10 MB.',
         ]);
 
         $cual = $data['cual'];
@@ -228,8 +233,16 @@ class DictamenTesisController extends Controller
         FlujoDictamenTesis::sincronizarGrupo($seg, $flujo);
 
         $enviadosCorreo = 0;
+        $enviadosObsCorreo = 0;
         $asesorNombre = $flujo['d1']['nombre'] ?? FlujoDictamenTesis::asesorParaD1($seg)['nombre'] ?? 'su asesor(a)';
-        $mailer = ($cual === 'd1' && $apto) ? Remitente::mailer('investigacion') : null;
+        $dictaminanteNombre = $cual === 'd1' ? $asesorNombre : ($flujo['d2']['nombre'] ?? 'Dictaminante 2');
+        $tituloTesis = (string) ($seg->tesis?->titulo ?: $seg->pti?->titulo ?: 'Tesis');
+        $enlaceTesis = $seg->tesis?->link_tesis ?: null;
+        $archivoObs = (! $apto && $request->hasFile('informe_observaciones')) ? $request->file('informe_observaciones') : null;
+        $adjuntoRuta = $archivoObs?->getRealPath() ?: null;
+        $adjuntoNombre = $archivoObs?->getClientOriginalName() ?: null;
+        $adjuntoMime = $archivoObs?->getMimeType() ?: null;
+        $mailer = (($cual === 'd1' && $apto) || ! $apto) ? Remitente::mailer('investigacion') : null;
 
         foreach (FlujoDictamenTesis::seguimientosGrupo($seg) as $miembro) {
             if ($u = User::find($miembro->user_id)) {
@@ -246,7 +259,7 @@ class DictamenTesisController extends Controller
 
                 if ($cual === 'd1' && $apto && filled($u->email) && filter_var($u->email, FILTER_VALIDATE_EMAIL)) {
                     try {
-                        $mailable = new Dictamen1AprobadoAlumnoMail($asesorNombre, (string) ($seg->tesis?->titulo ?? ''));
+                        $mailable = new Dictamen1AprobadoAlumnoMail($asesorNombre, $tituloTesis);
                         $mailer
                             ? Mail::mailer($mailer)->to($u->email)->send($mailable)
                             : Mail::to($u->email)->send($mailable);
@@ -254,18 +267,38 @@ class DictamenTesisController extends Controller
                     } catch (\Throwable $e) {
                         Log::warning('No se pudo enviar correo de Dictamen 1 aprobado al estudiante', ['user' => $u->id, 'error' => $e->getMessage()]);
                     }
+                } elseif (! $apto && filled($u->email) && filter_var($u->email, FILTER_VALIDATE_EMAIL)) {
+                    try {
+                        $mailable = new DictamenObservadoAlumnoMail(
+                            $etapaLabel,
+                            $dictaminanteNombre,
+                            $tituloTesis,
+                            $enlaceTesis,
+                            $fechaLevantar->format('d/m/Y'),
+                            $flujo[$cual]['observacion'] ?? null,
+                            $adjuntoRuta,
+                            $adjuntoNombre,
+                            $adjuntoMime
+                        );
+                        $mailer
+                            ? Mail::mailer($mailer)->to($u->email)->send($mailable)
+                            : Mail::to($u->email)->send($mailable);
+                        $enviadosObsCorreo++;
+                    } catch (\Throwable $e) {
+                        Log::warning('No se pudo enviar correo de observaciones de dictamen al estudiante', ['user' => $u->id, 'error' => $e->getMessage()]);
+                    }
                 }
             }
         }
 
         $msgApto = "{$etapaLabel} marcado como Aprobado (Apto)."
             .($cual === 'd1' && $enviadosCorreo > 0 ? " Se envió el correo de notificación a {$enviadosCorreo} bachiller(es)." : '');
+        $msgObs = "{$etapaLabel} registrado con observaciones. Los tesistas tienen hasta el {$fechaLevantar->format('d/m/Y')} (4 días hábiles) para levantarlas."
+            .($enviadosObsCorreo > 0 ? " Se envió el correo con observaciones".($adjuntoNombre ? " y el informe adjunto ({$adjuntoNombre})" : '')." a {$enviadosObsCorreo} bachiller(es)." : '');
 
         return $this->volver(
             $egresado->id,
-            $apto
-                ? $msgApto
-                : "{$etapaLabel} registrado con observaciones. Los tesistas tienen hasta el {$fechaLevantar->format('d/m/Y')} (4 días hábiles) para levantarlas."
+            $apto ? $msgApto : $msgObs
         );
     }
 

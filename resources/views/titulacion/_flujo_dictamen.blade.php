@@ -98,11 +98,15 @@
             </form>
 
             @if (in_array($est1, ['enviado', 'levantado'], true))
-                <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" class="border-top pt-2">
+                <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
                     @csrf
                     <input type="hidden" name="cual" value="d1">
                     <div class="form-group mb-2">
                         <input type="text" name="observacion" class="form-control form-control-sm" maxlength="1500" placeholder="Observaciones (opcional si aprueba, recomendado si observa)">
+                    </div>
+                    <div class="form-group mb-2">
+                        <label class="small text-muted mb-1">Adjuntar informe del dictaminante (Word o PDF, opcional · se envía si tiene observaciones)</label>
+                        <input type="file" name="informe_observaciones" accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" class="form-control-file form-control-sm">
                     </div>
                     <button type="submit" name="resultado" value="aprobado" class="btn btn-sm btn-success mr-1">
                         <i class="fas fa-check mr-1"></i>Aprobar Dictamen 1 (Apto)
@@ -224,11 +228,15 @@
                 </form>
 
                 @if (in_array($est2, ['enviado', 'levantado'], true))
-                    <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" class="border-top pt-2">
+                    <form method="POST" action="{{ route('titulacion.tesis.dictamen.resultado', $egresado->id) }}" enctype="multipart/form-data" class="border-top pt-2">
                         @csrf
                         <input type="hidden" name="cual" value="d2">
                         <div class="form-group mb-2">
                             <input type="text" name="observacion" class="form-control form-control-sm" maxlength="1500" placeholder="Observaciones (opcional si aprueba, recomendado si observa)">
+                        </div>
+                        <div class="form-group mb-2">
+                            <label class="small text-muted mb-1">Adjuntar informe del dictaminante (Word o PDF, opcional · se envía si tiene observaciones)</label>
+                            <input type="file" name="informe_observaciones" accept=".doc,.docx,.pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/pdf" class="form-control-file form-control-sm">
                         </div>
                         <button type="submit" name="resultado" value="aprobado" class="btn btn-sm btn-success mr-1">
                             <i class="fas fa-check mr-1"></i>Aprobar Dictamen 2 (Apto)
