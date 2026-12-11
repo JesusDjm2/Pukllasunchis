@@ -89,6 +89,7 @@ class MineduReportesService
         }
 
         $grupalesIds = $this->detectarSeguimientosGrupales($seguimientos);
+        $titulosRespaldo = $this->titulosRespaldoPorSeguimiento($seguimientos);
 
         $filas = [];
         foreach ($seguimientos as $seg) {
@@ -116,7 +117,7 @@ class MineduReportesService
                 $tipoTrabajoInferido = true;
             }
 
-            $titulo = trim((string) ($tesis?->titulo ?: $pti?->titulo ?: ''));
+            $titulo = trim((string) ($tesis?->titulo ?: $pti?->titulo ?: ($titulosRespaldo[$seg->id] ?? '')));
             $grupal = isset($grupalesIds[$seg->id]) ? 'GRUPAL' : 'INDIVIDUAL';
             $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
             $tieneAsesor = $asesorNombre !== '' ? 'SI' : 'NO';
@@ -319,6 +320,95 @@ class MineduReportesService
         }
 
         return $grupales;
+    }
+
+    /**
+     * Recupera el título del proyecto para seguimientos sin título en tesis/pti
+     * buscando en sus solicitudes (atendidas o recibidas) y en compañeros de grupo.
+     *
+     * @return array<int, string>
+     */
+    private function titulosRespaldoPorSeguimiento(Collection $seguimientos): array
+    {
+        $sinTitulo = $seguimientos->filter(function (SeguimientoTitulacion $s) {
+            return trim((string) ($s->tesis?->titulo ?: $s->pti?->titulo ?: '')) === '';
+        });
+
+        if ($sinTitulo->isEmpty()) {
+            return [];
+        }
+
+        $respaldo = [];
+
+        // 1. Compañeros con el mismo grupo_id que ya tengan título en tesis/pti
+        $grupoIds = $sinTitulo->pluck('grupo_id')->filter()->unique()->values();
+        if ($grupoIds->isNotEmpty()) {
+            $companeros = SeguimientoTitulacion::with(['pti:id,seguimiento_id,titulo', 'tesis:id,seguimiento_id,titulo'])
+                ->whereIn('grupo_id', $grupoIds)
+                ->get(['id', 'grupo_id']);
+            $tituloPorGrupo = [];
+            foreach ($companeros as $c) {
+                $t = trim((string) ($c->tesis?->titulo ?: $c->pti?->titulo ?: ''));
+                if ($t !== '' && ! isset($tituloPorGrupo[$c->grupo_id])) {
+                    $tituloPorGrupo[$c->grupo_id] = $t;
+                }
+            }
+            foreach ($sinTitulo as $s) {
+                if ($s->grupo_id && isset($tituloPorGrupo[$s->grupo_id])) {
+                    $respaldo[$s->id] = $tituloPorGrupo[$s->grupo_id];
+                }
+            }
+        }
+
+        // 2. Solicitudes (PTI u otras con título) vinculadas al seguimiento, solicitante o integrante
+        $pendientes = $sinTitulo->reject(fn (SeguimientoTitulacion $s) => isset($respaldo[$s->id]));
+        if ($pendientes->isNotEmpty()) {
+            $segIds = $pendientes->pluck('id')->all();
+            $userIds = $pendientes->pluck('user_id')->filter()->unique()->all();
+            $dnis = $pendientes->map(fn ($s) => trim((string) ($s->user?->dni ?? '')))->filter()->unique()->all();
+
+            $solicitudes = \App\Models\Titulacion\Solicitud::whereNotNull('titulo')
+                ->where('titulo', '!=', '')
+                ->where('estado', '!=', 'observada')
+                ->where(function ($q) use ($segIds, $userIds, $dnis) {
+                    $q->whereIn('seguimiento_id', $segIds)
+                        ->orWhereIn('solicitante_id', $userIds);
+                    foreach ($dnis as $dni) {
+                        $q->orWhere('integrantes', 'like', '%'.$dni.'%');
+                    }
+                })
+                ->orderByRaw("CASE WHEN estado = 'atendida' THEN 0 ELSE 1 END")
+                ->orderByDesc('id')
+                ->get(['seguimiento_id', 'solicitante_id', 'integrantes', 'titulo']);
+
+            foreach ($pendientes as $s) {
+                $dni = trim((string) ($s->user?->dni ?? ''));
+                $match = $solicitudes->first(function ($sol) use ($s, $dni) {
+                    if ((int) $sol->seguimiento_id === (int) $s->id) {
+                        return true;
+                    }
+                    if ((int) $sol->solicitante_id === (int) $s->user_id) {
+                        return true;
+                    }
+                    foreach ((array) ($sol->integrantes ?? []) as $int) {
+                        if (($int['user_id'] ?? null) && (int) $int['user_id'] === (int) $s->user_id) {
+                            return true;
+                        }
+                        if ($dni !== '' && trim((string) ($int['dni'] ?? '')) === $dni) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                });
+
+                if ($match && trim((string) $match->titulo) !== '') {
+                    $respaldo[$s->id] = trim((string) $match->titulo);
+                }
+            }
+        }
+
+        return $respaldo;
     }
 
     /**
