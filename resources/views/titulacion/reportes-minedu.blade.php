@@ -141,14 +141,40 @@
     }
 
     .rm-badge {
-        display: inline-flex; align-items: center; gap: .28rem; font-size: .72rem; font-weight: 700;
-        padding: .2rem .55rem; border-radius: 999px; white-space: nowrap;
+        display: inline-flex; align-items: center; gap: .28rem; font-size: .7rem; font-weight: 700;
+        padding: .16rem .5rem; border-radius: 999px; white-space: nowrap; line-height: 1.25;
     }
     .rm-badge--ok { background: var(--r-verde-bg); color: var(--r-verde); }
     .rm-badge--warn { background: var(--r-ambar-bg); color: var(--r-ambar); }
     .rm-badge--err { background: var(--r-rojo-bg); color: var(--r-rojo); }
     .rm-badge--info { background: var(--r-azul-bg); color: var(--r-azul); }
     .rm-badge--muted { background: var(--r-bg2); color: var(--r-sub); border: 1px solid var(--r-borde); }
+
+    /* Celda Validación / Acción compacta */
+    .rm-val {
+        display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; min-width: 158px;
+    }
+    .rm-val--ok {
+        flex-direction: row; align-items: center; justify-content: space-between; gap: .45rem;
+    }
+    .rm-val__alerts { display: flex; flex-wrap: wrap; gap: .25rem; }
+    .rm-val__actions { display: inline-flex; align-items: center; gap: .28rem; flex-wrap: nowrap; }
+    .rm-act-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: .32rem;
+        height: 24px; padding: 0 .55rem; border-radius: 7px; font-size: .72rem; font-weight: 700;
+        line-height: 1; text-decoration: none !important; cursor: pointer; white-space: nowrap;
+        border: 1px solid var(--r-borde); background: var(--r-bg); color: var(--r-sub);
+        transition: background-color .14s ease, border-color .14s ease, color .14s ease, transform .1s ease;
+    }
+    .rm-act-btn--icon { width: 24px; padding: 0; }
+    .rm-act-btn--primary {
+        background: var(--r-azul); border-color: var(--r-azul); color: #fff !important;
+        box-shadow: 0 1px 2px rgba(37, 99, 235, .18);
+    }
+    .rm-act-btn--primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .rm-act-btn--ghost:hover { border-color: var(--r-azul); color: var(--r-azul); background: var(--r-azul-bg); }
+    .rm-act-btn--danger:hover { border-color: var(--r-rojo); color: var(--r-rojo); background: var(--r-rojo-bg); }
+    body.dim-mode .rm-act-btn--primary { background: #8f6ba8; border-color: #8f6ba8; color: #fff !important; }
     .rm-col-letra {
         display: inline-block; font-family: SFMono-Regular, Consolas, monospace; font-size: .66rem;
         background: var(--r-bg); color: var(--r-azul); border: 1px solid var(--r-borde);
@@ -400,25 +426,33 @@
                             <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
-                                    <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
+                                    <div class="rm-val {{ $tieneAlerta ? '' : 'rm-val--ok' }}">
                                         @if ($tieneAlerta)
-                                            @foreach ($f['alertas'] as $alerta)
-                                                <span class="rm-badge rm-badge--err"><i class="fas fa-exclamation-circle"></i> {{ $alerta }}</span>
-                                            @endforeach
+                                            <div class="rm-val__alerts">
+                                                @foreach ($f['alertas'] as $alerta)
+                                                    <span class="rm-badge rm-badge--err"><i class="fas fa-exclamation-circle"></i> {{ $alerta }}</span>
+                                                @endforeach
+                                            </div>
                                         @else
                                             <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
                                         @endif
-                                        @if ($puedeCompletar)
-                                            <button type="button" class="btn btn-xs {{ $tieneAlerta ? 'btn-primary' : 'btn-outline-secondary' }} js-rm-completar"
-                                                data-url="{{ route('titulacion.reportes-minedu.completar', $f['seguimiento_id']) }}"
-                                                data-plantilla="1"
-                                                data-nombre="{{ $f['nombre_completo'] }}"
-                                                data-raw='@json($f["raw"])'
-                                                title="Completar o corregir datos para el Excel">
-                                                <i class="fas fa-pen"></i> {{ $tieneAlerta ? 'Completar' : '' }}
-                                            </button>
-                                        @endif
-                                        <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Ver ficha de titulación"><i class="fas fa-external-link-alt"></i></a>
+                                        <div class="rm-val__actions">
+                                            @if ($puedeCompletar)
+                                                <button type="button" class="rm-act-btn {{ $tieneAlerta ? 'rm-act-btn--primary' : 'rm-act-btn--ghost rm-act-btn--icon' }} js-rm-completar"
+                                                    data-url="{{ route('titulacion.reportes-minedu.completar', $f['seguimiento_id']) }}"
+                                                    data-plantilla="1"
+                                                    data-nombre="{{ $f['nombre_completo'] }}"
+                                                    data-raw='@json($f["raw"])'
+                                                    title="{{ $tieneAlerta ? 'Completar datos faltantes para el Excel' : 'Editar datos para el Excel' }}">
+                                                    <i class="fas fa-pen"></i>@if ($tieneAlerta)<span>Completar</span>@endif
+                                                </button>
+                                            @endif
+                                            <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" rel="noopener"
+                                                class="rm-act-btn rm-act-btn--ghost rm-act-btn--icon"
+                                                title="Abrir ficha de titulación en nueva pestaña">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="rm-nowrap"><span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $f['modalidad'] }}</span></td>
@@ -534,25 +568,33 @@
                             <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
-                                    <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
+                                    <div class="rm-val {{ $tieneAlerta ? '' : 'rm-val--ok' }}">
                                         @if ($tieneAlerta)
-                                            @foreach ($f['alertas'] as $alerta)
-                                                <span class="rm-badge rm-badge--warn"><i class="fas fa-exclamation-triangle"></i> {{ $alerta }}</span>
-                                            @endforeach
+                                            <div class="rm-val__alerts">
+                                                @foreach ($f['alertas'] as $alerta)
+                                                    <span class="rm-badge rm-badge--warn"><i class="fas fa-exclamation-triangle"></i> {{ $alerta }}</span>
+                                                @endforeach
+                                            </div>
                                         @else
                                             <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
                                         @endif
-                                        @if ($puedeCompletar)
-                                            <button type="button" class="btn btn-xs {{ $tieneAlerta ? 'btn-primary' : 'btn-outline-secondary' }} js-rm-completar"
-                                                data-url="{{ route('titulacion.reportes-minedu.completar', $f['seguimiento_id']) }}"
-                                                data-plantilla="2"
-                                                data-nombre="{{ $f['nombre_completo'] }}"
-                                                data-raw='@json($f["raw"])'
-                                                title="Completar o corregir datos para el Excel">
-                                                <i class="fas fa-pen"></i> {{ $tieneAlerta ? 'Completar' : '' }}
-                                            </button>
-                                        @endif
-                                        <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Ver ficha de titulación"><i class="fas fa-external-link-alt"></i></a>
+                                        <div class="rm-val__actions">
+                                            @if ($puedeCompletar)
+                                                <button type="button" class="rm-act-btn {{ $tieneAlerta ? 'rm-act-btn--primary' : 'rm-act-btn--ghost rm-act-btn--icon' }} js-rm-completar"
+                                                    data-url="{{ route('titulacion.reportes-minedu.completar', $f['seguimiento_id']) }}"
+                                                    data-plantilla="2"
+                                                    data-nombre="{{ $f['nombre_completo'] }}"
+                                                    data-raw='@json($f["raw"])'
+                                                    title="{{ $tieneAlerta ? 'Completar datos faltantes para el Excel' : 'Editar datos para el Excel' }}">
+                                                    <i class="fas fa-pen"></i>@if ($tieneAlerta)<span>Completar</span>@endif
+                                                </button>
+                                            @endif
+                                            <a href="{{ route('titulacion.show', $f['seguimiento_id']) }}" target="_blank" rel="noopener"
+                                                class="rm-act-btn rm-act-btn--ghost rm-act-btn--icon"
+                                                title="Abrir ficha de titulación en nueva pestaña">
+                                                <i class="fas fa-external-link-alt"></i>
+                                            </a>
+                                        </div>
                                     </div>
                                 </td>
                                 <td class="rm-nowrap"><span class="rm-badge {{ $f['modalidad'] === 'PPD' ? 'rm-badge--info' : 'rm-badge--muted' }}">{{ $f['modalidad'] }}</span></td>
@@ -733,7 +775,7 @@
                                     @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('reportes-minedu.publicaciones.destroy'))
                                         <form method="POST" action="{{ route('titulacion.reportes-minedu.publicaciones.destroy', $f['id']) }}" onsubmit="return confirm('¿Eliminar publicación?')">
                                             @csrf @method('DELETE')
-                                            <button class="btn btn-xs btn-outline-danger"><i class="fas fa-trash"></i></button>
+                                            <button class="rm-act-btn rm-act-btn--danger rm-act-btn--icon" title="Eliminar publicación"><i class="fas fa-trash"></i></button>
                                         </form>
                                     @endif
                                 </td>
