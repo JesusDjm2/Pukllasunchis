@@ -722,6 +722,7 @@ Route::middleware('auth')->group(function () {
             // Solicitudes de aprobación de PTI (formulario de Google por ahora): bandeja e importación de respuestas (super-admin).
             Route::get('/solicitudes-pti', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'index'])->name('solicitudes-pti.index');
             Route::post('/solicitudes-pti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'observar'])->name('solicitudes-pti.observar');
+            Route::post('/solicitudes-pti/{solicitud}/estado', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'cambiarEstado'])->name('solicitudes-pti.estado');
             Route::get('/solicitudes-pti/importar',[App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'importarForm'])->name('solicitudes-pti.importar');
             Route::post('/solicitudes-pti/importar', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'importarPrevia'])->name('solicitudes-pti.importar.previa');
             Route::get('/solicitudes-pti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'importarVista'])->name('solicitudes-pti.importar.vista');

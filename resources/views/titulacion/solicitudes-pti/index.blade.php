@@ -248,6 +248,25 @@
                                                     </details>
                                                 @endif
                                             @endif
+                                            @if ($puedeIniciar)
+                                                <span class="ca-lateral__titulo mt-2">Cambiar estado</span>
+                                                <form method="POST" action="{{ route('titulacion.solicitudes-pti.estado', $r->id) }}" class="mt-1">
+                                                    @csrf
+                                                    <textarea name="observacion" rows="2" maxlength="1500" class="form-control form-control-sm mb-2" placeholder="Nota o razón (obligatoria si marcas Observada)…">{{ $r->observacion }}</textarea>
+                                                    <div class="d-flex flex-wrap" style="gap:.35rem;">
+                                                        <button type="submit" name="estado" value="recibida" class="btn btn-sm {{ $r->estado === 'recibida' ? 'btn-secondary' : 'btn-outline-secondary' }}">
+                                                            Por atender
+                                                        </button>
+                                                        <button type="submit" name="estado" value="atendida" class="btn btn-sm {{ $r->estado === 'atendida' ? 'btn-success' : 'btn-outline-success' }}">
+                                                            Atendida
+                                                        </button>
+                                                        <button type="submit" name="estado" value="observada" class="btn btn-sm {{ $r->estado === 'observada' ? 'btn-warning' : 'btn-outline-warning' }}"
+                                                                onclick="var ta=this.form.querySelector('textarea[name=observacion]');if(!ta.value.trim()){ta.setAttribute('required','required');ta.focus();}else{ta.removeAttribute('required');}">
+                                                            Observada
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            @endif
                                             @if ($fichaDe || $puedeEditar)
                                                 <div class="ca-enlaces">
                                                     @if ($fichaDe)<a href="{{ route('titulacion.index', ['ver' => $fichaDe, 'tab' => 'proceso']) }}"><i class="fas fa-user-graduate"></i>Ficha de titulación</a>@endif

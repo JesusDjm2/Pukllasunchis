@@ -74,6 +74,36 @@ class SolicitudPtiController extends Controller
         return $volver->with('success', 'Solicitud observada: el estudiante verá la observación en su intranet y podrá corregirla y enviarla de nuevo.');
     }
 
+    /** Cambia manualmente el estado de la solicitud de PTI (Por atender, Atendida u Observada con nota). */
+    public function cambiarEstado(Request $request, Solicitud $solicitud)
+    {
+        $data = $request->validate([
+            'estado' => 'required|in:recibida,atendida,observada',
+            'observacion' => 'nullable|string|max:1500|required_if:estado,observada',
+        ], [
+            'observacion.required_if' => 'Ingrese una nota con la razón de la observación.',
+        ]);
+
+        $volver = redirect()->route('titulacion.solicitudes-pti.index', ['resaltar' => $solicitud->id]);
+        if ($solicitud->tipo !== Solicitud::PTI) {
+            return $volver->with('error', 'Solicitud no válida.');
+        }
+
+        $estado = $data['estado'];
+        $nota = filled($data['observacion'] ?? null) ? trim($data['observacion']) : null;
+
+        $solicitud->update([
+            'estado' => $estado,
+            'observacion' => $estado === 'recibida' ? null : ($nota ?? $solicitud->observacion),
+            'atendido_por' => $estado === 'recibida' ? null : $request->user()->id,
+            'atendido_en' => $estado === 'recibida' ? null : now(),
+        ]);
+
+        $etiqueta = Solicitud::ESTADOS[$estado] ?? $estado;
+
+        return $volver->with('success', "Estado actualizado a «{$etiqueta}».");
+    }
+
     // ── Importar del formulario de Google (super-admin) ─────────────────
 
     public function importarForm()

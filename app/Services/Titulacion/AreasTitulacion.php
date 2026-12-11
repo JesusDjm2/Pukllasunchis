@@ -68,6 +68,7 @@ class AreasTitulacion
         'solicitudes.editar' => self::SECRETARIA,
         'solicitudes.actualizar' => self::SECRETARIA,
         'solicitudes-pti.observar' => self::AMBAS,
+        'solicitudes-pti.estado' => self::AMBAS,
         'solicitudes-originalidad.atender' => self::INVESTIGACION,
         'solicitudes-originalidad.observar' => self::INVESTIGACION,
         'solicitudes-originalidad.importar' => self::SOLO_SUPER_ADMIN,
