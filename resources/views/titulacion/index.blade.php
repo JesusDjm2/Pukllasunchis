@@ -296,7 +296,7 @@
                                     <span class="tl-avatar">{{ $iniciales ?: '?' }}</span>
                                     <span class="tl-persona__texto">
                                         <span class="tl-persona__linea">
-                                            <span class="tit-c-nombre">{{ $item->nombre }}</span>
+                                            <span class="tit-c-nombre">{{ mb_strtoupper((string) $item->nombre, 'UTF-8') }}</span>
                                             <span class="tl-persona__dni" title="DNI">{{ $item->dni ?: 'Sin DNI' }}</span>
                                         </span>
                                         {{-- Contacto a un clic: el dato se copia; WhatsApp y correo abren aparte. No abre la ficha. --}}

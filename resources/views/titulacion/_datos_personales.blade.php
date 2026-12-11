@@ -16,7 +16,7 @@
     $tesisDatos = $seguimiento->tesis;
     $secciones = [
         'Identidad' => [
-            'Apellidos y nombres' => $persona ? $persona->apellidos.', '.$persona->name : null,
+            'Apellidos y nombres' => $persona ? mb_strtoupper(trim($persona->apellidos.', '.$persona->name), 'UTF-8') : null,
             'DNI' => $persona?->dni ?: $ficha?->dni,
             'Fecha de nacimiento' => $fechaNac,
             'Género' => $ficha?->genero ?: $persona?->genero,

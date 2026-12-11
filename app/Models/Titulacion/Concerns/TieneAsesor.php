@@ -28,10 +28,14 @@ trait TieneAsesor
     {
         $docente = $this->getRelationValue($this->columnaDocente() === 'docente_id' ? 'docente' : 'asesor');
         if ($docente instanceof User) {
-            return trim($docente->name.' '.$docente->apellidos);
+            $n = trim($docente->name.' '.$docente->apellidos);
+
+            return $n !== '' ? mb_strtoupper($n, 'UTF-8') : null;
         }
 
-        return $this->asesorExterno?->nombreCompleto();
+        $ext = $this->asesorExterno?->nombreCompleto();
+
+        return filled($ext) ? mb_strtoupper((string) $ext, 'UTF-8') : null;
     }
 
     /** Valor del select ("12", "a5" o null). */

@@ -29,7 +29,7 @@
     <div class="tc-persona">
         <span class="tc-avatar">{{ $iniciales($egresado) }}</span>
         <div class="tc-id">
-            <div class="tc-nombre">{{ $egresado->apellidos }}, {{ $egresado->name }}</div>
+            <div class="tc-nombre">{{ mb_strtoupper(trim($egresado->apellidos.', '.$egresado->name), 'UTF-8') }}</div>
             <div class="tc-meta">
                 @if ($seguimiento->numero_expediente)
                     <span class="tc-exp">Exp. N° {{ $seguimiento->numero_expediente }}</span>
