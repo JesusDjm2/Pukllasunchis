@@ -43,12 +43,24 @@
                     @endif
                 </p>
             </div>
-            <div class="tl-hero__acciones">
+            <div class="tl-hero__acciones d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.sincronizar.limpiar-repetidos'))
+                    <form method="POST" action="{{ route('titulacion.sincronizar.limpiar-repetidos') }}"
+                          onsubmit="return confirm('Se eliminarán las cuentas duplicadas sin proceso de titulación (por DNI repetido) y los pendientes de importación repetidos. Los registros con proceso de titulación y cuentas de personal se mantienen. ¿Continuar?');">
+                        @csrf
+                        <button type="submit" class="tl-hero__btn" style="background:rgba(220,53,69,.15);border-color:rgba(220,53,69,.35);color:#fff;">
+                            <i class="fas fa-broom"></i>Limpiar repetidos por DNI
+                        </button>
+                    </form>
+                @endif
                 <a href="{{ route('titulacion.index') }}" class="tl-hero__btn"><i class="fas fa-arrow-left"></i>Volver a Titulación</a>
             </div>
         </header>
 
         <div class="al-ui">
+            @if (session('success'))
+                <div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>
+            @endif
             @if ($errors->any())
                 <div class="al-aviso is-mal"><i class="fas fa-exclamation-circle"></i><div>{{ $errors->first() }}</div></div>
             @endif

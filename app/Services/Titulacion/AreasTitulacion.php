@@ -130,6 +130,7 @@ class AreasTitulacion
         'sincronizar.form' => self::SOLO_SUPER_ADMIN,
         'sincronizar.previa' => self::SOLO_SUPER_ADMIN,
         'sincronizar.aplicar' => self::SOLO_SUPER_ADMIN,
+        'sincronizar.limpiar-repetidos' => self::SOLO_SUPER_ADMIN,
 
         'reportes-minedu.publicaciones.store' => self::INVESTIGACION,
         'reportes-minedu.publicaciones.destroy' => self::INVESTIGACION,

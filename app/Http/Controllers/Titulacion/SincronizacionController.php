@@ -1341,4 +1341,77 @@ class SincronizacionController extends TitulacionController
 
         return $lista;
     }
+
+    /**
+     * Limpia cuentas repetidas por DNI (mantiene siempre las que tienen proceso de titulación o son de personal)
+     * y elimina filas pendientes de importación (sin_match) repetidas o cuyo DNI ya tiene proceso iniciado.
+     */
+    public function limpiarRepetidos()
+    {
+        $cuentasEliminadas = 0;
+        $pendientesEliminados = 0;
+
+        // 1. Cuentas User con DNI repetido: mantener las que tienen seguimientoTitulacion o rol de personal.
+        $dnisRepetidos = DB::table('users')
+            ->select('dni')
+            ->whereNotNull('dni')
+            ->where('dni', '!=', '')
+            ->groupBy('dni')
+            ->havingRaw('COUNT(*) > 1')
+            ->pluck('dni');
+
+        $rolesPersonal = ['super-admin', 'admin', 'adminB', 'docente', 'tutor', 'gestor-titulacion', 'secretaria', 'investigador'];
+        foreach ($dnisRepetidos as $dni) {
+            $usuarios = User::with(['seguimientoTitulacion', 'roles'])->where('dni', $dni)->orderBy('id')->get();
+            $conProceso = $usuarios->filter(fn (User $u) => (bool) $u->seguimientoTitulacion);
+            if ($conProceso->isEmpty()) {
+                continue;
+            }
+            foreach ($usuarios as $u) {
+                if ($u->seguimientoTitulacion || $u->hasAnyRole($rolesPersonal)) {
+                    continue;
+                }
+                Importacion::where('user_id', $u->id)->update(['user_id' => null, 'estado_match' => 'sin_match']);
+                $u->delete();
+                $cuentasEliminadas++;
+            }
+        }
+
+        // 2. Pendientes de importación (sin_match) cuyo DNI ya tiene proceso de titulación iniciado.
+        $dnisConProceso = User::whereHas('seguimientoTitulacion')
+            ->whereNotNull('dni')
+            ->where('dni', '!=', '')
+            ->pluck('dni')
+            ->map(fn ($d) => trim((string) $d))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        if ($dnisConProceso !== []) {
+            $pendientesEliminados += Importacion::where('estado_match', 'sin_match')
+                ->whereIn('dni', $dnisConProceso)
+                ->delete();
+        }
+
+        // 3. Pendientes de importación (sin_match) repetidos por DNI (conservar el más reciente por DNI).
+        $dnisPendientesRep = Importacion::where('estado_match', 'sin_match')
+            ->whereNotNull('dni')
+            ->where('dni', '!=', '')
+            ->selectRaw('dni, MAX(id) as max_id, COUNT(*) as total')
+            ->groupBy('dni')
+            ->having('total', '>', 1)
+            ->get();
+
+        foreach ($dnisPendientesRep as $row) {
+            $pendientesEliminados += Importacion::where('estado_match', 'sin_match')
+                ->where('dni', $row->dni)
+                ->where('id', '!=', $row->max_id)
+                ->delete();
+        }
+
+        return redirect()
+            ->route('titulacion.sincronizar.form')
+            ->with('success', "Limpieza completada: {$cuentasEliminadas} cuenta(s) repetida(s) sin proceso eliminada(s) y {$pendientesEliminados} registro(s) pendiente(s) de importación repetido(s) eliminado(s).");
+    }
 }

@@ -683,6 +683,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/sincronizar', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'form'])->name('sincronizar.form');
             Route::post('/sincronizar/vista-previa', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'previsualizar'])->name('sincronizar.previa');
             Route::post('/sincronizar/aplicar', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'aplicar'])->name('sincronizar.aplicar');
+            Route::post('/sincronizar/limpiar-repetidos', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'limpiarRepetidos'])->name('sincronizar.limpiar-repetidos');
             Route::get('/importaciones/{importacion}/crear-cuenta', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCrearCuentaForm'])->name('importaciones.crear-cuenta.form');
             Route::post('/importaciones/{importacion}/crear-cuenta', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCrearCuentaGuardar'])->name('importaciones.crear-cuenta.guardar');
             Route::get('/importaciones/{importacion}/completar-ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCompletarFichaForm'])->name('importaciones.completar-ficha.form');
