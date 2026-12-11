@@ -349,7 +349,7 @@
                         <div class="form-group col-sm-4 mb-2">
                             <label class="small font-weight-bold mb-0">Tipo</label>
                             <select name="tipo" class="form-control form-control-sm" required>
-                                @foreach (['ITI', 'Originalidad', 'Dictamen', 'Tesis', 'Acta', 'Otro'] as $tipoDoc)
+                                @foreach (['ITI', 'Originalidad', 'Reporte IA', 'Dictamen', 'Tesis', 'Acta', 'Otro'] as $tipoDoc)
                                     <option value="{{ $tipoDoc }}">{{ $tipoDoc }}</option>
                                 @endforeach
                             </select>

@@ -66,13 +66,13 @@
 
 @if ($etapaEnlace === 'tesis')
     @php
-        $reportesOrig = ($seguimiento->documentos ?? collect())->where('tipo', 'Originalidad')->values();
+        $reportesOrig = ($seguimiento->documentos ?? collect())->whereIn('tipo', ['Originalidad', 'Reporte IA'])->values();
         $puedeSubirDoc = \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.documentos.guardar');
         $puedeEliminarDoc = \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.documentos.eliminar');
     @endphp
     <div class="border rounded p-3 mt-3 bg-white">
         <div class="d-flex align-items-center justify-content-between flex-wrap mb-2" style="gap:.5rem;">
-            <strong class="small text-uppercase text-muted"><i class="fas fa-file-pdf mr-1"></i>Reportes de originalidad (Turnitin)</strong>
+            <strong class="small text-uppercase text-muted"><i class="fas fa-file-pdf mr-1"></i>Reportes de originalidad e IA</strong>
             <span class="badge badge-light border">{{ $reportesOrig->count() }} archivo(s)</span>
         </div>
 
@@ -83,7 +83,8 @@
                     <li class="ft-docs__item">
                         <span class="ft-docs__icono"><i class="fas {{ $esPdf ? 'fa-file-pdf' : 'fa-link' }}"></i></span>
                         <div class="ft-rd-linea__info">
-                            <strong class="small">{{ $doc->descripcion ?: 'Reporte de originalidad' }}</strong>
+                            <span class="badge {{ $doc->tipo === 'Reporte IA' ? 'badge-info' : 'badge-secondary' }} mr-1">{{ $doc->tipo }}</span>
+                            <strong class="small">{{ $doc->descripcion ?: $doc->tipo }}</strong>
                             @if ($doc->created_at)
                                 <div class="small text-muted">Registrado el {{ $doc->created_at->format('d/m/Y') }}</div>
                             @endif
@@ -104,7 +105,7 @@
                 @endforeach
             </ul>
         @else
-            <div class="small text-muted mb-2">Aún no se ha subido el PDF del reporte Turnitin en esta ficha.</div>
+            <div class="small text-muted mb-2">Aún no se han subido los reportes PDF en esta ficha.</div>
         @endif
 
         @if ($puedeSubirDoc)
@@ -114,12 +115,14 @@
                 <input type="hidden" name="volver_a" value="proceso">
                 <div class="form-row">
                     <div class="form-group col-md-6 mb-2">
-                        <label class="small font-weight-bold mb-1">Subir reporte PDF <span class="text-muted font-weight-normal">(máx. 20 MB)</span></label>
-                        <input type="file" name="archivo" accept=".pdf,application/pdf" class="form-control-file form-control-sm">
+                        <label class="small font-weight-bold mb-1">1. Reporte de originalidad (PDF, máx. 20 MB)</label>
+                        <input type="file" name="archivo_originalidad" accept=".pdf,application/pdf" class="form-control-file form-control-sm mb-1">
+                        <input type="text" name="descripcion" maxlength="255" class="form-control form-control-sm" placeholder="Ej.: Turnitin — 14% (opcional)">
                     </div>
                     <div class="form-group col-md-6 mb-2">
-                        <label class="small font-weight-bold mb-1">Descripción / % similitud <span class="text-muted font-weight-normal">(opcional)</span></label>
-                        <input type="text" name="descripcion" maxlength="255" class="form-control form-control-sm" placeholder="Ej.: Reporte Turnitin — 14%">
+                        <label class="small font-weight-bold mb-1">2. Reporte de IA (PDF, máx. 20 MB)</label>
+                        <input type="file" name="archivo_ia" accept=".pdf,application/pdf" class="form-control-file form-control-sm mb-1">
+                        <input type="text" name="descripcion_ia" maxlength="255" class="form-control form-control-sm" placeholder="Ej.: Reporte IA — 0% (opcional)">
                     </div>
                     <div class="form-group col-12 mb-2">
                         <label class="small font-weight-bold mb-1">… o pegar enlace del reporte <span class="text-muted font-weight-normal">(si no sube PDF)</span></label>
@@ -127,7 +130,7 @@
                     </div>
                 </div>
                 @include('titulacion._aplicar_grupo', ['idCasilla' => $id.'-rep-grupo'])
-                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-upload mr-1"></i>Subir reporte</button>
+                <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-upload mr-1"></i>Subir reporte(s)</button>
             </form>
         @endif
     </div>

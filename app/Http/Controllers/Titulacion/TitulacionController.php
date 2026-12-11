@@ -1853,34 +1853,72 @@ class TitulacionController extends Controller
     {
         $data = $request->validate([
             'tipo' => 'required|string|max:50',
-            'url' => 'nullable|string|max:500|required_without:archivo',
+            'url' => 'nullable|string|max:500',
             'archivo' => 'nullable|file|mimes:pdf|max:20480',
+            'archivo_originalidad' => 'nullable|file|mimes:pdf|max:20480',
+            'archivo_ia' => 'nullable|file|mimes:pdf|max:20480',
             'descripcion' => 'nullable|string|max:255',
+            'descripcion_ia' => 'nullable|string|max:255',
         ], [
-            'url.required_without' => 'Pegue un enlace o suba el PDF del documento.',
             'archivo.mimes' => 'El documento debe ser un PDF.',
             'archivo.max' => 'El PDF no puede pesar más de 20 MB.',
+            'archivo_originalidad.mimes' => 'El reporte de originalidad debe ser un PDF.',
+            'archivo_originalidad.max' => 'El reporte de originalidad no puede pesar más de 20 MB.',
+            'archivo_ia.mimes' => 'El reporte de IA debe ser un PDF.',
+            'archivo_ia.max' => 'El reporte de IA no puede pesar más de 20 MB.',
         ]);
-        // El PDF se guarda igual que las RD (privado, se abre con la misma ruta protegida).
-        if ($request->hasFile('archivo')) {
-            $data['url'] = \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo'));
+
+        $porGuardar = [];
+        if ($request->hasFile('archivo_originalidad')) {
+            $porGuardar[] = [
+                'tipo' => 'Originalidad',
+                'url' => \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo_originalidad')),
+                'descripcion' => filled($data['descripcion'] ?? null) ? trim($data['descripcion']) : 'Reporte de originalidad (Turnitin)',
+            ];
         }
-        unset($data['archivo']);
-
-        $seguimiento = SeguimientoTitulacion::where('user_id', $egresado->id)->firstOrFail();
-        $seguimiento->documentos()->create($data);
-
-        $aplicados = 0;
-        if ($request->boolean('aplicar_grupo')) {
-            foreach (\App\Services\Titulacion\GrupoTitulacion::companeros($seguimiento) as $otroUser) {
-                if ($otroSeg = $otroUser->seguimientoTitulacion) {
-                    $otroSeg->documentos()->create($data);
-                    $aplicados++;
-                }
+        if ($request->hasFile('archivo_ia')) {
+            $porGuardar[] = [
+                'tipo' => 'Reporte IA',
+                'url' => \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo_ia')),
+                'descripcion' => filled($data['descripcion_ia'] ?? null) ? trim($data['descripcion_ia']) : 'Reporte de IA',
+            ];
+        }
+        if ($porGuardar === []) {
+            if ($request->hasFile('archivo')) {
+                $porGuardar[] = [
+                    'tipo' => $data['tipo'],
+                    'url' => \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo')),
+                    'descripcion' => $data['descripcion'] ?? null,
+                ];
+            } elseif (filled($data['url'] ?? null)) {
+                $porGuardar[] = [
+                    'tipo' => $data['tipo'],
+                    'url' => trim($data['url']),
+                    'descripcion' => $data['descripcion'] ?? null,
+                ];
+            } else {
+                return back()->withErrors(['archivo' => 'Pegue un enlace o suba al menos un PDF.']);
             }
         }
 
-        $msg = 'Documento agregado.'.($aplicados ? " (también a {$aplicados} integrante(s) del grupo)" : '');
+        $seguimiento = SeguimientoTitulacion::where('user_id', $egresado->id)->firstOrFail();
+        $companeros = $request->boolean('aplicar_grupo') ? \App\Services\Titulacion\GrupoTitulacion::companeros($seguimiento) : collect();
+
+        $aplicados = 0;
+        foreach ($porGuardar as $docData) {
+            $seguimiento->documentos()->create($docData);
+        }
+        foreach ($companeros as $otroUser) {
+            if ($otroSeg = $otroUser->seguimientoTitulacion) {
+                foreach ($porGuardar as $docData) {
+                    $otroSeg->documentos()->create($docData);
+                }
+                $aplicados++;
+            }
+        }
+
+        $msg = (count($porGuardar) > 1 ? 'Reportes agregados.' : 'Documento agregado.')
+            .($aplicados ? " (también a {$aplicados} integrante(s) del grupo)" : '');
         if ($request->input('volver_a') === 'proceso') {
             return redirect()->route('titulacion.index', ['ver' => $egresado->id, 'tab' => 'proceso', 'paso' => 'tesis_enlace'])
                 ->with('success', $msg);
