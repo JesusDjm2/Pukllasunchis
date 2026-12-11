@@ -185,6 +185,28 @@ class ReportesMineduController extends Controller
             ->with('success', $msg);
     }
 
+    /**
+     * Completa registros faltantes desde la hoja "PPD ARCHIVO GENERAL" de "Datos por completar.xlsx".
+     */
+    public function importarArchivoGeneralPpd(Request $request)
+    {
+        $request->validate([
+            'archivo' => 'required|file|mimes:xlsx,xls|max:25600',
+        ]);
+
+        $res = $this->service->importarArchivoGeneralPpd($request->file('archivo')->getRealPath());
+
+        $msg = "PPD Archivo General: {$res['creados']} seguimientos creados, {$res['actualizados']} actualizados, {$res['sin_cambios']} sin cambios.";
+        if (! empty($res['no_encontrados'])) {
+            $muestra = implode(', ', array_slice($res['no_encontrados'], 0, 8));
+            $extra = count($res['no_encontrados']) > 8 ? ' (+'.(count($res['no_encontrados']) - 8).' más)' : '';
+            $msg .= ' Sin usuario en sistema: '.$muestra.$extra.'.';
+        }
+
+        return redirect()->route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $request->input('anio', '2026')])
+            ->with('success', $msg);
+    }
+
     public function storePublicacion(Request $request)
     {
         $data = $request->validate([

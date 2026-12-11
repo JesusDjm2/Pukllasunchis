@@ -135,6 +135,7 @@ class AreasTitulacion
         'reportes-minedu.tipo-trabajo.actualizar' => self::INVESTIGACION,
         'reportes-minedu.completar' => self::AMBAS,
         'reportes-minedu.importar-fechas' => self::AMBAS,
+        'reportes-minedu.importar-ppd-general' => self::AMBAS,
     ];
 
     /** Campos de RD dentro de los formularios del PTI y la Tesis, que son de Investigación. */

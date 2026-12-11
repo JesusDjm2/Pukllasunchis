@@ -805,6 +805,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/reportes-minedu/{seguimiento}/tipo-trabajo', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'actualizarTipoTrabajo'])->name('reportes-minedu.tipo-trabajo.actualizar');
 Route::post('/reportes-minedu/{seguimiento}/completar', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'completar'])->name('reportes-minedu.completar');
             Route::post('/reportes-minedu/importar-fechas', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'importarFechas'])->name('reportes-minedu.importar-fechas');
+            Route::post('/reportes-minedu/importar-ppd-general', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'importarArchivoGeneralPpd'])->name('reportes-minedu.importar-ppd-general');
             Route::post('/reportes-minedu/publicaciones', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'storePublicacion'])->name('reportes-minedu.publicaciones.store');
             Route::delete('/reportes-minedu/publicaciones/{publicacion}', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'destroyPublicacion'])->name('reportes-minedu.publicaciones.destroy');
             Route::post('/asesores', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorGuardar'])->name('asesores.guardar');

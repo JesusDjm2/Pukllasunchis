@@ -855,27 +855,41 @@
 
 <div class="modal fade" id="rmModalImportarFechas" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
-        <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-fechas') }}" enctype="multipart/form-data" class="modal-content">
-            @csrf
-            <input type="hidden" name="anio" value="{{ $anioParam }}">
+        <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title font-weight-bold"><i class="fas fa-file-excel mr-1 text-success"></i> Importar fechas de diploma (Plantilla 2)</h5>
+                <h5 class="modal-title font-weight-bold"><i class="fas fa-file-excel mr-1 text-success"></i> Importar datos desde Excel</h5>
                 <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal"><span>&times;</span></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-2">
-                    Sube uno o ambos Excel de Plantilla 2 (FID y/o PPD). El sistema leerá la columna <strong>D (DNI)</strong>, <strong>O (Grado/Título)</strong> y <strong>P (Fecha de obtención)</strong> para actualizar las fichas en el sistema.
-                </p>
-                <div class="form-group mb-0">
-                    <label class="small font-weight-bold mb-1">Archivos Excel (.xlsx)</label>
-                    <input type="file" name="archivos[]" accept=".xlsx,.xls" multiple required class="form-control form-control-sm">
-                </div>
+                <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-fechas') }}" enctype="multipart/form-data" class="pb-3 mb-3 border-bottom">
+                    @csrf
+                    <input type="hidden" name="anio" value="{{ $anioParam }}">
+                    <div class="font-weight-bold small mb-1">1. Fechas de diploma (Plantilla 2 — FID / PPD)</div>
+                    <p class="small text-muted mb-2">
+                        Lee columnas <strong>D (DNI)</strong>, <strong>O (Grado/Título)</strong> y <strong>P (Fecha de obtención)</strong>.
+                    </p>
+                    <div class="d-flex align-items-center" style="gap:.5rem;">
+                        <input type="file" name="archivos[]" accept=".xlsx,.xls" multiple required class="form-control form-control-sm">
+                        <button type="submit" class="btn btn-sm btn-primary text-nowrap"><i class="fas fa-upload mr-1"></i>Importar</button>
+                    </div>
+                </form>
+                <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-ppd-general') }}" enctype="multipart/form-data">
+                    @csrf
+                    <input type="hidden" name="anio" value="{{ $anioParam }}">
+                    <div class="font-weight-bold small mb-1">2. Completar desde "Datos por completar" (hoja PPD ARCHIVO GENERAL)</div>
+                    <p class="small text-muted mb-2">
+                        Crea seguimientos faltantes y completa solo los campos vacíos (título, asesor, RD PTI, fechas, bachiller, repositorio y SUNEDU).
+                    </p>
+                    <div class="d-flex align-items-center" style="gap:.5rem;">
+                        <input type="file" name="archivo" accept=".xlsx,.xls" required class="form-control form-control-sm">
+                        <button type="submit" class="btn btn-sm btn-success text-nowrap"><i class="fas fa-upload mr-1"></i>Completar</button>
+                    </div>
+                </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-upload mr-1"></i>Importar fechas</button>
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cerrar</button>
             </div>
-        </form>
+        </div>
     </div>
 </div>
 @endif

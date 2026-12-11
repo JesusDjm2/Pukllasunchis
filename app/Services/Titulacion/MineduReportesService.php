@@ -962,6 +962,214 @@ class MineduReportesService
         ];
     }
 
+    /**
+     * Completa registros faltantes desde la hoja "PPD ARCHIVO GENERAL" del Excel "Datos por completar".
+     * Solo rellena campos que estén vacíos en el sistema (no sobrescribe datos existentes).
+     *
+     * @return array{creados: int, actualizados: int, sin_cambios: int, no_encontrados: string[]}
+     */
+    public function importarArchivoGeneralPpd(string $rutaExcel): array
+    {
+        $spreadsheet = IOFactory::load($rutaExcel);
+        $sheet = $spreadsheet->getSheetByName('PPD ARCHIVO GENERAL');
+        if (! $sheet) {
+            foreach ($spreadsheet->getAllSheets() as $s) {
+                if (stripos($s->getTitle(), 'PPD') !== false) {
+                    $sheet = $s;
+                    break;
+                }
+            }
+        }
+        if (! $sheet) {
+            throw new \InvalidArgumentException('No se encontró la hoja "PPD ARCHIVO GENERAL" en el archivo.');
+        }
+
+        $norm = static function (?string $txt): string {
+            $t = mb_strtolower(trim((string) $txt), 'UTF-8');
+            $t = strtr($t, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
+
+            return (string) preg_replace('/\s+/', ' ', $t);
+        };
+
+        $porNombre = [];
+        $porTokens = [];
+        foreach (User::all(['id', 'name', 'apellidos']) as $u) {
+            $k1 = $norm($u->name.' '.$u->apellidos);
+            $k2 = $norm($u->apellidos.' '.$u->name);
+            $porNombre[$k1] = $u;
+            $porNombre[$k2] = $u;
+            $tokens = array_values(array_filter(explode(' ', $k1)));
+            sort($tokens);
+            $tk = implode(' ', $tokens);
+            $porTokens[$tk][] = $u;
+        }
+
+        $creados = 0;
+        $actualizados = 0;
+        $sinCambios = 0;
+        $noEncontrados = [];
+        $highestRow = $sheet->getHighestRow();
+
+        for ($r = 3; $r <= $highestRow; $r++) {
+            $est = trim((string) $sheet->getCell('D'.$r)->getFormattedValue());
+            if ($est === '') {
+                continue;
+            }
+
+            $k = $norm($est);
+            $user = $porNombre[$k] ?? null;
+            if (! $user) {
+                $tokens = array_values(array_filter(explode(' ', $k)));
+                sort($tokens);
+                $tk = implode(' ', $tokens);
+                if (isset($porTokens[$tk]) && count($porTokens[$tk]) === 1) {
+                    $user = $porTokens[$tk][0];
+                }
+            }
+
+            if (! $user) {
+                $noEncontrados[] = $est;
+                continue;
+            }
+
+            $seg = SeguimientoTitulacion::with(['pti', 'tesis'])->where('user_id', $user->id)->first();
+            $esNuevo = false;
+            if (! $seg) {
+                $seg = SeguimientoTitulacion::create([
+                    'user_id' => $user->id,
+                    'estado_titulacion_id' => 1,
+                ]);
+                $esNuevo = true;
+            }
+
+            $titulo = trim((string) $sheet->getCell('F'.$r)->getFormattedValue());
+            $asesorTxt = trim((string) $sheet->getCell('G'.$r)->getFormattedValue());
+            $asesorId = $asesorTxt !== '' ? ResolverDocente::resolver($asesorTxt) : null;
+            $rdPti = trim((string) $sheet->getCell('H'.$r)->getFormattedValue());
+            $linkIti = trim((string) $sheet->getCell('I'.$r)->getFormattedValue());
+            $fechaExp = $this->parsearFechaCelda($sheet->getCell('J'.$r));
+            $bachiller = trim((string) $sheet->getCell('M'.$r)->getFormattedValue());
+            $urlRepoTi = trim((string) $sheet->getCell('N'.$r)->getFormattedValue());
+            $fechaSust = $this->parsearFechaCelda($sheet->getCell('S'.$r));
+            $linkTesis = trim((string) $sheet->getCell('V'.$r)->getFormattedValue());
+            $situacion = mb_strtolower(trim((string) $sheet->getCell('W'.$r)->getFormattedValue()), 'UTF-8');
+            $urlRepo = trim((string) $sheet->getCell('X'.$r)->getFormattedValue());
+            $licenciado = mb_strtolower(trim((string) $sheet->getCell('Y'.$r)->getFormattedValue()), 'UTF-8');
+            $sunedu = mb_strtolower(trim((string) $sheet->getCell('Z'.$r)->getFormattedValue()), 'UTF-8');
+
+            $huboCambio = $esNuevo;
+
+            // Completar PTI solo si hay datos y faltan en BD
+            if ($titulo !== '' || $asesorId || $rdPti !== '' || $linkIti !== '') {
+                $pti = $seg->pti ?: Pti::firstOrCreate(['seguimiento_id' => $seg->id], ['numero' => 1, 'etapa' => 'bachiller']);
+                $ptiUpd = [];
+                if (blank($pti->titulo) && $titulo !== '') {
+                    $ptiUpd['titulo'] = $titulo;
+                }
+                if (blank($pti->asesor_id) && $asesorId) {
+                    $ptiUpd['asesor_id'] = $asesorId;
+                }
+                if (blank($pti->rd_pti) && $rdPti !== '') {
+                    $ptiUpd['rd_pti'] = $rdPti;
+                }
+                if (blank($pti->link_iti) && $linkIti !== '') {
+                    $ptiUpd['link_iti'] = $linkIti;
+                }
+                if ($ptiUpd) {
+                    $pti->update($ptiUpd);
+                    $huboCambio = true;
+                }
+            }
+
+            // Completar Tesis solo si hay datos y faltan en BD
+            $hayDatosTesis = $titulo !== '' || $asesorId || $fechaExp || $bachiller !== '' || $urlRepoTi !== ''
+                || $fechaSust || $linkTesis !== '' || $situacion !== '' || $urlRepo !== ''
+                || $licenciado === 'aceptado' || str_starts_with($sunedu, 's');
+
+            if ($hayDatosTesis) {
+                $tesis = $seg->tesis ?: \App\Models\Titulacion\Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
+                $tUpd = [];
+                if (blank($tesis->titulo) && $titulo !== '') {
+                    $tUpd['titulo'] = $titulo;
+                }
+                if (blank($tesis->asesor_id) && $asesorId) {
+                    $tUpd['asesor_id'] = $asesorId;
+                }
+                if (! $tesis->fecha_exposicion && $fechaExp) {
+                    $tUpd['fecha_exposicion'] = $fechaExp;
+                }
+                if (blank($tesis->bachiller_sunedu) && $bachiller !== '' && str_contains(mb_strtolower($bachiller, 'UTF-8'), 'aceptado')) {
+                    $tUpd['bachiller_sunedu'] = 'Aceptado';
+                }
+                if (blank($tesis->url_repositorio_ti) && $urlRepoTi !== '') {
+                    $tUpd['url_repositorio_ti'] = $urlRepoTi;
+                }
+                if (! $tesis->fecha_sustentacion && $fechaSust) {
+                    $tUpd['fecha_sustentacion'] = $fechaSust;
+                }
+                if (blank($tesis->link_tesis) && $linkTesis !== '') {
+                    $tUpd['link_tesis'] = $linkTesis;
+                }
+                if (blank($tesis->estado) && $situacion !== '') {
+                    $estadoMap = match (true) {
+                        str_contains($situacion, 'repositorio') && ! str_contains($situacion, 'pendiente') => 'en_repositorio',
+                        str_contains($situacion, 'pendiente') => 'pendiente',
+                        str_contains($situacion, 'solicit') => 'no_solicito',
+                        default => null,
+                    };
+                    if ($estadoMap) {
+                        $tUpd['estado'] = $estadoMap;
+                    }
+                }
+                if (blank($tesis->url_repositorio) && $urlRepo !== '') {
+                    $tUpd['url_repositorio'] = $urlRepo;
+                }
+                if (! $tesis->licenciatura_escuela && $licenciado === 'aceptado') {
+                    $tUpd['licenciatura_escuela'] = true;
+                }
+                if (blank($tesis->titulo_sunedu) && ($sunedu === 'sí' || $sunedu === 'si')) {
+                    $tUpd['titulo_sunedu'] = 'REGISTRADO EN LA SUNEDU';
+                }
+                if ($tUpd) {
+                    $tesis->update($tUpd);
+                    $huboCambio = true;
+                }
+            }
+
+            // Ajustar estado del seguimiento solo si está por debajo del hito alcanzado
+            $seg->refresh()->load(['pti', 'tesis']);
+            $nuevoEstado = (int) $seg->estado_titulacion_id;
+            if ($seg->tesis?->licenciatura_escuela || filled($seg->tesis?->titulo_sunedu)) {
+                $nuevoEstado = max($nuevoEstado, 6);
+            } elseif (filled($seg->tesis?->bachiller_sunedu)) {
+                $nuevoEstado = max($nuevoEstado, 4);
+            } elseif ($seg->tesis?->fecha_exposicion && $nuevoEstado < 4) {
+                $nuevoEstado = 7;
+            } elseif (filled($seg->pti?->rd_pti) && $nuevoEstado < 3) {
+                $nuevoEstado = 3;
+            }
+            if ($nuevoEstado !== (int) $seg->estado_titulacion_id) {
+                $seg->update(['estado_titulacion_id' => $nuevoEstado]);
+                $huboCambio = true;
+            }
+
+            if ($esNuevo) {
+                $creados++;
+            } elseif ($huboCambio) {
+                $actualizados++;
+            } else {
+                $sinCambios++;
+            }
+        }
+
+        return [
+            'creados' => $creados,
+            'actualizados' => $actualizados,
+            'sin_cambios' => $sinCambios,
+            'no_encontrados' => array_values(array_unique($noEncontrados)),
+        ];
+    }
+
     private function parsearFechaCelda(\PhpOffice\PhpSpreadsheet\Cell\Cell $cell): ?string
     {
         $raw = $cell->getValue();
