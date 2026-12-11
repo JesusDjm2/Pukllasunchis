@@ -516,7 +516,7 @@
 
                     @case('ti_bachiller')
                         @include('titulacion._paso_form', [
-                            'id' => $idPaso('bachiller'), 'plano' => true, 'requiere' => 'ti_repositorio', 'titulo' => 'Bachiller inscrito en SUNEDU', 'hecho' => (bool) ($tesis?->fecha_bachiller_sunedu || $tesis?->bachiller_sunedu),
+                            'id' => $idPaso('bachiller'), 'plano' => true, 'bloquearSiHecho' => true, 'requiere' => 'ti_repositorio', 'titulo' => 'Bachiller inscrito en SUNEDU', 'hecho' => (bool) ($tesis?->fecha_bachiller_sunedu || $tesis?->bachiller_sunedu),
                             'campos' => [
                                 ['fecha_bachiller_sunedu', 'Fecha de inscripción', 'date', $tesis?->fecha_bachiller_sunedu?->format('Y-m-d')],
                                 ['bachiller_sunedu', 'N° de registro SUNEDU', 'text', $tesis?->bachiller_sunedu],
