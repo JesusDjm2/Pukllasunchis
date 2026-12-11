@@ -194,6 +194,9 @@
                             <input type="url" name="link_tesis" class="al-campo @error('link_tesis') is-invalid @enderror" value="{{ $v('link_tesis') }}" required maxlength="1000" placeholder="https://docs.google.com/document/d/...">
                             <span class="cr-ayuda">Asegúrate de abrir el permiso para todos (cualquier usuario con el enlace).</span>
                         </label>
+                        <div class="al-form-ancho">
+                            @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-1 mb-0'])
+                        </div>
                         <label class="al-form-ancho">
                             Anexo 5: Link de tu carpeta en Drive con videos y fotos de la investigación <span class="cr-req">*</span>
                             <input type="url" name="link_anexo5" class="al-campo @error('link_anexo5') is-invalid @enderror" value="{{ $v('link_anexo5') }}" required maxlength="1000" placeholder="https://drive.google.com/drive/folders/...">

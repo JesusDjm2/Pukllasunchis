@@ -182,6 +182,9 @@
                             <input type="url" name="link_ti_final" class="al-campo @error('link_ti_final') is-invalid @enderror" value="{{ $v('link_ti_final') }}" required maxlength="1000" placeholder="https://docs.google.com/document/d/...">
                             <span class="cr-ayuda">Si estás tramitando Bachillerato, adjunta solo el TI; si es Licenciatura, solo la Tesis. Asegúrate de abrir el permiso de lectura.</span>
                         </label>
+                        <div class="al-form-ancho">
+                            @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-1 mb-0'])
+                        </div>
                     </div>
 
                     <div class="mt-3">

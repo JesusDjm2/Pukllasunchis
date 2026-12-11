@@ -205,6 +205,7 @@
                             </span>
                         </label>
                     </div>
+                    @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-2 mb-2'])
                     @error('enlace_drive')<div class="cr-error mb-3">{{ $message }}</div>@enderror
 
                     <label class="cr-archivo js-so-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">

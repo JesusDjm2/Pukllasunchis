@@ -159,6 +159,7 @@
                             </span>
                         </label>
                     </div>
+                    @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-2 mb-2'])
                     @error('enlace_ti')<div class="cr-error mb-3">{{ $message }}</div>@enderror
 
                     <label class="cr-archivo js-rt-archivo mt-3 @error('originalidad') is-invalid @enderror" data-max="10">

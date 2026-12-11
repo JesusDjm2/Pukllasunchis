@@ -182,6 +182,7 @@
                             </span>
                         </label>
                     </div>
+                    @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-2 mb-2'])
                     @error('link_tesis')<div class="cr-error">{{ $message }}</div>@enderror
 
                     {{-- Guía + Anexo 3: Diapositivas (archivo PPT/PDF o enlace) --}}
