@@ -878,4 +878,111 @@ class MineduReportesService
 
         return trim((string) preg_replace('/\.pdf$/i', '', $raw));
     }
+
+    /**
+     * Importa fechas de diploma (columna P) y grado/título desde archivos Excel de Plantilla 2.
+     *
+     * @param  string[]  $rutasExcel
+     * @return array{actualizados: int, sin_cambios: int, no_encontrados: string[]}
+     */
+    public function importarFechasPlantilla2(array $rutasExcel): array
+    {
+        $actualizados = 0;
+        $sinCambios = 0;
+        $noEncontrados = [];
+
+        foreach ($rutasExcel as $ruta) {
+            $spreadsheet = IOFactory::load($ruta);
+            $sheet = $spreadsheet->getSheetByName('01_REGISTRO') ?? $spreadsheet->getActiveSheet();
+            $highestRow = $sheet->getHighestRow();
+
+            for ($r = 2; $r <= $highestRow; $r++) {
+                $dni = trim((string) $sheet->getCell('D'.$r)->getFormattedValue());
+                $fecha = $this->parsearFechaCelda($sheet->getCell('P'.$r));
+                if ($dni === '' || $fecha === null) {
+                    continue;
+                }
+
+                $user = User::where('dni', $dni)->first();
+                if (! $user && str_starts_with($dni, '0')) {
+                    $user = User::where('dni', ltrim($dni, '0'))->first();
+                }
+
+                $seg = $user
+                    ? SeguimientoTitulacion::with('tesis')->where('user_id', $user->id)->first()
+                    : null;
+
+                if (! $seg) {
+                    $nom = trim($sheet->getCell('E'.$r)->getFormattedValue().' '.$sheet->getCell('F'.$r)->getFormattedValue().' '.$sheet->getCell('G'.$r)->getFormattedValue());
+                    $noEncontrados[] = "{$dni}".($nom !== '' ? " ({$nom})" : '');
+                    continue;
+                }
+
+                $grado = mb_strtoupper(trim((string) $sheet->getCell('O'.$r)->getFormattedValue()), 'UTF-8');
+                $tesis = $seg->tesis ?: \App\Models\Titulacion\Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
+                $esTitulo = str_contains($grado, 'TÍTULO')
+                    || str_contains($grado, 'TITULO')
+                    || str_contains($grado, 'LICENCIADO')
+                    || str_contains($grado, 'PROFESOR')
+                    || (int) $seg->estado_titulacion_id === 6
+                    || filled($tesis->titulo_sunedu)
+                    || (bool) $tesis->licenciatura_escuela;
+
+                $campo = $esTitulo ? 'fecha_titulo_sunedu' : 'fecha_bachiller_sunedu';
+                $actual = $tesis->{$campo}?->format('Y-m-d');
+
+                $cambio = false;
+                if ($actual !== $fecha) {
+                    $tesis->update([$campo => $fecha]);
+                    $cambio = true;
+                }
+
+                if (blank($seg->periodo_estudios)) {
+                    $colH = trim((string) $sheet->getCell('H'.$r)->getFormattedValue());
+                    $colI = trim((string) $sheet->getCell('I'.$r)->getFormattedValue());
+                    $periodo = mb_strtoupper($colH, 'UTF-8') === 'OTRO' ? $colI : $colH;
+                    if ($periodo !== '') {
+                        $seg->update(['periodo_estudios' => mb_substr($periodo, 0, 30)]);
+                        $cambio = true;
+                    }
+                }
+
+                if ($cambio) {
+                    $actualizados++;
+                } else {
+                    $sinCambios++;
+                }
+            }
+        }
+
+        return [
+            'actualizados' => $actualizados,
+            'sin_cambios' => $sinCambios,
+            'no_encontrados' => array_values(array_unique($noEncontrados)),
+        ];
+    }
+
+    private function parsearFechaCelda(\PhpOffice\PhpSpreadsheet\Cell\Cell $cell): ?string
+    {
+        $raw = $cell->getValue();
+        if ($raw === null || trim((string) $raw) === '') {
+            return null;
+        }
+        if (is_numeric($raw)) {
+            try {
+                return \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject((float) $raw)->format('Y-m-d');
+            } catch (\Throwable) {
+                return null;
+            }
+        }
+        $txt = trim((string) $cell->getFormattedValue());
+        if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', $txt, $m)) {
+            return sprintf('%04d-%02d-%02d', (int) $m[3], (int) $m[2], (int) $m[1]);
+        }
+        try {
+            return Carbon::parse($txt)->format('Y-m-d');
+        } catch (\Throwable) {
+            return null;
+        }
+    }
 }

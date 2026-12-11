@@ -278,7 +278,7 @@
             </div>
             <div>
                 <div class="rm-card__metrics">
-                    <div class="rm-card__count">{{ $r1['total'] }}<span>({{ $r1Fid }} FID · {{ $r1Ppd }} PPD)</span></div>
+                    <div class="rm-card__count">{{ $r1['total'] }}<span>({{ $r1Fid }} FID)</span></div>
                     <div class="rm-card__ready {{ $r1['conFaltantes'] > 0 ? 'text-warning' : 'text-success' }}">
                         {{ $r1['listos'] }} listos · {{ $r1['conFaltantes'] }} por completar
                     </div>
@@ -289,11 +289,8 @@
                         {{ $tab === '1' ? 'Viendo ↓' : 'Ver →' }}
                     </a>
                     <div class="d-flex gap-1" style="gap:.35rem;">
-                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam, 'modalidad' => 'FID']) }}" class="rm-btn-dl" title="Descargar solo registros FID">
+                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam, 'modalidad' => 'FID']) }}" class="rm-btn-dl" title="Descargar registros FID">
                             <i class="fas fa-file-excel"></i> FID ({{ $r1Fid }})
-                        </a>
-                        <a href="{{ route('titulacion.reportes-minedu.descargar', ['plantilla' => 1, 'anio' => $anioParam, 'modalidad' => 'PPD']) }}" class="rm-btn-dl rm-btn-dl--ppd" title="Descargar solo registros PPD">
-                            <i class="fas fa-file-excel"></i> PPD ({{ $r1Ppd }})
                         </a>
                     </div>
                 </div>
@@ -530,6 +527,11 @@
                         <i class="fas fa-search"></i>
                         <input type="text" id="rm-search-input" placeholder="Buscar nombre, DNI, programa o grado...">
                     </div>
+                    @if ($puedeCompletar)
+                        <button type="button" class="rm-act-btn rm-act-btn--primary" style="height:31px; padding:0 .75rem;" data-toggle="modal" data-target="#rmModalImportarFechas" data-bs-toggle="modal" data-bs-target="#rmModalImportarFechas" title="Importar masivamente fechas de diploma desde Excel de Plantilla 2">
+                            <i class="fas fa-file-upload"></i><span>Importar fechas Excel</span>
+                        </button>
+                    @endif
                 </div>
             </div>
             <div class="table-responsive">
@@ -846,6 +848,32 @@
             <div class="modal-footer">
                 <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancelar</button>
                 <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save mr-1"></i>Guardar cambios</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="rmModalImportarFechas" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-fechas') }}" enctype="multipart/form-data" class="modal-content">
+            @csrf
+            <input type="hidden" name="anio" value="{{ $anioParam }}">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold"><i class="fas fa-file-excel mr-1 text-success"></i> Importar fechas de diploma (Plantilla 2)</h5>
+                <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted mb-2">
+                    Sube uno o ambos Excel de Plantilla 2 (FID y/o PPD). El sistema leerá la columna <strong>D (DNI)</strong>, <strong>O (Grado/Título)</strong> y <strong>P (Fecha de obtención)</strong> para actualizar las fichas en el sistema.
+                </p>
+                <div class="form-group mb-0">
+                    <label class="small font-weight-bold mb-1">Archivos Excel (.xlsx)</label>
+                    <input type="file" name="archivos[]" accept=".xlsx,.xls" multiple required class="form-control form-control-sm">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-upload mr-1"></i>Importar fechas</button>
             </div>
         </form>
     </div>

@@ -161,6 +161,30 @@ class ReportesMineduController extends Controller
         return back()->with('success', 'Datos actualizados para '.($nombre ?: 'el registro').'. Ya puedes exportar el Excel actualizado.');
     }
 
+    /**
+     * Importa masivamente fechas de diploma (columna P) desde uno o más archivos Excel de Plantilla 2.
+     */
+    public function importarFechas(Request $request)
+    {
+        $request->validate([
+            'archivos' => 'required|array|min:1',
+            'archivos.*' => 'file|mimes:xlsx,xls|max:20480',
+        ]);
+
+        $rutas = array_map(fn ($f) => $f->getRealPath(), $request->file('archivos'));
+        $res = $this->service->importarFechasPlantilla2($rutas);
+
+        $msg = "Importación completada: {$res['actualizados']} registros actualizados, {$res['sin_cambios']} ya estaban al día.";
+        if (! empty($res['no_encontrados'])) {
+            $muestra = implode(', ', array_slice($res['no_encontrados'], 0, 8));
+            $extra = count($res['no_encontrados']) > 8 ? ' (+'.(count($res['no_encontrados']) - 8).' más)' : '';
+            $msg .= ' Sin seguimiento en sistema: '.$muestra.$extra.'.';
+        }
+
+        return redirect()->route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $request->input('anio', '2026')])
+            ->with('success', $msg);
+    }
+
     public function storePublicacion(Request $request)
     {
         $data = $request->validate([
