@@ -490,16 +490,14 @@ class SincronizacionController extends TitulacionController
             'programa' => $d['programa'] ?? null,
             'expediente' => Expediente::normalizar($d['num_expediente'] ?? null),
             'user_id' => $fila->user_id,
+            'importacion_id' => $fila->id,
             'cambios' => [],
             'diferencias' => [],
             'motivos' => [],
             'propuesta' => null,
         ];
 
-        // Retirados: la hoja los marca en el expediente o en la fecha del PTI.
-        if (self::marcadoRetirado($d)) {
-            return array_merge($item, ['accion' => 'omitido', 'motivos' => ['Retirado(a) según la planilla']]);
-        }
+        $esRetirado = self::marcadoRetirado($d);
 
         if ($fila->user_id) {
             $user = User::with(['alumno', 'alumnoB'])->find($fila->user_id);
@@ -517,9 +515,13 @@ class SincronizacionController extends TitulacionController
                 ['user_id' => $user->id],
                 ['estado_titulacion_id' => EstadoTitulacion::idPorClave('sin_pti')]
             );
+            if ($esRetirado && blank($seguimiento->observaciones)) {
+                $seguimiento->update(['observaciones' => 'Retirado(a) según la planilla']);
+            }
             $item['diferencias'] = $this->aplicarDatosTitulacionDesdeCsv($seguimiento, (string) $fila->dni, true, $lote);
             $item['cambios'] = array_merge(
                 $seguimiento->wasRecentlyCreated ? ['Se inicia su proceso de titulación'] : [],
+                $esRetirado ? ['Marcado como retirado(a) según planilla'] : [],
                 $this->cambios($antes, $this->foto($user->id))
             );
 
@@ -576,9 +578,16 @@ class SincronizacionController extends TitulacionController
         Importacion::whereIn('dni', [$dni, $fila->dni])->whereIn('estado_match', ['sin_match', 'vinculado'])
             ->update(['user_id' => $user->id, 'estado_match' => 'vinculado']);
         $seguimiento = SeguimientoTitulacion::where('user_id', $user->id)->first();
+        if ($esRetirado && $seguimiento && blank($seguimiento->observaciones)) {
+            $seguimiento->update(['observaciones' => 'Retirado(a) según la planilla']);
+        }
         $this->aplicarDatosTitulacionDesdeCsv($seguimiento, (string) $fila->dni, true, $lote);
         $item['user_id'] = $user->id;
-        $item['cambios'] = array_merge([($simular ? 'Se crea su' : 'Se creó su') . ' cuenta de egresado (contraseña inicial: su DNI)'], $this->cambios($this->foto(0), $this->foto($user->id)));
+        $item['cambios'] = array_merge(
+            [($simular ? 'Se crea su' : 'Se creó su') . ' cuenta de egresado (contraseña inicial: su DNI)'],
+            $esRetirado ? ['Marcado como retirado(a) según planilla'] : [],
+            $this->cambios($this->foto(0), $this->foto($user->id))
+        );
 
         return $item + ['accion' => 'crear'];
     }

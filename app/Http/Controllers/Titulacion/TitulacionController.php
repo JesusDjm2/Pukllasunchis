@@ -2147,7 +2147,7 @@ class TitulacionController extends Controller
         // su primer apellido, se recomienda la cuenta propia; si los lleva, completar en la misma.
         $local = strtolower(\Illuminate\Support\Str::ascii(strstr((string) $user->email, '@', true) ?: ''));
         $palabras = collect(preg_split('/\s+/', strtolower(\Illuminate\Support\Str::ascii($nombresPrefill.' '.$apellidosPrefill))))->filter(fn ($p) => strlen($p) >= 4);
-        $modoSugerido = $esCuentaDeTrabajo && $palabras->every(fn ($p) => ! str_contains($local, $p)) ? 'cuenta_propia' : 'misma';
+        $modoSugerido = $esCuentaDeTrabajo ? 'cuenta_propia' : 'misma';
 
         return view('titulacion.importaciones-completar-ficha', compact(
             'importacion', 'user', 'nombresPrefill', 'apellidosPrefill', 'programas', 'tipo', 'programaSugerido', 'esCuentaDeTrabajo', 'correoSugerido', 'modoSugerido'

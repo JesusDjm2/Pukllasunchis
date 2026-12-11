@@ -213,6 +213,19 @@
                                                         @foreach ($lineas as $l)<li>{{ $l }}</li>@endforeach
                                                     </ul>
                                                 @endif
+                                                @if ($clave === 'revisar' && ! empty($i['importacion_id']))
+                                                    <div class="mt-2">
+                                                        @if (! empty($i['user_id']))
+                                                            <a href="{{ route('titulacion.importaciones.completar-ficha.form', $i['importacion_id']) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                                                <i class="fas fa-user-check mr-1"></i>Completar ficha / importar
+                                                            </a>
+                                                        @else
+                                                            <a href="{{ route('titulacion.importaciones.crear-cuenta.form', $i['importacion_id']) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                                                <i class="fas fa-user-plus mr-1"></i>Crear cuenta / importar
+                                                            </a>
+                                                        @endif
+                                                    </div>
+                                                @endif
                                             </div>
                                         </li>
                                     @empty
