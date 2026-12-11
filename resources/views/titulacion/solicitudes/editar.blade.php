@@ -1,6 +1,7 @@
 {{-- Editar una solicitud de los formularios de titulación (SolicitudesController::editar), para Secretaría: corregir datos,
      vincular integrantes con su cuenta (DNI) y cambiar el estado. Campos según el tipo (PTI u originalidad). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Editar solicitud — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

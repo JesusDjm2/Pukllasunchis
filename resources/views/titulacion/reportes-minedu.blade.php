@@ -1,4 +1,5 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Reportes MINEDU — Titulación')
 @section('contenido')
 <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
 <style>

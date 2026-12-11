@@ -3,6 +3,7 @@
      respuesta de aprobación (correo) u observa; Investigación solo los ve. ?resaltar={lote} (el aviso de la
      campanita) resalta y abre esa solicitud. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Cartas de aceptación — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

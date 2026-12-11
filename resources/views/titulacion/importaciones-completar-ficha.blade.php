@@ -1,4 +1,5 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Completar ficha — Titulación')
 @section('contenido')
     <div class="container-fluid bg-white">
         <div class="d-sm-flex align-items-center justify-content-between flex-wrap mb-4 pt-3 pb-3"

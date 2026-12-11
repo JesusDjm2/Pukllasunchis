@@ -3,6 +3,7 @@
      integrantes son estudiantes o egresados que ya existen en el sistema (FID o PPD); se muestran
      sus celulares de la ficha. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Iniciar proceso de Titulación')
 @section('contenido')
 @php
     $volver = route('titulacion.index', ['ver' => $persona->id]);

@@ -2,6 +2,7 @@
      de Google (importadas); Investigación atiende cada una iniciando el proceso desde la solicitud. Mismo
      diseño que los registros de cartas de aceptación (css/pk-titulacion.css, clases tl-* y ca-*). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Solicitudes de PTI — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

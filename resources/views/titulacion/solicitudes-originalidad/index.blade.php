@@ -2,6 +2,7 @@
      Investigación atiende cada una subiendo el reporte y el % de similitud, o la observa. Mismo diseño que las otras
      bandejas de Solicitudes (css/pk-titulacion.css, clases tl-* y ca-*). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Revisión de originalidad — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

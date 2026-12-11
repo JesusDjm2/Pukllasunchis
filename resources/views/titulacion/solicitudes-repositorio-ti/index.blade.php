@@ -1,6 +1,7 @@
 {{-- Bandeja de solicitudes de registro en el Repositorio Institucional Digital (SolicitudRepositorioTiController::index).
      Mismo diseño compacto que las otras bandejas (css/pk-titulacion.css). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Repositorio institucional — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

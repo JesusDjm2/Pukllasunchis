@@ -1,6 +1,7 @@
 {{-- Importar las solicitudes de PTI del formulario de Google (SolicitudPtiController). Paso 1: subir el Excel de
      respuestas. Paso 2: vista previa (a quién se reconoció y cómo; nada se guarda). Paso 3: importar, sin correos. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Importar solicitudes de PTI — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

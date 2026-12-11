@@ -1,5 +1,6 @@
 {{-- Bandeja de solicitudes de fecha y hora de sustentación de Tesis (cód. 21). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Fecha de sustentación — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

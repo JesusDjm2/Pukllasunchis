@@ -3,6 +3,7 @@
      abre el PDF sin registrar nada; "Emitir y registrar" guarda el PDF y registra la RD para
      cada integrante marcado. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Generar RD — Titulación')
 @section('contenido')
 @php
     $volver = route('titulacion.index', ['ver' => $egresado->id, 'tab' => 'proceso']);

@@ -1,4 +1,5 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Proceso de Titulación')
 @section('contenido')
     {{-- Diseño del listado en css/pk-titulacion.css (sección "Listado"). --}}
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">

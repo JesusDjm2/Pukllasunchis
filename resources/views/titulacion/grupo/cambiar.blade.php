@@ -2,6 +2,7 @@
      «Así quedará» (no guarda nada) y 3) guardar con motivo, verificación y alerta. Paso delicado: los datos
      se están pasando del Excel al sistema y pueden no estar sincronizados. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Cambiar grupo — Titulación')
 @section('contenido')
 @php
     $volver = route('titulacion.index', ['ver' => $egresado->id, 'tab' => 'datos']);

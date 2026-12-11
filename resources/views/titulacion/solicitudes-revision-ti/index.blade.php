@@ -2,6 +2,7 @@
      registra el resultado del asesor: Informe de TI apto (queda como «Informe ITI» del proceso) u observaciones
      (el grupo envía una segunda revisión). Mismo diseño compacto que las otras bandejas (css/pk-titulacion.css). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Revisión de TI — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

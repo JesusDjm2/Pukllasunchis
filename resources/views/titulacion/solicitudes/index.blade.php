@@ -1,6 +1,7 @@
 {{-- Solicitudes de Titulación › Por atender (SolicitudesController): lo pendiente de todos los trámites, de lo más
      antiguo a lo más reciente; cada fila abre la solicitud en la pestaña de su trámite. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Por atender — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

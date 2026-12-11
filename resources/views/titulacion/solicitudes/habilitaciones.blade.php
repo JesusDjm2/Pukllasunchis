@@ -1,6 +1,7 @@
 {{-- Excepciones de Secretaría (HabilitacionPtiController): habilitar a un alumno para solicitar la aprobación de su PTI
      antes de lo que marca su ciclo. Buscar por DNI o apellidos, habilitar con un motivo, quitar la habilitación. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Habilitaciones PTI — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

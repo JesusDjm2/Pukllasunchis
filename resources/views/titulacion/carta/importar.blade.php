@@ -2,6 +2,7 @@
      subir el Excel de respuestas. Paso 2: vista previa (a quién se reconoció y cómo; nada se guarda). Paso 3:
      importar como aprobadas, sin correos. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Importar cartas de aceptación — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
