@@ -83,6 +83,9 @@ class CartaAceptacionController extends Controller
             return redirect()->route('mi-titulacion.carta');
         }
         $seguimiento = $this->seguimientoPropio($user);
+        if ($bloq = \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user, $seguimiento)) {
+            return $bloq;
+        }
         abort_unless(CartaAceptacion::esCorreoInstitucional($user->email), 403, 'Solo se puede solicitar con el correo institucional (@'.CartaAceptacion::DOMINIO.').');
         if (! $seguimiento->avance()->hitos['pti_aprobado']['logrado']) {
             return redirect()->route('mi-titulacion.carta')->with('error', 'Primero debe estar aprobado tu PTI (RD).');
@@ -370,7 +373,7 @@ class CartaAceptacionController extends Controller
     private function sinProceso(User $user)
     {
         if ($user->seguimientoTitulacion()->exists()) {
-            return null;
+            return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
         }
         $panel = \App\Support\PanelDeUsuario::url($user);
 

@@ -219,7 +219,7 @@ class MiSolicitudRepositorioTiController extends Controller
                 ->with('error', 'El registro en el Repositorio Institucional se solicita con tu proceso de titulación iniciado.');
         }
 
-        return null;
+        return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
     }
 
     private function seguimiento(User $user): SeguimientoTitulacion

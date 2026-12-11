@@ -2,7 +2,11 @@
 
 namespace App\Services\Titulacion;
 
+use App\Http\Controllers\Titulacion\MiSolicitudPtiController;
 use App\Models\Titulacion\Pti;
+use App\Models\Titulacion\SeguimientoTitulacion;
+use App\Models\User;
+use App\Support\PanelDeUsuario;
 use Illuminate\Support\Carbon;
 
 /**
@@ -121,5 +125,35 @@ class VigenciaPti
     public static function mesAnio(?Carbon $fecha): ?string
     {
         return $fecha ? $fecha->locale('es')->translatedFormat('F \d\e Y') : null;
+    }
+
+    /**
+     * Si el PTI está vencido (y aún no se aprobó el TI/Bachiller/Licenciado),
+     * bloquea nuevos trámites y muestra la pantalla informativa con las opciones válidas.
+     */
+    public static function bloqueoParaTramite(User $user, ?SeguimientoTitulacion $seg = null)
+    {
+        $seg = $seg ?? $user->seguimientoTitulacion()->with(['pti', 'tesis', 'actas', 'resoluciones', 'cartasAceptacion'])->first();
+        if (! $seg || ! $seg->pti) {
+            return null;
+        }
+        $avance = $seg->avance();
+        if ($avance->hitos['ti_aprobado']['logrado'] || $avance->hitos['bachiller']['logrado'] || $avance->hitos['licenciado']['logrado']) {
+            return null;
+        }
+        if (! $seg->pti->estaVencido()) {
+            return null;
+        }
+
+        $vigencia = new self($seg->pti);
+
+        return response()->view('titulacion.pti-vencido', [
+            'user' => $user,
+            'vigencia' => $vigencia,
+            'puedeAmpliar' => $vigencia->puedeSolicitarAmpliacion(),
+            'layout' => MiSolicitudPtiController::layout($user),
+            'alumno' => $user->alumno ?? $user->alumnoB,
+            'volverUrl' => PanelDeUsuario::url($user).'#titulacion',
+        ]);
     }
 }

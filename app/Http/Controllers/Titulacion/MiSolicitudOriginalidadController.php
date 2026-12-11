@@ -179,7 +179,7 @@ class MiSolicitudOriginalidadController extends Controller
             return redirect()->route('mi-titulacion.solicitud-pti')->with('error', 'La revisión de originalidad se pide cuando ya tienes tu proceso de titulación iniciado: primero solicita la aprobación de tu PTI.');
         }
 
-        return null;
+        return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
     }
 
     private function seguimiento(User $user): SeguimientoTitulacion

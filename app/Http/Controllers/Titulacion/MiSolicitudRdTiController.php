@@ -183,7 +183,7 @@ class MiSolicitudRdTiController extends Controller
                 ->with('error', 'La R.D. de aprobación del Trabajo de Investigación se solicita con tu proceso de titulación iniciado.');
         }
 
-        return null;
+        return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
     }
 
     private function seguimiento(User $user): SeguimientoTitulacion

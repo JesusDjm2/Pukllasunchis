@@ -265,7 +265,7 @@ class MiSolicitudFechaSustentacionController extends Controller
             return redirect()->route('mi-titulacion.solicitud-pti')->with('error', 'La fecha de sustentación se solicita con tu proceso de titulación iniciado.');
         }
 
-        return null;
+        return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
     }
 
     private function seguimiento(User $user): SeguimientoTitulacion

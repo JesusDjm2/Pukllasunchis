@@ -192,7 +192,7 @@ class MiSolicitudRevisionTiController extends Controller
             return redirect()->route('mi-titulacion.solicitud-pti')->with('error', 'La revisión del Trabajo de Investigación se pide con tu proceso de titulación iniciado: primero solicita la aprobación de tu PTI.');
         }
 
-        return null;
+        return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
     }
 
     private function seguimiento(User $user): SeguimientoTitulacion

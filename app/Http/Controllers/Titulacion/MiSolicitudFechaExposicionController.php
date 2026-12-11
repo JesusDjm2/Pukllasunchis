@@ -220,7 +220,7 @@ class MiSolicitudFechaExposicionController extends Controller
                 ->with('error', 'La fecha de exposición del Trabajo de Investigación se solicita con tu proceso de titulación iniciado.');
         }
 
-        return null;
+        return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
     }
 
     private function seguimiento(User $user): SeguimientoTitulacion

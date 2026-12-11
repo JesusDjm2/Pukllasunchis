@@ -28,20 +28,19 @@
     ];
     $companeros = GrupoTitulacion::companeros($seguimiento);
 
-    // Vigencia del PTI: importa mientras falte llegar a la Tesis aprobada.
+    // Vigencia del PTI: importa mientras falte llegar a la aprobación del TI/Bachiller.
     $vigencia = new VigenciaPti($pti);
-    $mostrarVigencia = $vigencia->conocida()
-        && in_array($estadoClave, ['pti_en_proceso', 'pti_aprobado', 'ti_aprobado', 'bachiller'], true);
-    $extensionHasta = $tesis?->fecha_extension;
-    $conExtension = $mostrarVigencia && $extensionHasta && $extensionHasta->gt($vigencia->vencimiento);
-    $venceEl = $conExtension ? $extensionHasta : $vigencia->vencimiento;
-    $ptiVencido = $mostrarVigencia && ($venceEl->copy()->endOfDay()->isPast() || $pti?->estado === 'vencido');
+    $tiYaAprobado = (bool) ($avance->hitos['ti_aprobado']['logrado'] || $avance->hitos['bachiller']['logrado'] || $avance->hitos['licenciado']['logrado']);
+    $ptiVencido = ! $tiYaAprobado && (bool) $pti?->estaVencido();
+    $mostrarVigencia = $ptiVencido
+        || ($vigencia->conocida() && in_array($estadoClave, ['pti_en_proceso', 'pti_aprobado', 'ti_aprobado', 'bachiller'], true));
+    $venceEl = $vigencia->vencimiento;
     $puedeAmpliar = $vigencia->puedeSolicitarAmpliacion();
     $debeReiniciar = $ptiVencido && ! $puedeAmpliar;
-    $avanceVigencia = ($mostrarVigencia && $vigencia->inscripcion && $venceEl->gt($vigencia->inscripcion))
+    $avanceVigencia = ($mostrarVigencia && $vigencia->inscripcion && $venceEl && $venceEl->gt($vigencia->inscripcion))
         ? (int) round(min(100, max(0, $vigencia->inscripcion->diffInDays(now()) / $vigencia->inscripcion->diffInDays($venceEl) * 100)))
         : null;
-    $quedan = $mostrarVigencia && ! $ptiVencido ? (int) now()->startOfDay()->diffInMonths($venceEl, false) : null;
+    $quedan = $mostrarVigencia && ! $ptiVencido && $venceEl ? (int) now()->startOfDay()->diffInMonths($venceEl, false) : null;
 
     $otrasRd = $seguimiento->resoluciones->whereNotIn('tipo', GrupoTitulacion::TIPOS_RD_GRUPALES)
         ->filter(fn ($r) => filled($r->numero_rd));
@@ -147,11 +146,10 @@
                     <span class="font-weight-bold"><i class="far fa-clock mr-1"></i>Vigencia de tu PTI</span>
                     <span>
                         @if ($ptiVencido)
-                            <strong>Venció el {{ $fmt($venceEl) }}</strong>
+                            <strong>{{ $venceEl ? 'Venció el '.$fmt($venceEl) : 'Plazo vencido' }}</strong>
                         @else
                             Vence el <strong>{{ $fmt($venceEl) }}</strong>
-                            @if ($conExtension) <span class="text-muted">(con extensión)</span> @endif
-                            · quedan <strong>{{ $conExtension ? ($quedan.' '.($quedan === 1 ? 'mes' : 'meses')) : $vigencia->tiempoRestanteTexto() }}</strong>
+                            · quedan <strong>{{ $vigencia->tiempoRestanteTexto() }}</strong>
                         @endif
                     </span>
                 </div>
