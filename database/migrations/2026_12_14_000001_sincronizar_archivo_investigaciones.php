@@ -65,6 +65,12 @@ return new class extends Migration
             if (blank($seg->periodo_estudios) && ! empty($info['periodo_estudios'])) {
                 $segUpd['periodo_estudios'] = $info['periodo_estudios'];
             }
+            if (blank($seg->numero_expediente) && ! empty($info['numero_expediente'])) {
+                $segUpd['numero_expediente'] = $info['numero_expediente'];
+            }
+            if (! $seg->fecha_inicio && ! empty($info['fecha_inicio'])) {
+                $segUpd['fecha_inicio'] = $info['fecha_inicio'];
+            }
             if (! $seg->grupo_id && ! empty($info['grupo_id'])) {
                 $segUpd['grupo_id'] = $info['grupo_id'];
             }
@@ -79,7 +85,7 @@ return new class extends Migration
                 $pInfo = $info['pti'];
                 $pti = $seg->pti ?: Pti::firstOrCreate(['seguimiento_id' => $seg->id], ['numero' => 1, 'etapa' => 'bachiller']);
                 $ptiUpd = [];
-                foreach (['titulo', 'rd_pti', 'link_iti'] as $campo) {
+                foreach (['titulo', 'rd_pti', 'link_iti', 'fecha_pti', 'fecha_vencimiento'] as $campo) {
                     if (blank($pti->{$campo}) && ! empty($pInfo[$campo])) {
                         $ptiUpd[$campo] = $pInfo[$campo];
                     }
@@ -101,7 +107,8 @@ return new class extends Migration
                 $tesis = $seg->tesis ?: Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
                 $tUpd = [];
                 foreach ([
-                    'titulo', 'fecha_exposicion', 'bachiller_sunedu', 'url_repositorio_ti',
+                    'titulo', 'fecha_exposicion', 'rd_ti', 'rd_extension', 'rd_tesis',
+                    'bachiller_sunedu', 'url_repositorio_ti',
                     'fecha_sustentacion', 'link_tesis', 'estado', 'url_repositorio',
                     'titulo_sunedu', 'fecha_titulo_sunedu',
                 ] as $campo) {

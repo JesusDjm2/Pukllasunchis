@@ -137,7 +137,7 @@ class MineduReportesService
                 $estadoElaboracion = 'EN ELABORACIÓN';
             }
 
-            $fechaAprobacion = $pti?->fecha_pti ?? $rdPtiModel?->fecha;
+            $fechaAprobacion = $pti?->fecha_pti ?? $rdPtiModel?->fecha ?? $seg->fecha_inicio;
             $fechaRd = $fechaAprobacion?->format('d/m/Y');
             $fechaInicio = $fechaAprobacion?->format('d/m/Y');
             $vigenciaPti = new VigenciaPti($pti);
@@ -1023,7 +1023,19 @@ class MineduReportesService
         }
 
         if (! $hojaPpd && ! $hojaFid) {
-            throw new \InvalidArgumentException('No se encontró la hoja "PPD ARCHIVO GENERAL" ni "FID ARCHIVO GENERAL" en el archivo.');
+            if ($spreadsheet->getSheetByName('EXPO-SUST') || $spreadsheet->getSheetByName('EXP (FID)')) {
+                $cuadro = $this->importarCuadroExposiciones($rutaExcel);
+
+                return [
+                    'creados' => 0,
+                    'actualizados' => $cuadro['actualizados'],
+                    'sin_cambios' => $cuadro['sin_cambios'],
+                    'no_encontrados' => [],
+                    'campos' => $cuadro['campos'],
+                ];
+            }
+
+            throw new \InvalidArgumentException('No se encontró la hoja "PPD ARCHIVO GENERAL", "FID ARCHIVO GENERAL" ni "EXPO-SUST" en el archivo.');
         }
 
         $promociones = [
@@ -1657,10 +1669,223 @@ class MineduReportesService
         if (preg_match('/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/', $txt, $m)) {
             return sprintf('%04d-%02d-%02d', (int) $m[3], (int) $m[2], (int) $m[1]);
         }
+        $meses = [
+            'enero' => 1, 'febrero' => 2, 'marzo' => 3, 'abril' => 4, 'mayo' => 5, 'junio' => 6,
+            'julio' => 7, 'agosto' => 8, 'septiembre' => 9, 'setiembre' => 9, 'octubre' => 10, 'noviembre' => 11, 'diciembre' => 12,
+        ];
+        if (preg_match('/(\d{1,2})\s+de\s+([a-záéíóú]+)\s+(?:del?\s+)?(\d{4})/iu', $txt, $m)) {
+            $mes = $meses[mb_strtolower($m[2], 'UTF-8')] ?? null;
+            if ($mes) {
+                return sprintf('%04d-%02d-%02d', (int) $m[3], $mes, (int) $m[1]);
+            }
+        }
         try {
             return Carbon::parse($txt)->format('Y-m-d');
         } catch (\Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Sincroniza fechas de PTI, exposición, sustentación y resoluciones desde
+     * "Cuadro de exposiciones - Titulacion.xlsx" (hojas EXP (FID), EXP. (PPD) 1 y EXPO-SUST).
+     *
+     * @return array{actualizados: int, sin_cambios: int, campos: array<string, int>}
+     */
+    public function importarCuadroExposiciones(string $rutaExcel): array
+    {
+        $spreadsheet = IOFactory::load($rutaExcel);
+        $indiceUsuarios = $this->construirIndiceUsuarios();
+        $indiceAsesoresExternos = $this->construirIndiceAsesoresExternos();
+
+        $usersPorDni = [];
+        foreach (User::with(['seguimientoTitulacion.pti', 'seguimientoTitulacion.tesis'])->get() as $u) {
+            $dni = preg_replace('/\D+/', '', (string) $u->dni);
+            if ($dni !== '') {
+                $normDni = strlen($dni) <= 8 ? str_pad($dni, 8, '0', STR_PAD_LEFT) : $dni;
+                $usersPorDni[$normDni] = $u;
+            }
+        }
+
+        $resumen = ['actualizados' => [], 'sin_cambios' => [], 'campos' => []];
+        $contar = static function (string $campo) use (&$resumen): void {
+            $resumen['campos'][$campo] = ($resumen['campos'][$campo] ?? 0) + 1;
+        };
+
+        // 1. Hojas EXP (FID) y EXP. (PPD) 1 (por DNI)
+        foreach ($spreadsheet->getAllSheets() as $sheet) {
+            $tituloHoja = $sheet->getTitle();
+            if (stripos($tituloHoja, 'EXP') !== 0 || stripos($tituloHoja, 'EXPO') === 0) {
+                continue;
+            }
+            $highestRow = $sheet->getHighestDataRow();
+            $rows = $sheet->rangeToArray("A2:M{$highestRow}", null, true, false);
+            foreach ($rows as $idx => $row) {
+                $r = $idx + 2;
+                $dniRaw = preg_replace('/\D+/', '', (string) ($row[2] ?? ''));
+                if ($dniRaw === '') {
+                    continue;
+                }
+                $dni = strlen($dniRaw) <= 8 ? str_pad($dniRaw, 8, '0', STR_PAD_LEFT) : $dniRaw;
+                $user = $usersPorDni[$dni] ?? null;
+                if (! $user) {
+                    continue;
+                }
+
+                $seg = $user->seguimientoTitulacion ?: SeguimientoTitulacion::create([
+                    'user_id' => $user->id,
+                    'estado_titulacion_id' => 1,
+                ]);
+                $huboCambio = false;
+
+                $periodo = trim((string) ($row[0] ?? ''));
+                $expNum = trim((string) ($row[4] ?? ''));
+                $fechaPti = $this->parsearFechaCelda($sheet->getCell("G{$r}"));
+                $rdPti = trim((string) ($row[7] ?? ''));
+                $rdTi = trim((string) ($row[8] ?? ''));
+                $rdExt = trim((string) ($row[10] ?? ''));
+                $rdTesis = trim((string) ($row[11] ?? ''));
+
+                $segUpd = [];
+                if (blank($seg->periodo_estudios) && $periodo !== '' && $periodo !== '-') {
+                    $segUpd['periodo_estudios'] = $periodo;
+                    $contar('periodo_estudios');
+                }
+                if (blank($seg->numero_expediente) && $expNum !== '' && $expNum !== '-') {
+                    $segUpd['numero_expediente'] = $expNum;
+                    $contar('numero_expediente');
+                }
+                if (! $seg->fecha_inicio && $fechaPti) {
+                    $segUpd['fecha_inicio'] = $fechaPti;
+                }
+                if ($segUpd) {
+                    $seg->update($segUpd);
+                    $huboCambio = true;
+                }
+
+                if ($fechaPti || ($rdPti !== '' && $rdPti !== '-')) {
+                    $pti = $seg->pti ?: Pti::firstOrCreate(['seguimiento_id' => $seg->id], ['numero' => 1, 'etapa' => 'bachiller']);
+                    $ptiUpd = [];
+                    if (! $pti->fecha_pti && $fechaPti) {
+                        $ptiUpd['fecha_pti'] = $fechaPti;
+                        $contar('fecha_pti');
+                        if (! $pti->fecha_vencimiento) {
+                            $ptiUpd['fecha_vencimiento'] = Carbon::parse($fechaPti)->addYears(VigenciaPti::ANIOS_VIGENCIA)->format('Y-m-d');
+                        }
+                    }
+                    if (blank($pti->rd_pti) && $rdPti !== '' && $rdPti !== '-') {
+                        $ptiUpd['rd_pti'] = $rdPti;
+                        $contar('rd_pti');
+                    }
+                    if ($ptiUpd) {
+                        $pti->update($ptiUpd);
+                        $huboCambio = true;
+                    }
+                }
+
+                $hayTesisRd = ($rdTi !== '' && $rdTi !== '-') || ($rdExt !== '' && $rdExt !== '-') || ($rdTesis !== '' && $rdTesis !== '-');
+                if ($hayTesisRd) {
+                    $tesis = $seg->tesis ?: Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
+                    $tUpd = [];
+                    if (blank($tesis->rd_ti) && $rdTi !== '' && $rdTi !== '-') {
+                        $tUpd['rd_ti'] = $rdTi;
+                        $contar('rd_ti');
+                    }
+                    if (blank($tesis->rd_extension) && $rdExt !== '' && $rdExt !== '-' && ! str_contains(mb_strtoupper($rdExt, 'UTF-8'), 'SUNEDU')) {
+                        $tUpd['rd_extension'] = $rdExt;
+                        $contar('rd_extension');
+                    }
+                    if (blank($tesis->rd_tesis) && $rdTesis !== '' && $rdTesis !== '-') {
+                        $tUpd['rd_tesis'] = $rdTesis;
+                        $contar('rd_tesis');
+                    }
+                    if ($tUpd) {
+                        $tesis->update($tUpd);
+                        $huboCambio = true;
+                    }
+                }
+
+                if ($huboCambio) {
+                    $resumen['actualizados'][$seg->id] = true;
+                } else {
+                    $resumen['sin_cambios'][$seg->id] = true;
+                }
+            }
+        }
+
+        // 2. Hoja EXPO-SUST (fechas de exposición / sustentación, título, asesor)
+        if ($expo = $spreadsheet->getSheetByName('EXPO-SUST')) {
+            $highestRow = $expo->getHighestDataRow();
+            $rows = $expo->rangeToArray("A2:J{$highestRow}", null, true, false);
+            foreach ($rows as $idx => $row) {
+                $r = $idx + 2;
+                $prog = mb_strtoupper(trim((string) ($row[0] ?? '')), 'UTF-8');
+                if ($prog === '' || str_contains($prog, 'ANULAD') || str_contains($prog, 'BLANCO')) {
+                    continue;
+                }
+                $esExpo = str_contains($prog, 'EXPO');
+                $esTesis = str_contains($prog, 'TESIS');
+                if (! $esExpo && ! $esTesis) {
+                    continue;
+                }
+
+                $fecha = $this->parsearFechaCelda($expo->getCell("C{$r}"));
+                $titulo = trim((string) ($row[7] ?? ''));
+                $asesorTxt = trim((string) ($row[9] ?? ''));
+                $estRaw = trim((string) ($row[5] ?? ''));
+                if ($estRaw === '') {
+                    continue;
+                }
+
+                foreach (preg_split('/\r?\n+/', $estRaw) as $est) {
+                    $est = trim($est);
+                    if ($est === '') {
+                        continue;
+                    }
+                    $user = $this->buscarUsuarioPorNombre($est, $indiceUsuarios);
+                    if (! $user) {
+                        continue;
+                    }
+                    $seg = $user->seguimientoTitulacion ?: SeguimientoTitulacion::create([
+                        'user_id' => $user->id,
+                        'estado_titulacion_id' => 1,
+                    ]);
+                    $tesis = $seg->tesis ?: Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
+                    $tUpd = [];
+                    if ($esExpo && $fecha && ! $tesis->fecha_exposicion) {
+                        $tUpd['fecha_exposicion'] = $fecha;
+                        $contar('fecha_exposicion');
+                    }
+                    if ($esTesis && $fecha && ! $tesis->fecha_sustentacion) {
+                        $tUpd['fecha_sustentacion'] = $fecha;
+                        $contar('fecha_sustentacion');
+                    }
+                    if (blank($tesis->titulo) && $titulo !== '' && $titulo !== '-') {
+                        $tUpd['titulo'] = $titulo;
+                        $contar('tesis_titulo');
+                    }
+                    if (blank($tesis->asesor_id) && blank($tesis->asesor_externo_id) && $asesorTxt !== '') {
+                        [$asesorId, $asesorExtId] = $this->resolverAsesorCompleto($asesorTxt, $indiceAsesoresExternos);
+                        if ($asesorId) {
+                            $tUpd['asesor_id'] = $asesorId;
+                            $contar('tesis_asesor');
+                        } elseif ($asesorExtId) {
+                            $tUpd['asesor_externo_id'] = $asesorExtId;
+                            $contar('tesis_asesor');
+                        }
+                    }
+                    if ($tUpd) {
+                        $tesis->update($tUpd);
+                        $resumen['actualizados'][$seg->id] = true;
+                    }
+                }
+            }
+        }
+
+        return [
+            'actualizados' => count($resumen['actualizados']),
+            'sin_cambios' => count(array_diff_key($resumen['sin_cambios'], $resumen['actualizados'])),
+            'campos' => $resumen['campos'],
+        ];
     }
 }
