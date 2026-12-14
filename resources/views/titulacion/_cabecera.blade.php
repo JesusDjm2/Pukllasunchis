@@ -70,10 +70,10 @@
                 @csrf
                 <input type="hidden" name="es_procan" value="{{ $seguimiento->es_procan ? '0' : '1' }}">
                 <input type="hidden" name="tab" value="{{ $tabActiva ?? 'proceso' }}">
-                <button type="submit"
+                <button type="button"
                     class="btn btn-xs {{ $seguimiento->es_procan ? 'btn-info' : 'btn-outline-secondary' }}"
                     style="font-size:.75rem; padding:.2rem .55rem;"
-                    onclick="return confirm('{{ $seguimiento->es_procan ? '¿Quitar la marca PROCAN de este expediente?' : '¿Marcar como PROCAN? Se exonerará todo el proceso de Bachiller (PTI y TI) y pasará directo a Licenciatura.' }}')">
+                    onclick="(function(btn){ var es={{ $seguimiento->es_procan ? 'true' : 'false' }}; var t=es?'¿Quitar la marca PROCAN?':'¿Marcar como PROCAN?'; var m=es?'El expediente volverá a evaluarse con el proceso completo (PTI, TI y Tesis).':'Se exonerará todo el proceso de Bachiller (PTI y TI) y pasará directo a Licenciatura.'; if(window.Swal){ Swal.fire({title:t, text:m, icon:es?'warning':'question', showCancelButton:true, confirmButtonText:es?'Sí, quitar':'Sí, marcar PROCAN', cancelButtonText:'Cancelar', confirmButtonColor:es?'#d33':'#0e7490'}).then(function(r){ if(r.isConfirmed) btn.form.submit(); }); } else if(confirm(t+' '+m)){ btn.form.submit(); } })(this)">
                     <i class="fas {{ $seguimiento->es_procan ? 'fa-check-circle' : 'fa-user-graduate' }} mr-1"></i>
                     {{ $seguimiento->es_procan ? 'PROCAN activo (quitar)' : 'Marcar como PROCAN' }}
                 </button>
