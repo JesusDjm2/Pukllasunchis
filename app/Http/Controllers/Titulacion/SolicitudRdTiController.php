@@ -448,11 +448,9 @@ class SolicitudRdTiController extends Controller
     public static function sugerenciaCorreo(Solicitud $s, ?string $numeroRd = null): array
     {
         $num = MensajesRd::numero($numeroRd);
-        $titulo = trim((string) ($s->titulo ?: 'su Trabajo de Investigación'));
         $asunto = 'Aprobación de Trabajo de Investigación'.($num !== '' ? " — RD N° {$num}" : '');
-        $conNumero = $num !== '' ? " N.° {$num}" : '';
-        $mensaje = "Por medio del presente, le comunicamos formalmente que se ha aprobado su Trabajo de Investigación titulado «{$titulo}».\n\n"
-            ."Adjuntamos a este correo la Resolución Directoral{$conNumero} que formaliza dicha aprobación, para su conocimiento y fines correspondientes.";
+        $mensaje = "Por medio del presente, le comunicamos formalmente que se ha aprobado su Trabajo de Investigación.\n\n"
+            .'Adjuntamos a este correo la Resolución Directoral que formaliza dicha aprobación, para su conocimiento y fines correspondientes.';
 
         return ['asunto' => $asunto, 'mensaje' => $mensaje];
     }

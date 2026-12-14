@@ -48,9 +48,8 @@
                 asunto.value = 'Aprobación de Trabajo de Investigación' + (num ? ' — RD N° ' + num : '');
             }
             if (mensaje && (forzar || !mensaje.dataset.editado)) {
-                var conNum = num ? ' N.° ' + num : '';
-                mensaje.value = 'Por medio del presente, le comunicamos formalmente que se ha aprobado su Trabajo de Investigación titulado «' + titulo + '».\n\n'
-                    + 'Adjuntamos a este correo la Resolución Directoral' + conNum + ' que formaliza dicha aprobación, para su conocimiento y fines correspondientes.';
+                mensaje.value = 'Por medio del presente, le comunicamos formalmente que se ha aprobado su Trabajo de Investigación.\n\n'
+                    + 'Adjuntamos a este correo la Resolución Directoral que formaliza dicha aprobación, para su conocimiento y fines correspondientes.';
             }
         }
 
