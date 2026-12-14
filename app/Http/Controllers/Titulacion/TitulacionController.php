@@ -1820,9 +1820,75 @@ class TitulacionController extends Controller
 
     public function resolucionActualizar(Request $request, Resolucion $resolucion)
     {
-        $resolucion->update($this->datosResolucion($request));
+        if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
+            abort(403, 'Solo Secretaría puede actualizar resoluciones.');
+        }
 
-        return $this->volverAlAcordeon($resolucion->seguimiento->user_id, 'Resolución actualizada.', 'resoluciones');
+        $data = $this->datosResolucion($request);
+        if (! $request->hasFile('pdf') && blank($data['archivo'] ?? null)) {
+            unset($data['archivo']);
+        }
+
+        $claveAntes = \App\Services\Titulacion\GrupoTitulacion::claveRd($resolucion->numero_rd);
+        $tipoAntes = $resolucion->tipo;
+        $seg = $resolucion->seguimiento()->with(['pti', 'tesis', 'actas', 'resoluciones'])->first();
+        $userId = $seg?->user_id ?? $resolucion->seguimiento->user_id;
+
+        $actualizarVinculos = function (SeguimientoTitulacion $s) use ($data, $claveAntes, $tipoAntes): void {
+            $nuevoNum = $data['numero_rd'] ?? null;
+            if (! $nuevoNum) {
+                return;
+            }
+            if ($s->pti && ($tipoAntes === 'PTI' && (blank($s->pti->rd_pti) || \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_pti) === $claveAntes))) {
+                $s->pti->update(['rd_pti' => $nuevoNum]);
+            }
+            if ($s->pti && $claveAntes !== '' && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_ampliacion) === $claveAntes) {
+                $s->pti->update(['rd_ampliacion' => $nuevoNum]);
+            }
+            if ($s->tesis && $claveAntes !== '' && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_ti) === $claveAntes) {
+                $s->tesis->update(['rd_ti' => $nuevoNum]);
+            }
+            if ($s->tesis && $claveAntes !== '' && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_tesis) === $claveAntes) {
+                $s->tesis->update(['rd_tesis' => $nuevoNum]);
+            }
+        };
+
+        $resolucion->update($data);
+        $actualizadas = 1;
+        if ($seg) {
+            $actualizarVinculos($seg);
+
+            if ($claveAntes !== '' && in_array($tipoAntes, \App\Services\Titulacion\GrupoTitulacion::TIPOS_RD_GRUPALES, true)) {
+                $compSegIds = \App\Services\Titulacion\GrupoTitulacion::companeros($seg)
+                    ->map(fn ($u) => $u->seguimientoTitulacion?->id)
+                    ->filter()
+                    ->unique();
+
+                if ($compSegIds->isNotEmpty()) {
+                    $seguimientosComp = SeguimientoTitulacion::with(['pti', 'tesis', 'resoluciones'])
+                        ->whereIn('id', $compSegIds)
+                        ->get();
+                    foreach ($seguimientosComp as $compSeg) {
+                        $actualizarVinculos($compSeg);
+                        foreach ($compSeg->resoluciones->where('tipo', $tipoAntes) as $otraRd) {
+                            if (\App\Services\Titulacion\GrupoTitulacion::claveRd($otraRd->numero_rd) === $claveAntes) {
+                                $otraRd->update($data);
+                                $actualizadas++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $tab = in_array($request->input('tab'), ['proceso', 'resoluciones', 'tramites'], true)
+            ? $request->input('tab')
+            : 'resoluciones';
+        $msg = $actualizadas > 1
+            ? "Resolución actualizada para todo el grupo ({$actualizadas} registros)."
+            : 'Resolución actualizada.';
+
+        return $this->volverAlAcordeon($userId, $msg, $tab);
     }
 
     /** Datos validados de una RD; si se sube un PDF, reemplaza al enlace (ver ArchivosRd). */
@@ -1937,6 +2003,9 @@ class TitulacionController extends Controller
 
         $seg = $resolucion->seguimiento()->with(['pti', 'tesis', 'actas', 'resoluciones'])->first();
         $userId = $seg?->user_id ?? $resolucion->seguimiento->user_id;
+        if ($resolucion->tipo === 'PTI') {
+            return $this->volverAlAcordeon($userId, 'La RD de aprobación del PTI no se elimina: use «Actualizar RD» para corregir sus datos o archivo.', 'proceso', 'error');
+        }
         $clave = \App\Services\Titulacion\GrupoTitulacion::claveRd($resolucion->numero_rd);
 
         $limpiarCampos = function (SeguimientoTitulacion $s) use ($clave): void {

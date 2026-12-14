@@ -108,11 +108,13 @@
                                             title="{{ $res->correo_enviado_en ? 'Enviada por correo el '.$res->correo_enviado_en->format('d/m/Y').'. Enviar de nuevo' : 'Enviar por correo' }}" aria-label="Enviar por correo {{ $nombre }}"><i class="{{ $res->correo_enviado_en ? 'fas' : 'far' }} fa-paper-plane"></i></button>
                                     @endif
                                     <button type="button" class="ft-accion" data-ft-toggle="{{ $idPanel }}" aria-expanded="false" aria-controls="{{ $idPanel }}" title="Editar" aria-label="Editar {{ $nombre }}"><i class="fas fa-pen"></i></button>
-                                    <form method="POST" action="{{ route('titulacion.resoluciones.eliminar', $res->id) }}" class="d-inline"
-                                          data-confirm="Se eliminará esta resolución ({{ $i['numero'] ?? 'sin número' }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar resolución?">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="ft-accion ft-accion--peligro" title="Eliminar RD (solo Secretaría)" aria-label="Eliminar {{ $nombre }}"><i class="fas fa-trash-alt"></i></button>
-                                    </form>
+                                    @if ($res->tipo !== 'PTI')
+                                        <form method="POST" action="{{ route('titulacion.resoluciones.eliminar', $res->id) }}" class="d-inline"
+                                              data-confirm="Se eliminará esta resolución ({{ $i['numero'] ?? 'sin número' }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar resolución?">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="ft-accion ft-accion--peligro" title="Eliminar RD (solo Secretaría)" aria-label="Eliminar {{ $nombre }}"><i class="fas fa-trash-alt"></i></button>
+                                        </form>
+                                    @endif
                                 @else
                                     <button type="button" class="btn btn-sm btn-outline-primary ft-accion-texto" data-ft-toggle="{{ $idPanel }}" aria-expanded="false" aria-controls="{{ $idPanel }}">
                                         <i class="fas fa-plus mr-1"></i>Registrar

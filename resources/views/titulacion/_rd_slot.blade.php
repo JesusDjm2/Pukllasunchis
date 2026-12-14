@@ -95,13 +95,20 @@
                     title="{{ $res->archivo ? 'Subir de nuevo el PDF (firmado) o cambiar el enlace; también para su grupo' : 'Subir el PDF o pegar su enlace; también para su grupo' }}">
                 <i class="fas fa-upload mr-1"></i>{{ $res->archivo ? 'Subir de nuevo' : 'Subir PDF o enlace' }}
             </button>
-            <form method="POST" action="{{ route('titulacion.resoluciones.eliminar', $res->id) }}" class="d-inline"
-                  data-confirm="Se eliminará esta resolución ({{ $numero }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar resolución?">
-                @csrf @method('DELETE')
-                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar RD (solo Secretaría)">
-                    <i class="fas fa-trash-alt"></i>
+            @if ($res->tipo === 'PTI')
+                <button type="button" class="btn btn-sm btn-outline-primary js-abrir" data-abrir="{{ $idArchivo }}-editar"
+                        title="Actualizar N° de RD, fecha o archivo para todo el grupo">
+                    <i class="fas fa-pen mr-1"></i>Actualizar RD
                 </button>
-            </form>
+            @else
+                <form method="POST" action="{{ route('titulacion.resoluciones.eliminar', $res->id) }}" class="d-inline"
+                      data-confirm="Se eliminará esta resolución ({{ $numero }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar resolución?">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar RD (solo Secretaría)">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </form>
+            @endif
         @endif
     </div>
 </div>
@@ -127,6 +134,37 @@
         </fieldset>
 </form>
     </details>
+    @if ($res->tipo === 'PTI')
+        <details class="ft-desplegable ft-rd-subir" id="{{ $idArchivo }}-editar">
+            <summary>Actualizar datos de la RD · {{ $numero }}</summary>
+            <form method="POST" action="{{ route('titulacion.resoluciones.actualizar', $res->id) }}" enctype="multipart/form-data" class="mt-2">
+<fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.resoluciones.actualizar'))>
+                @csrf @method('PUT')
+                <input type="hidden" name="tipo" value="PTI">
+                <input type="hidden" name="tab" value="{{ $tabVolver }}">
+                <div class="form-row">
+                    <div class="form-group col-md-7 mb-2">
+                        <label class="small font-weight-bold mb-0">N° de RD <span class="text-danger">*</span></label>
+                        <input type="text" name="numero_rd" class="form-control form-control-sm" maxlength="255" required value="{{ $res->numero_rd }}">
+                    </div>
+                    <div class="form-group col-md-5 mb-2">
+                        <label class="small font-weight-bold mb-0">Fecha de la RD</label>
+                        <input type="date" name="fecha" class="form-control form-control-sm" value="{{ $res->fecha?->format('Y-m-d') }}">
+                    </div>
+                    <div class="form-group col-md-6 mb-2">
+                        <label class="small font-weight-bold mb-0">Nuevo PDF <small class="text-muted">(opcional, conserva el actual si se deja vacío)</small></label>
+                        <input type="file" name="pdf" accept="application/pdf" class="form-control-file form-control-sm">
+                    </div>
+                    <div class="form-group col-md-6 mb-2">
+                        <label class="small font-weight-bold mb-0">…o enlace externo</label>
+                        <input type="url" name="archivo" class="form-control form-control-sm" placeholder="https://drive.google.com/…" value="{{ $esEnlace ? $res->archivo : '' }}">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-save mr-1"></i>Actualizar RD (todo el grupo)</button>
+            </fieldset>
+</form>
+        </details>
+    @endif
 @endif
 @if ($conCorreo)
     <details class="ft-desplegable ft-rd-subir" id="{{ $idCorreo }}">
