@@ -688,6 +688,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/importaciones/{importacion}/crear-cuenta', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCrearCuentaGuardar'])->name('importaciones.crear-cuenta.guardar');
             Route::get('/importaciones/{importacion}/completar-ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCompletarFichaForm'])->name('importaciones.completar-ficha.form');
             Route::post('/importaciones/{importacion}/completar-ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCompletarFichaGuardar'])->name('importaciones.completar-ficha.guardar');
+            Route::post('/importaciones/eliminar-pendiente', [App\Http\Controllers\Titulacion\TitulacionController::class, 'eliminarPendiente'])->name('importaciones.eliminar-pendiente');
             Route::get('/egresados/{egresado}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'show'])->name('show');
             Route::get('/egresados/{egresado}/ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ficha'])->name('ficha');
             Route::post('/activos/{alumno}/iniciar', [App\Http\Controllers\Titulacion\TitulacionController::class, 'iniciarSeguimiento'])->name('iniciar');

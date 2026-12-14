@@ -442,6 +442,7 @@ class TitulacionController extends Controller
                     'accion_label' => $esCompletarFicha ? 'Completar ficha' : 'Crear cuenta',
                     'accion_clase' => 'btn-warning',
                     'filas_origen' => $grupo['filas'],
+                    'importacion_ids' => $grupo['importacion_ids'] ?? [$grupo['importacion_id']],
                     'user_id_importado' => $grupo['user_id'],
                     // Sin cuenta todavía: lo que traen las planillas (a veces el "correo" dice "Retirado").
                     'email' => str_contains((string) $grupo['email'], '@') ? $grupo['email'] : null,
@@ -903,6 +904,7 @@ class TitulacionController extends Controller
 
                 return [
                     'importacion_id' => ($vinculado ?? $grupo->first())->id,
+                    'importacion_ids' => $grupo->pluck('id')->values()->all(),
                     'expediente' => $this->expedienteDeFilas($grupo),
                     'dni' => $grupo->first()->dni,
                     'nombre' => $grupo->first(fn (Importacion $i) => $i->nombre_estudiante)?->nombre_estudiante,
@@ -2180,6 +2182,23 @@ class TitulacionController extends Controller
     {
         return ! $user->hasAnyRole(['alumno', 'alumnoB'])
             && $user->hasAnyRole(['super-admin', 'admin', 'adminB', 'docente', 'tutor', 'gestor-titulacion', 'secretaria', 'investigador']);
+    }
+
+    /** Quita manualmente una persona de «Pendientes de importación» (solo filas sin_match/vinculado, sin tocar cuentas). */
+    public function eliminarPendiente(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $eliminados = Importacion::whereIn('id', $data['ids'])
+            ->whereIn('estado_match', ['sin_match', 'vinculado'])
+            ->delete();
+
+        return back()->with('success', $eliminados
+            ? 'Se quitó el registro de Pendientes de importación.'
+            : 'No había filas pendientes para quitar.');
     }
 
     /**

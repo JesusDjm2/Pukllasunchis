@@ -442,9 +442,23 @@
                                 @else
                                     {{-- La acción vive aquí (antes en una columna "Acciones"): la fila
                                          entera ya abre este detalle, así que es el paso natural. --}}
-                                    <a href="{{ $item->accion_url }}" class="btn btn-sm {{ $item->accion_clase }} mb-3">
-                                        <i class="fa fa-user-plus fa-sm"></i> {{ $item->accion_label }}
-                                    </a>
+                                    <div class="d-flex flex-wrap align-items-center mb-3" style="gap:.5rem;">
+                                        <a href="{{ $item->accion_url }}" class="btn btn-sm {{ $item->accion_clase }}">
+                                            <i class="fa fa-user-plus fa-sm"></i> {{ $item->accion_label }}
+                                        </a>
+                                        @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.importaciones.eliminar-pendiente') && ! empty($item->importacion_ids))
+                                            <form method="POST" action="{{ route('titulacion.importaciones.eliminar-pendiente') }}"
+                                                  onsubmit="return confirm('¿Quitar a {{ addslashes($item->nombre) }} de Pendientes de importación?');">
+                                                @csrf
+                                                @foreach ($item->importacion_ids as $impId)
+                                                    <input type="hidden" name="ids[]" value="{{ $impId }}">
+                                                @endforeach
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="fas fa-trash-alt fa-sm mr-1"></i>Quitar de pendientes
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                     <p class="small font-weight-bold text-secondary mb-2">
                                         <i class="fas fa-file-import mr-1"></i>Viene de {{ $item->filas_origen->count() }} archivo(s) importado(s):
                                     </p>

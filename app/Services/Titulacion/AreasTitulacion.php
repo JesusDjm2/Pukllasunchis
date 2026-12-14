@@ -47,6 +47,7 @@ class AreasTitulacion
         'importaciones.crear-cuenta.guardar' => self::INVESTIGACION,
         'importaciones.completar-ficha.form' => self::INVESTIGACION,
         'importaciones.completar-ficha.guardar' => self::INVESTIGACION,
+        'importaciones.eliminar-pendiente' => self::AMBAS,
         'iniciar' => self::INVESTIGACION,
         // Iniciar el proceso (desde una solicitud de PTI o a mano): Investigación o Secretaría (12/11).
         'inicio.buscar' => self::AMBAS,
