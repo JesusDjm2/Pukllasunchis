@@ -67,6 +67,7 @@ class MineduReportesService
                 $q->where('perfil', 'Estudiante')
                     ->whereHas('ciclo', fn ($cq) => $cq->whereIn('nombre', self::CICLOS_PROYECTOS));
             })
+            ->where(fn ($q) => $q->where('es_procan', false)->orWhereNull('es_procan'))
             ->where(function ($q) {
                 $q->whereHas('pti', fn ($pq) => $pq->whereNotNull('rd_pti')->where('rd_pti', '!=', ''))
                     ->orWhereHas('resoluciones', fn ($rq) => $rq->where('tipo', 'PTI')->whereNotNull('numero_rd')->where('numero_rd', '!=', ''));
@@ -437,6 +438,7 @@ class MineduReportesService
             ->where(function ($q) {
                 $q->whereHas('user', fn ($uq) => $uq->whereIn('perfil', ['Egresado', 'Retirado'])
                     ->orWhereHas('ciclo', fn ($cq) => $cq->where('nombre', 'like', 'Egresados%')))
+                    ->orWhere('es_procan', true)
                     ->orWhereIn('estado_titulacion_id', [4, 5, 6, 7])
                     ->orWhereHas('tesis', fn ($tq) => $tq->whereNotNull('fecha_sustentacion')
                         ->orWhereNotNull('fecha_exposicion')
@@ -474,19 +476,29 @@ class MineduReportesService
             $asesorNombre = trim((string) ($tesis?->asesorNombre() ?: $pti?->asesorNombre() ?: ''));
             $recibioAsesoria = $asesorNombre !== '' ? 'SI' : 'NO';
 
+            $esProcan = (bool) $seg->es_procan;
             $estadoId = (int) $seg->estado_titulacion_id;
             $tieneTitulo = $estadoId === 6
                 || $this->textoValido($tesis?->titulo_sunedu)
                 || (bool) $tesis?->licenciatura_escuela;
-            $tieneBachiller = $estadoId === 4
-                || $this->textoValido($tesis?->bachiller_sunedu);
+            // PROCAN obtuvo el Bachiller en otra institución: no se reporta como Bachiller nuestro,
+            // solo toma en cuenta su proceso de Licenciatura.
+            $tieneBachiller = ! $esProcan && (
+                $estadoId === 4
+                || $this->textoValido($tesis?->bachiller_sunedu)
+            );
 
             $obtuvo = ($tieneTitulo || $tieneBachiller) ? 'SI' : 'NO';
-            $sustento = ($obtuvo === 'SI'
-                || $tesis?->fecha_sustentacion !== null
-                || $tesis?->fecha_exposicion !== null
-                || $seg->actas->isNotEmpty()
-                || in_array($estadoId, [4, 5, 6, 7], true)) ? 'SI' : 'NO';
+            $sustento = $esProcan
+                ? (($tieneTitulo
+                    || $tesis?->fecha_sustentacion !== null
+                    || $seg->actas->where('tipo', 'tesis')->isNotEmpty()
+                    || $estadoId === 5) ? 'SI' : 'NO')
+                : (($obtuvo === 'SI'
+                    || $tesis?->fecha_sustentacion !== null
+                    || $tesis?->fecha_exposicion !== null
+                    || $seg->actas->isNotEmpty()
+                    || in_array($estadoId, [4, 5, 6, 7], true)) ? 'SI' : 'NO');
 
             $gradoObtenido = null;
             $fechaObtencion = null;
@@ -531,6 +543,7 @@ class MineduReportesService
                 'user_id' => $user->id,
                 'nombre_completo' => trim($user->apellidos.' '.$user->name),
                 'modalidad' => $this->obtenerModalidad($user),
+                'es_procan' => $esProcan,
                 'retirado' => $user->perfil === 'Retirado',
                 'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
                 'tipo_trabajo_inferido' => $tipoTrabajoInferido,

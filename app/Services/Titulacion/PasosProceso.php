@@ -136,9 +136,15 @@ class PasosProceso
             }
         }
 
+        $esProcan = (bool) $seguimiento->es_procan;
+
         $pasos = [];
         $actual = null;
         foreach ($definicion as $i => [$clave, $etapa, $titulo, $hecho, $resumen, $ayuda]) {
+            if ($esProcan && in_array($etapa, ['pti', 'ti'], true)) {
+                $hecho = true;
+                $resumen = filled($resumen) ? $resumen : 'Exonerado (PROCAN)';
+            }
             $abre = self::ETAPAS[$etapa][1];
             $estado = match (true) {
                 $hecho => 'hecho',

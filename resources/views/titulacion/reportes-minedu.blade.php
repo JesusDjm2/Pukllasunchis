@@ -606,13 +606,17 @@
                             @php
                                 $tieneAlerta = !empty($f['alertas']);
                                 $esRetirado = !empty($f['retirado']);
+                                $esProcan = !empty($f['es_procan']);
                                 $egresoTxt = $f['celdas']['H'] === 'OTRO' ? $f['celdas']['I'] : ($f['celdas']['H'] ?: '');
-                                $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['D'].' '.$f['celdas']['A'].' '.$egresoTxt.' '.($f['celdas']['O'] ?? '').($esRetirado ? ' retirado' : ''), 'UTF-8');
+                                $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['D'].' '.$f['celdas']['A'].' '.$egresoTxt.' '.($f['celdas']['O'] ?? '').($esRetirado ? ' retirado' : '').($esProcan ? ' procan' : ''), 'UTF-8');
                             @endphp
                             <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-retirado="{{ $esRetirado ? '1' : '0' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
                                     <div class="rm-val {{ $tieneAlerta ? '' : 'rm-val--ok' }}">
+                                        @if ($esProcan)
+                                            <span class="rm-badge rm-badge--info" title="Bachiller en otra institución (proceso de Licenciatura)"><i class="fas fa-user-graduate"></i> PROCAN</span>
+                                        @endif
                                         @if ($esRetirado)
                                             <span class="rm-badge rm-badge--err"><i class="fas fa-user-times"></i> Retirado(a)</span>
                                         @endif

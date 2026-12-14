@@ -142,6 +142,7 @@ class AreasTitulacion
         'reportes-minedu.completar-masivo' => self::AMBAS,
         'reportes-minedu.importar-fechas' => self::AMBAS,
         'reportes-minedu.importar-ppd-general' => self::AMBAS,
+        'seguimiento.procan' => self::SECRETARIA,
     ];
 
     /** Campos de RD dentro de los formularios del PTI y la Tesis, que son de Investigación. */

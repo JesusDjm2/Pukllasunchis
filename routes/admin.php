@@ -691,6 +691,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/importaciones/eliminar-pendiente', [App\Http\Controllers\Titulacion\TitulacionController::class, 'eliminarPendiente'])->name('importaciones.eliminar-pendiente');
             Route::get('/egresados/{egresado}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'show'])->name('show');
             Route::get('/egresados/{egresado}/ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ficha'])->name('ficha');
+            Route::post('/egresados/{egresado}/procan', [App\Http\Controllers\Titulacion\TitulacionController::class, 'toggleProcan'])->name('seguimiento.procan');
             Route::post('/activos/{alumno}/iniciar', [App\Http\Controllers\Titulacion\TitulacionController::class, 'iniciarSeguimiento'])->name('iniciar');
             // Iniciar el proceso: datos del PTI + expediente correlativo + integrantes del grupo
             Route::get('/iniciar/buscar', [App\Http\Controllers\Titulacion\InicioProcesoController::class, 'buscar'])->name('inicio.buscar');

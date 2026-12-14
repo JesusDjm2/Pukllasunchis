@@ -59,9 +59,26 @@
             </div>
         </div>
         <span class="tc-estado tc-estado--{{ $tono }}">{{ $avance->estadoNombre() }}</span>
+        @if ($seguimiento->es_procan)
+            <span class="badge badge-info ml-2" title="Bachiller obtenido en otra institución (exonera PTI y TI)">PROCAN</span>
+        @endif
     </div>
 
     <div class="tc-fila">
+        @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('seguimiento.procan'))
+            <form method="POST" action="{{ route('titulacion.seguimiento.procan', $egresado->id) }}" class="d-inline-flex align-items-center mr-2">
+                @csrf
+                <input type="hidden" name="es_procan" value="{{ $seguimiento->es_procan ? '0' : '1' }}">
+                <input type="hidden" name="tab" value="{{ $tabActiva ?? 'proceso' }}">
+                <button type="submit"
+                    class="btn btn-xs {{ $seguimiento->es_procan ? 'btn-info' : 'btn-outline-secondary' }}"
+                    style="font-size:.75rem; padding:.2rem .55rem;"
+                    onclick="return confirm('{{ $seguimiento->es_procan ? '¿Quitar la marca PROCAN de este expediente?' : '¿Marcar como PROCAN? Se exonerará todo el proceso de Bachiller (PTI y TI) y pasará directo a Licenciatura.' }}')">
+                    <i class="fas {{ $seguimiento->es_procan ? 'fa-check-circle' : 'fa-user-graduate' }} mr-1"></i>
+                    {{ $seguimiento->es_procan ? 'PROCAN activo (quitar)' : 'Marcar como PROCAN' }}
+                </button>
+            </form>
+        @endif
         @if ($mostrarVigencia)
             <div class="tc-vigencia tc-vigencia--{{ $tonoVigencia }}" title="Inscrito {{ $vigencia->inscripcion?->format('d/m/Y') ?? '—' }} · vence {{ $vigencia->vencimiento->format('d/m/Y') }}">
                 <div class="tc-vigencia__txt">

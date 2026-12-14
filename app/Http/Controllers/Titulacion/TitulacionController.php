@@ -1331,6 +1331,24 @@ class TitulacionController extends Controller
             ->header('Pragma', 'no-cache');
     }
 
+    /** Marca o desmarca un seguimiento como PROCAN (Bachiller obtenido en otra institución). */
+    public function toggleProcan(Request $request, User $egresado)
+    {
+        AreasTitulacion::autorizar('seguimiento.procan');
+
+        $seguimiento = $egresado->seguimientoTitulacion;
+        abort_unless($seguimiento, 404);
+
+        $esProcan = $request->boolean('es_procan');
+        $seguimiento->update(['es_procan' => $esProcan]);
+        $seguimiento->recalcularEstado();
+
+        return $this->volverAFicha($egresado->id, $request->input('tab', 'proceso'))
+            ->with('success', $esProcan
+                ? 'Marcado como PROCAN: se exonera el proceso de Bachiller y pasa directo a Licenciatura.'
+                : 'Se quitó la marca PROCAN y se recalculó el avance.');
+    }
+
     /** Filas de los archivos importados que corresponden a esta persona (por cuenta o DNI). */
     private function filasImportadasDe(User $user): \Illuminate\Support\Collection
     {

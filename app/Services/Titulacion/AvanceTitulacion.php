@@ -98,46 +98,48 @@ class AvanceTitulacion
             || $tesis?->fecha_sustentacion || $actaTesis || filled($tesis?->rd_tesis) || $rdTesis || filled($pti?->link_iti)
             || $seguimiento->participantes->contains(fn ($p) => $p->etapa === 'ti');
 
+        $esProcan = (bool) $seguimiento->es_procan;
+
         $hitos = [
             $this->hito('pti_inscrito', 'pti', 'PTI inscrito',
                 // Un vencimiento registrado ("FV julio 2026") también prueba que el PTI se inscribió.
-                (bool) ($pti && ($pti->fecha_pti || $pti->fecha_vencimiento || filled($pti->titulo) || filled($pti->rd_pti))),
-                $pti?->fecha_pti, null,
+                $esProcan || (bool) ($pti && ($pti->fecha_pti || $pti->fecha_vencimiento || filled($pti->titulo) || filled($pti->rd_pti))),
+                $pti?->fecha_pti, $esProcan && ! $pti ? 'Exonerado (PROCAN)' : null,
                 'Inscribir el Plan de Trabajo de Investigación (PTI).'),
             $this->hito('pti_aprobado', 'pti', 'PTI aprobado (RD)',
-                filled($pti?->rd_pti) || $rdPti,
-                $rdPti?->fecha, $pti?->rd_pti ?: $rdPti?->numero_rd,
+                $esProcan || filled($pti?->rd_pti) || $rdPti,
+                $rdPti?->fecha, $pti?->rd_pti ?: $rdPti?->numero_rd ?: ($esProcan ? 'Exonerado (PROCAN)' : null),
                 'Obtener la RD que aprueba el PTI.'),
             // Carta de aceptación de la IE (desde el 05/11): la solicita el estudiante (Recibida) e Investigación
             // envía la respuesta de aprobación. Cierra la etapa PTI: sin ella no se entra al TI · Bachiller.
             $this->hito('pti_carta', 'pti', 'Carta de presentación para la Institución Educativa',
-                $cartaEmitida || $yaEnTi,
+                $esProcan || $cartaEmitida || $yaEnTi,
                 $cartaEmitida?->atendido_en,
-                $cartaEmitida ? Str::limit($cartaEmitida->institucion, 60) : ($yaEnTi ? 'Antes del trámite en el sistema' : null),
+                $cartaEmitida ? Str::limit($cartaEmitida->institucion, 60) : ($esProcan ? 'Exonerado (PROCAN)' : ($yaEnTi ? 'Antes del trámite en el sistema' : null)),
                 'Solicitar la carta de presentación para la Institución Educativa donde harás tu investigación.'),
             // Enlace del TI que el estudiante comparte y el asesor aprueba (desde el 29/10). Un
             // enlace sin estado de un TI que ya tiene su RD se da por aprobado (registros anteriores).
             $this->hito('ti_enlace', 'ti', 'Enlace del TI aprobado por el asesor',
-                $tesis?->estadoEnlace('ti') === 'aprobado' || ($tesis?->estadoEnlace('ti') && (filled($tesis?->rd_ti) || $rdTi)),
-                $tesis?->link_ti_aprobado_en, null,
+                $esProcan || $tesis?->estadoEnlace('ti') === 'aprobado' || ($tesis?->estadoEnlace('ti') && (filled($tesis?->rd_ti) || $rdTi)),
+                $tesis?->link_ti_aprobado_en, $esProcan ? 'Exonerado (PROCAN)' : null,
                 'Enviar el enlace del TI y que el asesor lo apruebe.'),
             $this->hito('ti_expuesto', 'ti', 'TI expuesto',
-                (bool) ($tesis?->fecha_exposicion || $actaExpo),
-                $tesis?->fecha_exposicion ?? $actaExpo?->fecha, $actaExpo?->numero_acta ? 'Acta '.$actaExpo->numero_acta : null,
+                $esProcan || (bool) ($tesis?->fecha_exposicion || $actaExpo),
+                $tesis?->fecha_exposicion ?? $actaExpo?->fecha, $actaExpo?->numero_acta ? 'Acta '.$actaExpo->numero_acta : ($esProcan ? 'Exonerado (PROCAN)' : null),
                 'Exponer el Trabajo de Investigación (TI).'),
             $this->hito('ti_aprobado', 'ti', 'TI aprobado (RD)',
-                filled($tesis?->rd_ti) || $rdTi,
-                $rdTi?->fecha, $tesis?->rd_ti ?: $rdTi?->numero_rd,
+                $esProcan || filled($tesis?->rd_ti) || $rdTi,
+                $rdTi?->fecha, $tesis?->rd_ti ?: $rdTi?->numero_rd ?: ($esProcan ? 'Exonerado (PROCAN)' : null),
                 'Obtener la RD que aprueba el TI.'),
             // Desde el 19/10: el TI aprobado se sube al Repositorio Institucional antes de
             // inscribir el Bachiller en SUNEDU.
             $this->hito('ti_repositorio', 'ti', 'TI en Repositorio Institucional',
-                filled($tesis?->url_repositorio_ti),
-                null, null,
+                $esProcan || filled($tesis?->url_repositorio_ti),
+                null, $esProcan ? 'Exonerado (PROCAN)' : null,
                 'Subir el TI al Repositorio Institucional y registrar su enlace.'),
             $this->hito('bachiller', 'ti', 'Bachiller (SUNEDU)',
-                (bool) ($tesis?->fecha_bachiller_sunedu || filled($tesis?->bachiller_sunedu)),
-                $tesis?->fecha_bachiller_sunedu, $tesis?->bachiller_sunedu,
+                $esProcan || (bool) ($tesis?->fecha_bachiller_sunedu || filled($tesis?->bachiller_sunedu)),
+                $tesis?->fecha_bachiller_sunedu, $tesis?->bachiller_sunedu ?: ($esProcan ? 'Bachiller externo (PROCAN)' : null),
                 'Inscribir el grado de Bachiller en SUNEDU.'),
             $this->hito('tesis_sustentada', 'tesis', 'Tesis sustentada',
                 (bool) ($tesis?->fecha_sustentacion || $actaTesis),
