@@ -909,6 +909,7 @@
                 <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-fechas') }}" enctype="multipart/form-data" class="pb-3 mb-3 border-bottom">
                     @csrf
                     <input type="hidden" name="anio" value="{{ $anioParam }}">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
                     <div class="font-weight-bold small mb-1">1. Fechas de diploma (Plantilla 2 — FID / PPD)</div>
                     <p class="small text-muted mb-2">
                         Lee columnas <strong>D (DNI)</strong>, <strong>O (Grado/Título)</strong> y <strong>P (Fecha de obtención)</strong>.
@@ -921,9 +922,10 @@
                 <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-ppd-general') }}" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="anio" value="{{ $anioParam }}">
-                    <div class="font-weight-bold small mb-1">2. Sincronizar desde "Archivo Investigaciones" (PPD, FID, Promociones y Asesores)</div>
+                    <input type="hidden" name="tab" value="{{ $tab }}">
+                    <div class="font-weight-bold small mb-1">2. Sincronizar desde "Archivo Investigaciones" o "Cuadro de exposiciones"</div>
                     <p class="small text-muted mb-2">
-                        Crea seguimientos faltantes y completa solo los campos vacíos: periodo de egreso, teléfono, título, asesor, RD PTI, Link ITI, fechas, dictámenes, repositorio, licenciatura y SUNEDU.
+                        Acepta ambos libros Excel y completa solo los campos vacíos: fechas de PTI (EXP FID/PPD), exposición, sustentación, periodo de egreso, teléfono, título, asesor, RD, repositorio y SUNEDU.
                     </p>
                     <div class="d-flex align-items-center" style="gap:.5rem;">
                         <input type="file" name="archivo" accept=".xlsx,.xls" required class="form-control form-control-sm">

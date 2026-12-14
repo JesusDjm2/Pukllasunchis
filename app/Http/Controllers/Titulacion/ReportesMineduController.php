@@ -223,16 +223,50 @@ class ReportesMineduController extends Controller
         ]);
 
         $rutas = array_map(fn ($f) => $f->getRealPath(), $request->file('archivos'));
-        $res = $this->service->importarFechasPlantilla2($rutas);
 
-        $msg = "Importación completada: {$res['actualizados']} registros actualizados, {$res['sin_cambios']} ya estaban al día.";
-        if (! empty($res['no_encontrados'])) {
-            $muestra = implode(', ', array_slice($res['no_encontrados'], 0, 8));
-            $extra = count($res['no_encontrados']) > 8 ? ' (+'.(count($res['no_encontrados']) - 8).' más)' : '';
-            $msg .= ' Sin seguimiento en sistema: '.$muestra.$extra.'.';
+        // Si subieron Archivo Investigaciones o Cuadro de exposiciones aquí, redirigir al sincronizador completo
+        $creados = 0;
+        $actualizados = 0;
+        $sinCambios = 0;
+        $noEncontrados = [];
+        $rutasPlantilla2 = [];
+
+        foreach ($rutas as $ruta) {
+            $ss = IOFactory::load($ruta);
+            $esLibroCompleto = $ss->getSheetByName('PPD ARCHIVO GENERAL')
+                || $ss->getSheetByName('FID ARCHIVO GENERAL')
+                || $ss->getSheetByName('EXPO-SUST')
+                || $ss->getSheetByName('EXP (FID)');
+            if ($esLibroCompleto) {
+                $r = $this->service->importarArchivoInvestigaciones($ruta);
+                $creados += $r['creados'];
+                $actualizados += $r['actualizados'];
+                $sinCambios += $r['sin_cambios'];
+                $noEncontrados = array_merge($noEncontrados, $r['no_encontrados']);
+            } else {
+                $rutasPlantilla2[] = $ruta;
+            }
         }
 
-        return redirect()->route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $request->input('anio', '2026')])
+        if (! empty($rutasPlantilla2)) {
+            $res = $this->service->importarFechasPlantilla2($rutasPlantilla2);
+            $actualizados += $res['actualizados'];
+            $sinCambios += $res['sin_cambios'];
+            $noEncontrados = array_merge($noEncontrados, $res['no_encontrados']);
+        }
+
+        $msg = "Importación completada: {$actualizados} registros actualizados, {$sinCambios} ya estaban al día.";
+        if ($creados > 0) {
+            $msg = "Sincronización completada: {$creados} creados, {$actualizados} actualizados, {$sinCambios} sin cambios.";
+        }
+        if (! empty($noEncontrados)) {
+            $noEncontrados = array_values(array_unique($noEncontrados));
+            $muestra = implode(', ', array_slice($noEncontrados, 0, 8));
+            $extra = count($noEncontrados) > 8 ? ' (+'.(count($noEncontrados) - 8).' más)' : '';
+            $msg .= ' Sin coincidencia en sistema: '.$muestra.$extra.'.';
+        }
+
+        return redirect()->route('titulacion.reportes-minedu.index', ['tab' => $request->input('tab', '2'), 'anio' => $request->input('anio', '2026')])
             ->with('success', $msg);
     }
 
@@ -260,7 +294,7 @@ class ReportesMineduController extends Controller
             $msg .= ' Sin usuario en sistema: '.$muestra.$extra.'.';
         }
 
-        return redirect()->route('titulacion.reportes-minedu.index', ['tab' => '2', 'anio' => $request->input('anio', '2026')])
+        return redirect()->route('titulacion.reportes-minedu.index', ['tab' => $request->input('tab', '2'), 'anio' => $request->input('anio', '2026')])
             ->with('success', $msg);
     }
 
