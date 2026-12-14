@@ -550,10 +550,14 @@
                         <button type="button" class="rm-pill" data-mod="FID">FID ({{ $r2Fid }})</button>
                         <button type="button" class="rm-pill" data-mod="PPD">PPD ({{ $r2Ppd }})</button>
                     </div>
+                    @php $r2Retirados = collect($filas2)->where('retirado', true)->count(); @endphp
                     <div class="rm-pills" data-filter-group>
                         <button type="button" class="rm-pill is-on" data-filter="todos">Todos ({{ $r2['total'] }})</button>
                         <button type="button" class="rm-pill" data-filter="alerta">Por completar ({{ $r2['conFaltantes'] }})</button>
                         <button type="button" class="rm-pill" data-filter="listo">Listos ({{ $r2['listos'] }})</button>
+                        @if ($r2Retirados > 0)
+                            <button type="button" class="rm-pill" data-filter="retirado">Retirados ({{ $r2Retirados }})</button>
+                        @endif
                     </div>
                     <div class="rm-search">
                         <i class="fas fa-search"></i>
@@ -596,20 +600,24 @@
                         @forelse ($filas2 as $i => $f)
                             @php
                                 $tieneAlerta = !empty($f['alertas']);
+                                $esRetirado = !empty($f['retirado']);
                                 $egresoTxt = $f['celdas']['H'] === 'OTRO' ? $f['celdas']['I'] : ($f['celdas']['H'] ?: '');
-                                $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['D'].' '.$f['celdas']['A'].' '.$egresoTxt.' '.($f['celdas']['O'] ?? ''), 'UTF-8');
+                                $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['D'].' '.$f['celdas']['A'].' '.$egresoTxt.' '.($f['celdas']['O'] ?? '').($esRetirado ? ' retirado' : ''), 'UTF-8');
                             @endphp
-                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
+                            <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-retirado="{{ $esRetirado ? '1' : '0' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
                                     <div class="rm-val {{ $tieneAlerta ? '' : 'rm-val--ok' }}">
+                                        @if ($esRetirado)
+                                            <span class="rm-badge rm-badge--err"><i class="fas fa-user-times"></i> Retirado(a)</span>
+                                        @endif
                                         @if ($tieneAlerta)
                                             <div class="rm-val__alerts">
                                                 @foreach ($f['alertas'] as $alerta)
                                                     <span class="rm-badge rm-badge--warn"><i class="fas fa-exclamation-triangle"></i> {{ $alerta }}</span>
                                                 @endforeach
                                             </div>
-                                        @else
+                                        @elseif (! $esRetirado)
                                             <span class="rm-badge rm-badge--ok"><i class="fas fa-check"></i> Listo</span>
                                         @endif
                                         <div class="rm-val__actions">
@@ -981,7 +989,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const q = (searchInput?.value || '').trim().toLowerCase();
         let visible = 0;
         rows.forEach(tr => {
-            const matchStatus = activeFilter === 'todos' || tr.dataset.status === activeFilter;
+            const matchStatus = activeFilter === 'todos'
+                || (activeFilter === 'retirado' ? tr.dataset.retirado === '1' : tr.dataset.status === activeFilter);
             const matchMod = activeMod === 'todas' || !tr.dataset.mod || tr.dataset.mod === activeMod;
             const matchText = !q || (tr.dataset.search || '').includes(q);
             const show = matchStatus && matchMod && matchText;

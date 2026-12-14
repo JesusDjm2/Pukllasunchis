@@ -431,7 +431,7 @@ class MineduReportesService
             'actas',
         ])
             ->where(function ($q) {
-                $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado')
+                $q->whereHas('user', fn ($uq) => $uq->whereIn('perfil', ['Egresado', 'Retirado'])
                     ->orWhereHas('ciclo', fn ($cq) => $cq->where('nombre', 'like', 'Egresados%')))
                     ->orWhereIn('estado_titulacion_id', [4, 5, 6, 7])
                     ->orWhereHas('tesis', fn ($tq) => $tq->whereNotNull('fecha_sustentacion')
@@ -527,6 +527,7 @@ class MineduReportesService
                 'user_id' => $user->id,
                 'nombre_completo' => trim($user->apellidos.' '.$user->name),
                 'modalidad' => $this->obtenerModalidad($user),
+                'retirado' => $user->perfil === 'Retirado',
                 'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
                 'tipo_trabajo_inferido' => $tipoTrabajoInferido,
                 'alertas' => $alertas,
