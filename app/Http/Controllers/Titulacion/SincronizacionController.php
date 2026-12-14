@@ -1377,21 +1377,41 @@ class SincronizacionController extends TitulacionController
             }
         }
 
-        // 2. Pendientes de importación (sin_match) cuyo DNI ya tiene proceso de titulación iniciado.
-        $dnisConProceso = User::whereHas('seguimientoTitulacion')
-            ->whereNotNull('dni')
-            ->where('dni', '!=', '')
-            ->pluck('dni')
-            ->map(fn ($d) => trim((string) $d))
+        // 2. Pendientes de importación (sin_match) cuyo DNI (normalizado, o/0 y ceros a la izq.) o nombre ya tiene proceso iniciado.
+        $usuariosConProceso = User::whereHas('seguimientoTitulacion')
+            ->get(['id', 'name', 'apellidos', 'dni']);
+
+        $dnisConProceso = $usuariosConProceso
+            ->map(function (User $u) {
+                $d = preg_replace('/\D/', '', str_ireplace('O', '0', (string) $u->dni));
+
+                return $d !== '' ? str_pad($d, 8, '0', STR_PAD_LEFT) : null;
+            })
             ->filter()
-            ->unique()
-            ->values()
+            ->flip()
             ->all();
 
-        if ($dnisConProceso !== []) {
-            $pendientesEliminados += Importacion::where('estado_match', 'sin_match')
-                ->whereIn('dni', $dnisConProceso)
-                ->delete();
+        $nombresConProceso = $usuariosConProceso
+            ->map(fn (User $u) => trim($u->apellidos.' '.$u->name))
+            ->filter()
+            ->values();
+
+        foreach (Importacion::where('estado_match', 'sin_match')->get(['id', 'dni', 'nombre_estudiante']) as $imp) {
+            $dniImp = preg_replace('/\D/', '', str_ireplace('O', '0', (string) $imp->dni));
+            $dniNorm = strlen($dniImp) >= 7 ? str_pad($dniImp, 8, '0', STR_PAD_LEFT) : '';
+
+            $yaExiste = ($dniNorm !== '' && isset($dnisConProceso[$dniNorm]));
+            if (! $yaExiste && filled($imp->nombre_estudiante)) {
+                $coincide = $nombresConProceso->filter(
+                    fn (string $n) => NombresImportados::mismaPersonaConErratas((string) $imp->nombre_estudiante, $n)
+                );
+                $yaExiste = $coincide->count() === 1;
+            }
+
+            if ($yaExiste) {
+                $imp->delete();
+                $pendientesEliminados++;
+            }
         }
 
         // 3. Pendientes de importación (sin_match) repetidos por DNI (conservar el más reciente por DNI).
