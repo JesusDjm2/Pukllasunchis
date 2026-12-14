@@ -436,10 +436,24 @@ class MineduReportesService
             'actas',
         ])
             ->where(function ($q) {
-                $q->where('es_procan', true)
-                    ->orWhereIn('estado_titulacion_id', [3, 4, 5, 6, 7])
-                    ->orWhereHas('pti', fn ($pq) => $pq->whereNotNull('rd_pti')->where('rd_pti', '!=', ''))
-                    ->orWhereHas('resoluciones', fn ($rq) => $rq->where('tipo', 'PTI')->whereNotNull('numero_rd')->where('numero_rd', '!=', ''));
+                $q->where(function ($reg) {
+                    $reg->where(fn ($p) => $p->where('es_procan', false)->orWhereNull('es_procan'))
+                        ->where(function ($r) {
+                            $r->whereIn('estado_titulacion_id', [4, 5, 6, 7])
+                                ->orWhereHas('tesis', fn ($tq) => $tq->whereNotNull('fecha_sustentacion')
+                                    ->orWhereNotNull('bachiller_sunedu')
+                                    ->orWhereNotNull('titulo_sunedu')
+                                    ->orWhere('licenciatura_escuela', true));
+                        });
+                })->orWhere(function ($pro) {
+                    $pro->where('es_procan', true)
+                        ->where(function ($p) {
+                            $p->whereIn('estado_titulacion_id', [5, 6])
+                                ->orWhereHas('tesis', fn ($tq) => $tq->whereNotNull('rd_tesis')
+                                    ->orWhereNotNull('titulo_sunedu')
+                                    ->orWhere('licenciatura_escuela', true));
+                        });
+                });
             })
             ->where(function ($q) {
                 $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado')
