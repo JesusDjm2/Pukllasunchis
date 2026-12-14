@@ -338,7 +338,7 @@
                             @if (\App\Services\Titulacion\AreasTitulacion::puede('secretaria'))
                                 <div class="mb-3">
                                     <form method="POST" action="{{ route('titulacion.pti.eliminar', $pti->id) }}" class="d-inline"
-                                          data-confirm="Se eliminará este registro de PTI (N° {{ $pti->numero }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar registro de PTI?">
+                                          data-confirm="Se eliminará este registro de PTI (N° {{ $pti->numero }}) para todo el grupo. Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar registro de PTI?">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger">
                                             <i class="fas fa-trash-alt mr-1"></i>Eliminar registro de PTI (Secretaría)

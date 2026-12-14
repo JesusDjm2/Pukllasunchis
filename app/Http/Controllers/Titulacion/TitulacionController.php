@@ -1825,18 +1825,34 @@ class TitulacionController extends Controller
         return $this->volverAlAcordeon($userId, 'Resolución eliminada.', 'resoluciones');
     }
 
-    /** Elimina un registro de PTI (exclusivo de Secretaría / Super Admin). */
+    /** Elimina el registro de PTI de todo el grupo (exclusivo de Secretaría / Super Admin). */
     public function ptiEliminar(Pti $pti)
     {
         if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
             abort(403, 'Solo Secretaría puede eliminar registros de PTI.');
         }
 
-        $userId = $pti->seguimiento->user_id;
-        $pti->delete();
+        $seguimiento = $pti->seguimiento->loadMissing(['actas', 'resoluciones']);
+        $userId = $seguimiento->user_id;
+        $companeros = \App\Services\Titulacion\GrupoTitulacion::companeros($seguimiento);
+        $segIds = collect([$seguimiento->id])
+            ->merge($companeros->map(fn ($u) => $u->seguimientoTitulacion?->id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $eliminados = 0;
+        foreach (Pti::whereIn('seguimiento_id', $segIds)->get() as $registro) {
+            $registro->delete();
+            $eliminados++;
+        }
+
+        $msg = $eliminados > 1
+            ? "Registro de PTI eliminado para todo el grupo ({$eliminados} integrantes)."
+            : 'Registro de PTI eliminado.';
 
         return redirect()->route('titulacion.index', ['ver' => $userId, 'tab' => 'proceso', 'paso' => 'pti_datos'])
-            ->with('success', 'Registro de PTI eliminado.');
+            ->with('success', $msg);
     }
 
     /**
