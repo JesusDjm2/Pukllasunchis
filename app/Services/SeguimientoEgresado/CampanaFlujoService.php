@@ -85,6 +85,23 @@ class CampanaFlujoService
     }
 
     /**
+     * Datos oficiales de UNA persona (los mismos criterios que el padrón): programa, modalidad y año de egreso.
+     * Son de la escuela: el formulario no los pregunta si existen y el servidor no acepta otros al guardar.
+     */
+    public function oficiales(int $userId): array
+    {
+        $u = User::with(array_merge(GrupoFormacionService::RELACIONES, ['seguimientoTitulacion', 'ciclo']))->find($userId);
+        if (! $u) return ['programa' => null, 'modalidad' => null, 'egreso' => null];
+        $grupos = $this->grupos->resolver($u)['grupos'];
+
+        return [
+            'programa' => $this->grupos->programa($u)?->nombre,
+            'modalidad' => $grupos ? implode(' y ', $grupos) : null,
+            'egreso' => $this->anioEgreso($u),
+        ];
+    }
+
+    /**
      * Año de egreso: evento de egreso de la trayectoria; si no, el último año del periodo de estudios de Titulación
      * («2017-II al 2023-I» → 2023); si no, el año del ciclo de egresados («Egresados 2025-I»).
      */
@@ -381,8 +398,15 @@ class CampanaFlujoService
         $fila = $this->poblacion()->get($userId);
 
         return $enCurso->filter(fn (Campana $c) => in_array($c->id, $asignadas, true) || ($fila && $this->enPublico($fila, $c->publicoNormalizado())))
-            // Orden: primero las que aún no respondió, luego donde tiene docente asignado, luego la que vence antes.
-            ->sortBy(fn (Campana $c) => [$this->respondio($userId, $c->id) ? 1 : 0, in_array($c->id, $asignadas, true) ? 0 : 1, (string) $c->fecha_fin ?: '9999'])
+            // Orden: primero las que aún no respondió, luego donde tiene docente asignado, luego la que vence antes;
+            // a igual fecha, la de público definido (más específica) y después la más reciente.
+            ->sortBy(fn (Campana $c) => [
+                $this->respondio($userId, $c->id) ? 1 : 0,
+                in_array($c->id, $asignadas, true) ? 0 : 1,
+                substr((string) $c->fecha_fin, 0, 10) ?: '9999',
+                array_filter($c->publicoNormalizado()) ? 0 : 1,
+                -$c->id,
+            ])
             ->values();
     }
 

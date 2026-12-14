@@ -205,6 +205,10 @@ class CampanasSeguimientoController extends Controller
             'r' => $servicio->construir($campana, $filas),
             'ficha' => $servicio->fichaMatricula($idsFicha),
             'fichaDe' => $fichaDe,
+            // Cruce de respuestas con datos de la escuela o de la ficha (parámetros con «c_» para no chocar con «ficha»).
+            'cruce' => $servicio->cruce($campana, (string) $request->query('por', 'modalidad'),
+                ['modalidad' => $request->query('c_modalidad'), 'anio' => $request->query('c_anio'), 'programa' => $request->query('c_programa')]),
+            'opcionesFiltro' => $this->flujo->opcionesFiltro(),
             'minimo' => CampanaResultadosService::MINIMO_CONFIABLE,
         ]);
     }

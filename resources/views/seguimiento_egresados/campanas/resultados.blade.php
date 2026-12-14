@@ -84,6 +84,76 @@
     @endif
 @endif
 
+{{-- Cruce: respuestas × datos de la escuela o ficha de matrícula (solo agregados; grupos pequeños ocultos) --}}
+<div class="al-card mt-3" id="cruce">
+    <div class="al-card-cab">
+        <span class="al-card-cab-icono"><i class="fas fa-th"></i></span>
+        <div><h2>Cruzar respuestas con datos de la escuela</h2>
+            <p>Qué hacen hoy según cómo eran o de dónde vienen. Cada celda es el % de quienes respondieron en ese grupo.</p></div>
+    </div>
+    <form method="GET" action="{{ route('seguimiento.campanas.resultados', $campana) }}#cruce" class="al-form seg-cruce-filtros">
+        @if ($fichaDe === 'todos')<input type="hidden" name="ficha" value="todos">@endif
+        <label class="seg-cruce-por">Comparar por
+            <select name="por" class="al-campo" onchange="this.form.requestSubmit()">
+                @foreach ($cruce['opciones'] as $grupo => $ops)
+                    <optgroup label="{{ $grupo }}">
+                        @foreach ($ops as $k => $t)<option value="{{ $k }}" @selected($cruce['por'] === $k)>{{ $t }}</option>@endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+        </label>
+        <label>Modalidad
+            <select name="c_modalidad" class="al-campo" onchange="this.form.requestSubmit()">
+                <option value="">Todas</option>
+                @foreach (['FID', 'PPD'] as $m)<option value="{{ $m }}" @selected(($cruce['filtro']['modalidad'] ?? null) === $m)>{{ $m }}</option>@endforeach
+            </select>
+        </label>
+        <label>Año de egreso
+            <select name="c_anio" class="al-campo" onchange="this.form.requestSubmit()">
+                <option value="">Todos</option>
+                @foreach ($opcionesFiltro['anios'] as $a)<option value="{{ $a }}" @selected(($cruce['filtro']['anio'] ?? null) === $a)>{{ $a }}</option>@endforeach
+            </select>
+        </label>
+        <label>Programa
+            <select name="c_programa" class="al-campo" onchange="this.form.requestSubmit()">
+                <option value="">Todos</option>
+                @foreach ($opcionesFiltro['programas'] as $p)<option value="{{ $p['id'] }}" @selected(($cruce['filtro']['programa'] ?? null) === $p['id'])>{{ $p['nombre'] }}</option>@endforeach
+            </select>
+        </label>
+        <noscript><button class="al-btn al-btn-oro">Ver</button></noscript>
+    </form>
+    @if ($cruce['sensible'])
+        <div class="al-aviso is-warn mx-3 mt-3 mb-0" role="note"><i class="fas fa-user-shield"></i><div>Dato sensible de la ficha (Ley 29733): úsalo solo en cifras de grupo para planificar apoyos; no lo compartas por persona.</div></div>
+    @endif
+    @if ($cruce['n'] === 0)
+        <div class="al-card-cuerpo"><p class="mb-0 text-muted">{{ $cruce['filtro'] ? 'Nadie con esos filtros respondió todavía.' : 'Cuando haya respuestas, aquí podrás compararlas por programa, año, titulación o cualquier dato de la ficha de matrícula.' }}</p></div>
+    @else
+        <div class="al-tabla-marco seg-cruce-marco">
+            <table class="al-tabla seg-cruce">
+                <caption class="sr-only">{{ $cruce['titulo'] }}: porcentaje de quienes respondieron en cada grupo</caption>
+                <thead><tr><th scope="col">{{ $cruce['titulo'] }}</th><th scope="col" class="text-right">Respondieron</th>
+                    @foreach ($cruce['indicadores'] as $t)<th scope="col" class="text-right">{{ $t }}</th>@endforeach</tr></thead>
+                <tbody>
+                    @foreach ($cruce['filas'] as $f)
+                        <tr @class(['is-oculto' => $f['oculto']])>
+                            <th scope="row">{{ $f['categoria'] }}</th>
+                            <td class="text-right">{{ $f['n'] }}</td>
+                            @if ($f['oculto'])
+                                <td colspan="{{ count($cruce['indicadores']) }}" class="seg-cruce-nota">Menos de {{ $minimo }} personas: se oculta para cuidar su privacidad.</td>
+                            @else
+                                @foreach ($f['pct'] as $pct)<td class="text-right seg-cruce-pct" style="--pct: {{ $pct }}">{{ $pct }} %</td>@endforeach
+                            @endif
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr><th scope="row">Total</th><td class="text-right">{{ $cruce['total']['n'] }}</td>
+                    @foreach ($cruce['total']['pct'] as $pct)<td class="text-right">{{ $pct === null ? '—' : $pct . ' %' }}</td>@endforeach</tr></tfoot>
+            </table>
+        </div>
+        <p class="seg-cruce-pie">{{ $cruce['n'] }} {{ $cruce['n'] === 1 ? 'respuesta' : 'respuestas' }}{{ $cruce['filtro'] ? ' con los filtros elegidos' : '' }}. «Trabaja en educación», «Hace docencia», «En escuela EIB» y «En zona rural» cuentan los empleos vigentes al responder. Las variables de la ficha describen su etapa de estudiante.</p>
+    @endif
+</div>
+
 @if ($r['no_contacto'])
     <div class="al-card mt-3">
         <div class="al-card-cab"><span class="al-card-cab-icono"><i class="fas fa-phone-slash"></i></span><div><h2>Por qué no se pudo contactar</h2></div></div>

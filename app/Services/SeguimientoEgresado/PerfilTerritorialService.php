@@ -27,6 +27,9 @@ class PerfilTerritorialService
             'contacto.medio' => 'nullable|in:WhatsApp,Llamada,Correo',
             'contacto.programa' => 'nullable|string|max:100',
             'contacto.egreso' => 'nullable|integer|min:1950|max:'.date('Y'),
+            // Cómo quedó cada dato precargado: el egresado lo confirmó tal cual o lo actualizó.
+            'verificacion' => 'sometimes|array:correo,telefono,residencia',
+            'verificacion.*' => 'nullable|in:confirmado,actualizado',
             'trabaja' => 'nullable|in:si,no,prefiero_no_responder',
             'busqueda' => 'nullable|in:primer_empleo,con_experiencia,otras_oportunidades,no_busco,prefiero_no_responder',
             'trabajos' => 'sometimes|array|max:10',
@@ -136,6 +139,23 @@ class PerfilTerritorialService
         return $place;
     }
 
+    /**
+     * Programa y año de egreso son datos de la escuela (CampanaFlujoService::oficiales): si existen, prevalecen sobre lo
+     * enviado (con $fijar) o se descartan (respuesta sin sesión, que pasa por guardar() al validarse). Solo se aceptan los
+     * declarados cuando el sistema no los tiene.
+     */
+    public function oficiales(int $userId, array $data, bool $fijar = true): array
+    {
+        foreach (app(CampanaFlujoService::class)->oficiales($userId) as $clave => $valor) {
+            if ($valor === null || ! in_array($clave, ['programa', 'egreso'], true)) continue;
+            if ($fijar) $data['contacto'][$clave] = $valor;
+            else unset($data['contacto'][$clave]);
+        }
+        if (isset($data['contacto']) && $data['contacto'] === []) unset($data['contacto']);
+
+        return $data;
+    }
+
     /** Canales de una versión del perfil: quién la registró. */
     public const CANALES = ['egresado' => 'El egresado (su cuenta)', 'entrevista' => 'Entrevista', 'formulario_publico' => 'Formulario sin sesión'];
 
@@ -145,7 +165,7 @@ class PerfilTerritorialService
      */
     public function guardar(int $userId, array $input, ?int $campanaId = null, ?string $canal = null): array
     {
-        $data = $this->validar($input);
+        $data = $this->oficiales($userId, $this->validar($input));
         $canal ??= (int) auth()->id() === $userId ? 'egresado' : 'entrevista';
         if (!$campanaId && (int)auth()->id()===$userId) {
             // La misma campaña cuyo formulario se le mostró (asignado o dentro del público de una campaña en curso).
@@ -306,7 +326,8 @@ class PerfilTerritorialService
      */
     public function guardarRespuestaPublica(int $userId, array $input): int
     {
-        $datos = $this->validar($input);
+        // Sin sesión no se aceptan programa ni año de egreso si la escuela ya los tiene (se completan al validarla).
+        $datos = $this->oficiales($userId, $this->validar($input), false);
         $formularios = app(FormularioSeguimientoService::class);
         // La campaña en curso que le corresponde (asignado o dentro de su público): la misma del formulario mostrado.
         $campanaId = $formularios->campanaParaEgresado($userId);

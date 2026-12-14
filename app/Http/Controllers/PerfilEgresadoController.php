@@ -106,6 +106,8 @@ class PerfilEgresadoController extends Controller
             ?: ($titular->seguimientoTitulacion?->periodo_estudios && preg_match_all('/(20\d{2})/', (string) $titular->seguimientoTitulacion->periodo_estudios, $mPer) ? end($mPer[1]) : null)
             ?: $titular->seguimientoTitulacion?->anio_egreso;
 
+        // Programa, modalidad y año de egreso de la escuela: no se preguntan si existen y prevalecen sobre lo declarado.
+        $oficiales = app(\App\Services\SeguimientoEgresado\CampanaFlujoService::class)->oficiales($id);
         $trabFicha = strtolower(trim((string) ($ficha?->trabajas ?? '')));
         $trabDefault = $a?->trabaja === 'No trabaja' ? 'no' : ($a?->trabaja === 'Trabaja' ? 'si' : (in_array($trabFicha, ['sí', 'si', '1'], true) ? 'si' : (in_array($trabFicha, ['no', 'todavía no', 'todavia no'], true) ? 'no' : null)));
 
@@ -113,8 +115,8 @@ class PerfilEgresadoController extends Controller
             'contacto' => [
                 'correo' => $a?->correo ?: ($ficha?->email ?: ($ficha?->correo ?: $titular->email)),
                 'telefono' => $a?->telefono ?: ($ficha?->numero ?: ($ficha?->numero_referencia ?: $titular->telefono)),
-                'programa' => $a?->programa ?: $progModel?->nombre,
-                'egreso' => $anioEgreso && preg_match('/(19\d{2}|20\d{2})/', (string) $anioEgreso, $m) ? (int) $m[1] : null,
+                'programa' => $oficiales['programa'] ?: ($a?->programa ?: $progModel?->nombre),
+                'egreso' => $oficiales['egreso'] ?: ($anioEgreso && preg_match('/(19\d{2}|20\d{2})/', (string) $anioEgreso, $m) ? (int) $m[1] : null),
             ],
             'residencia' => [
                 'departamento' => $a?->res_departamento ?: $ficha?->departamento,
@@ -142,6 +144,7 @@ class PerfilEgresadoController extends Controller
                 $datos['trabaja'] = $defaults['trabaja'];
             }
         }
+        foreach (['programa', 'egreso'] as $ok) if ($oficiales[$ok] !== null) $datos['contacto'][$ok] = $oficiales[$ok];
         // Los episodios son la fuente de vigencia laboral, incluso si fueron cerrados por otra pantalla.
         $extras = collect($datos['trabajos'] ?? [])->keyBy('episodio_id');
         $datos['trabajos'] = EpisodioLaboral::where('user_id', $id)->orderByDesc('id')->get()->map(function ($e) use ($extras) {
@@ -186,7 +189,7 @@ class PerfilEgresadoController extends Controller
         if (! $esEntrevista && $formulario['campana_id']) $campana = \App\Models\SeguimientoEgresado\Campana::find($formulario['campana_id']);
         $datos['extra'] = $this->extrasDeCampana($id, $formulario['campana_id'], $datos['extra'] ?? []);
         $fichaRegistro = $this->fichaRegistro($ficha);
-        return view('seguimiento_egresados.mi_espacio', compact('pendientesPublicas','respuestaEnUso','datos','borrador','ultima','versionActualId','casos','clasificacion','esEntrevista','titular','campanaId','campana','grupoFormacion','hitosOficiales','antecedentesHistoricos','esPiloto','codigoPiloto','formulario','fichaRegistro'));
+        return view('seguimiento_egresados.mi_espacio', compact('pendientesPublicas','respuestaEnUso','datos','borrador','ultima','versionActualId','casos','clasificacion','esEntrevista','titular','campanaId','campana','grupoFormacion','hitosOficiales','antecedentesHistoricos','esPiloto','codigoPiloto','formulario','fichaRegistro','oficiales'));
     }
 
     /**

@@ -19,7 +19,9 @@
 @push('scripts')
 <script>
 window.PUKLLA_PERFIL = {
-    vistaPrevia: true, formulario: @json($formulario), datos: {}, borrador: null, esEntrevista: @json($entrevista), campanaId: @json($campanaId),
+    // Datos de ejemplo: muestran cómo ve el egresado lo precargado («¿Sigue siendo correcto?»). Programa y año los pone la escuela.
+    vistaPrevia: true, formulario: @json($formulario), oficiales: {programa: true, egreso: true},
+    datos: {contacto: {correo: 'nombre@ejemplo.com', telefono: '900 000 000'}, residencia: {distrito: 'Cusco', provincia: 'Cusco', departamento: 'Cusco'}}, borrador: null, esEntrevista: @json($entrevista), campanaId: @json($campanaId),
     guardar: null, draft: null, divisiones: @json(route('seguimiento.divisiones')), lugares: @json(route('seguimiento.lugares')),
 };
 </script>

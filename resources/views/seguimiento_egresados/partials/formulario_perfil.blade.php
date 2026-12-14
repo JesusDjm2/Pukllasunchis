@@ -14,8 +14,8 @@
     </div>
     <div class="seg-grid" id="contacto"></div>
     <div id="residencia"></div>
-    <details class="mt-2">
-        <summary>¿Algún dato oficial de programa, año de egreso o titulación presenta discrepancia?</summary>
+    <details class="mt-2" id="discrepancia-det">
+        <summary>¿Algún dato oficial (programa, año de egreso o titulación) no es correcto?</summary>
         <p><small>Reporta aquí cualquier diferencia respecto a tu expediente oficial para que Coordinación y Secretaría Académica lo verifiquen sin alterar directamente las actas.</small></p>
         <div id="discrepancia"></div>
     </details>

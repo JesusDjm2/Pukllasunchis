@@ -31,20 +31,25 @@
         <span class="al-card-cab-icono"><i class="fas fa-plus"></i></span>
         <div><h2>Nueva campaña</h2><p>Paso 1: periodo, fechas y público. Al crearla pasas a su formulario.</p></div>
     </summary>
-    <form method="POST" action="{{ route('seguimiento.campanas.guardar') }}" class="al-card-cuerpo">
+    <form method="POST" action="{{ route('seguimiento.campanas.guardar') }}" class="al-form">
         @csrf
-        @include('seguimiento_egresados.partials.campana_campos', ['c' => null])
-        <div class="seg-campo mt-3">
-            <label for="c-origen">Formulario</label>
-            <select id="c-origen" name="formulario_origen" class="form-control">
-                <option value="">Partir de la plantilla base</option>
-                @foreach ($porPeriodo->flatten() as $c)
-                    <option value="{{ $c->id }}" @selected(old('formulario_origen') == $c->id)>Copiar el de «{{ $c->nombre }}» ({{ $c->periodo() }})</option>
-                @endforeach
-            </select>
-            <p class="seg-ayuda">Copiar el formulario de una campaña anterior permite comparar los resultados entre periodos.</p>
+        <div class="al-card-cuerpo">
+            @include('seguimiento_egresados.partials.campana_campos', ['c' => null])
+            <div class="al-form-grid seg-cf-origen">
+                <label>Formulario
+                    <select name="formulario_origen" class="al-campo">
+                        <option value="">Partir de la plantilla base</option>
+                        @foreach ($porPeriodo->flatten() as $c)
+                            <option value="{{ $c->id }}" @selected(old('formulario_origen') == $c->id)>Copiar el de «{{ $c->nombre }}» ({{ $c->periodo() }})</option>
+                        @endforeach
+                    </select>
+                    <span class="seg-cf-ayuda">Copiar el de una campaña anterior permite comparar resultados entre periodos.</span>
+                </label>
+            </div>
         </div>
-        <button class="al-btn al-btn-oro" style="min-height:44px;"><i class="fas fa-check"></i> Crear campaña y revisar su formulario</button>
+        <div class="al-form-pie seg-cf-pie">
+            <button class="al-btn al-btn-oro"><i class="fas fa-arrow-right"></i> Crear campaña y revisar su formulario</button>
+        </div>
     </form>
 </details>
 

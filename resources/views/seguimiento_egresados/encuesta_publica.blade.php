@@ -65,6 +65,8 @@
             window.PUKLLA_PERFIL = {
                 formulario: @json(app(\App\Services\SeguimientoEgresado\FormularioSeguimientoService::class)->paraFormulario(app(\App\Services\SeguimientoEgresado\FormularioSeguimientoService::class)->campanaParaEgresado($egresado->id))),
                 datos: {}, borrador: null, esEntrevista: false, publico: true, campanaId: null,
+                {{-- Solo si la escuela ya sabe el programa y el año (sin mostrar los valores a quien escribió el DNI). --}}
+                oficiales: @json(collect(app(\App\Services\SeguimientoEgresado\CampanaFlujoService::class)->oficiales($egresado->id))->only(['programa', 'egreso'])->map(fn ($v) => $v !== null)),
                 guardar: @json(route('seguimiento.encuesta.guardar')), draft: null,
                 divisiones: @json(route('seguimiento.encuesta.divisiones')), lugares: @json(route('seguimiento.encuesta.lugares')),
             };

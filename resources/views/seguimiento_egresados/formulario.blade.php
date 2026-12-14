@@ -66,58 +66,84 @@
     </div>
 </div>
 
-<form method="POST" action="{{ route('seguimiento.formulario.guardar') }}" id="form-formulario">
+<form method="POST" action="{{ route('seguimiento.formulario.guardar') }}" id="form-formulario" class="al-form">
     @csrf
     @if ($campanaId)<input type="hidden" name="campana_id" value="{{ $campanaId }}">@endif
-    <fieldset @disabled(! $editable) class="m-0 p-0 border-0" style="min-width:0;">
 
-    {{-- Preguntas del núcleo --}}
-    <div class="al-card">
+    {{-- Preguntas del núcleo: una fila por pregunta (texto editable en línea; ayuda y restaurar a demanda) --}}
+    <div class="al-card" data-nucleo>
         <div class="al-card-cab">
-            <span class="al-card-cab-icono"><i class="fas fa-lock"></i></span>
-            <div><h2>Preguntas del núcleo</h2>
-                <p>Con ellas se comparan los resultados entre campañas: no se borran ni cambian de tipo. Puedes ajustar su texto, agregar una ayuda y ocultar las opcionales.</p></div>
-            <div class="al-card-cab-extra"><button type="button" class="al-btn al-btn-borde al-btn-sm" data-abrir-todo><i class="fas fa-expand-alt"></i> Abrir todo</button></div>
+            <span class="al-card-cab-icono"><i class="fas fa-layer-group"></i></span>
+            <div><h2>Preguntas del núcleo <span class="al-badge is-muted" data-total-visibles>{{ $totalNucleo - count($ocultas) }} de {{ $totalNucleo }} visibles</span></h2>
+                <p>Son las mismas en todas las campañas, para poder comparar resultados. Puedes cambiar su texto, agregar una ayuda y ocultar las que no son fijas.</p></div>
         </div>
+        <div class="seg-fq-barra">
+            <label class="seg-fq-buscar"><i class="fas fa-search" aria-hidden="true"></i><span class="sr-only">Buscar pregunta</span>
+                <input type="search" class="al-campo" placeholder="Buscar pregunta…" data-fq-buscar autocomplete="off"></label>
+            <div class="seg-fq-filtros" role="radiogroup" aria-label="Mostrar">
+                @foreach (['todas' => 'Todas', 'ocultables' => 'Se pueden ocultar', 'ocultas' => 'Ocultas', 'editadas' => 'Editadas'] as $k => $t)
+                    <label><input type="radio" name="fq_filtro" value="{{ $k }}" form="fq-nada" data-fq-filtro @checked($k === 'todas')><span>{{ $t }} <small data-fq-cuenta="{{ $k }}"></small></span></label>
+                @endforeach
+            </div>
+            <button type="button" class="al-btn al-btn-borde al-btn-sm" data-abrir-todo><i class="fas fa-expand-alt"></i> Abrir todo</button>
+        </div>
+        <p class="seg-fq-leyenda"><span><i class="fas fa-lock" aria-hidden="true"></i> <b>Fija</b>: alimenta el padrón, los informes o los avisos; no se oculta.</span>
+            <span><span class="seg-fq-mini" aria-hidden="true"></span> <b>Visible</b>: apágala para quitarla del formulario.</span></p>
+        <fieldset class="seg-cf" @disabled(! $editable)>
+
         @foreach ($catalogo as $seccion => $preguntas)
-            @php $ocultasSeccion = count(array_intersect(array_keys($preguntas), $ocultas)); @endphp
-            <details class="seg-fp-seccion" @if ($loop->first) open @endif>
+            @php
+                $ocultasSeccion = count(array_intersect(array_keys($preguntas), $ocultas));
+                $ocultablesSeccion = count(array_filter($preguntas, fn ($p) => $p[1]));
+            @endphp
+            <details class="seg-fp-seccion" data-fq-seccion @if ($loop->first) open @endif>
                 <summary>
+                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
                     <strong>{{ $seccion }}</strong>
-                    <span class="al-badge is-muted">{{ count($preguntas) - $ocultasSeccion }} de {{ count($preguntas) }} visibles</span>
-                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                    <span class="al-badge is-muted" data-fq-visibles>{{ count($preguntas) - $ocultasSeccion }} de {{ count($preguntas) }}</span>
                 </summary>
-                <ul class="seg-fp-lista">
+                @if ($ocultablesSeccion && $editable)
+                    <div class="seg-fq-seccion-acc">
+                        <button type="button" data-fq-todas="1"><i class="fas fa-eye"></i> Mostrar todas</button>
+                        <button type="button" data-fq-todas="0"><i class="fas fa-eye-slash"></i> Ocultar las que no son fijas</button>
+                    </div>
+                @endif
+                <ol class="seg-fq-lista">
                     @foreach ($preguntas as $clave => [$porDefecto, $ocultable])
-                        @php $idq = 'q-' . md5($clave); $editada = isset($textos[$clave]); $oculta = in_array($clave, $ocultas, true); $numero++; @endphp
-                        <li class="seg-fp-item {{ $oculta ? 'is-oculta' : '' }}">
-                            <div class="seg-fp-cab">
-                                <span class="seg-fp-num">P{{ $numero }}</span>
-                                @if ($ocultable)
-                                    <label class="seg-fp-mostrar"><input type="checkbox" name="visibles[{{ $clave }}]" value="1" data-visible @checked(! $oculta)> Mostrar</label>
-                                    <span class="al-badge is-muted">Opcional</span>
-                                @else
-                                    <span class="al-badge is-info">Siempre visible</span>
-                                @endif
-                                @if (str_contains($clave, '*'))<span class="al-badge is-muted">Se repite por cada empleo</span>@endif
-                                @if ($editada)<span class="al-badge is-ok">Texto editado</span>@endif
+                        @php
+                            $idq = 'q-' . md5($clave); $numero++;
+                            $editada = isset($textos[$clave]); $oculta = in_array($clave, $ocultas, true); $ayuda = $ayudas[$clave] ?? '';
+                        @endphp
+                        <li class="seg-fq {{ $oculta ? 'is-oculta' : '' }}" data-fq data-ocultable="{{ $ocultable ? 1 : 0 }}" data-original="{{ $porDefecto }}">
+                            <span class="seg-fq-num">P{{ $numero }}</span>
+                            @if ($ocultable)
+                                <label class="seg-fq-vis" title="Visible en el formulario">
+                                    <input type="checkbox" name="visibles[{{ $clave }}]" value="1" role="switch" data-visible @checked(! $oculta) aria-label="P{{ $numero }} visible">
+                                    <span class="seg-switch-pista" aria-hidden="true"></span>
+                                </label>
+                            @else
+                                <span class="seg-fq-fija" title="Fija: alimenta el padrón, los informes o los avisos; no se puede ocultar"><i class="fas fa-lock"></i><span class="sr-only">Fija</span></span>
+                            @endif
+                            <div class="seg-fq-texto">
+                                <input id="{{ $idq }}-t" class="al-campo" name="textos[{{ $clave }}]" maxlength="300" value="{{ $textos[$clave] ?? $porDefecto }}" aria-label="Texto de P{{ $numero }}" data-fq-texto>
+                                <div class="seg-fq-ayuda" @if ($ayuda === '') hidden @endif data-fq-ayuda>
+                                    <i class="fas fa-info-circle" aria-hidden="true"></i>
+                                    <input id="{{ $idq }}-a" class="al-campo" name="ayudas[{{ $clave }}]" maxlength="300" value="{{ $ayuda }}" placeholder="Aclaración breve que verá bajo la pregunta" aria-label="Ayuda de P{{ $numero }}">
+                                </div>
                             </div>
-                            @if ($editada)<p class="seg-fp-original">Texto original: {{ $porDefecto }}</p>@endif
-                            <div class="seg-fp-campos">
-                                <div>
-                                    <label for="{{ $idq }}-t">Pregunta</label>
-                                    <input id="{{ $idq }}-t" class="form-control" name="textos[{{ $clave }}]" maxlength="300" value="{{ $textos[$clave] ?? $porDefecto }}">
-                                </div>
-                                <div>
-                                    <label for="{{ $idq }}-a">Ayuda (opcional)</label>
-                                    <input id="{{ $idq }}-a" class="form-control" name="ayudas[{{ $clave }}]" maxlength="300" value="{{ $ayudas[$clave] ?? '' }}" placeholder="Aclaración breve bajo la pregunta">
-                                </div>
+                            <div class="seg-fq-acc">
+                                @if (in_array($clave, ['contacto.programa', 'contacto.egreso'], true))<span class="seg-fq-rep" title="Solo se pregunta si la escuela no tiene este dato"><i class="fas fa-database"></i><span class="sr-only">Solo se pregunta si la escuela no tiene este dato</span></span>@endif
+                                @if (str_contains($clave, '*'))<span class="seg-fq-rep" title="Se repite por cada empleo"><i class="fas fa-redo-alt"></i><span class="sr-only">Se repite por cada empleo</span></span>@endif
+                                <button type="button" class="seg-fq-btn {{ $ayuda !== '' ? 'is-activo' : '' }}" data-fq-ver-ayuda title="Ayuda bajo la pregunta" aria-label="Ayuda de P{{ $numero }}" aria-expanded="{{ $ayuda !== '' ? 'true' : 'false' }}"><i class="fas fa-comment-dots"></i></button>
+                                <button type="button" class="seg-fq-btn" data-fq-restaurar title="Volver al texto original: {{ $porDefecto }}" aria-label="Restaurar texto original de P{{ $numero }}" @if (! $editada) hidden @endif><i class="fas fa-undo"></i></button>
                             </div>
                         </li>
                     @endforeach
-                </ul>
+                </ol>
             </details>
         @endforeach
+        </fieldset>
+        <p class="seg-fq-vacio" data-fq-vacio hidden>Ninguna pregunta coincide con la búsqueda.</p>
     </div>
 
     {{-- Preguntas propias --}}
@@ -127,7 +153,7 @@
             <div><h2>Preguntas propias {{ $campana ? 'de esta campaña' : 'de la plantilla' }}</h2>
                 <p>Aparecen al final, en «Preguntas de esta campaña». Las de opción y sí/no se resumen en Resultados.</p></div>
         </div>
-        <div class="al-card-cuerpo">
+        <div class="al-card-cuerpo"><fieldset class="seg-cf" @disabled(! $editable)>
             <div id="extras-lista">
                 @foreach ($estructura['extras'] as $i => $p)
                     @include('seguimiento_egresados.partials.formulario_extra', ['i' => $i, 'p' => $p, 'tipos' => $tipos])
@@ -137,9 +163,8 @@
             @if ($editable)
                 <button type="button" class="al-btn al-btn-borde" id="extras-agregar" style="min-height:44px;"><i class="fas fa-plus"></i> Agregar pregunta</button>
             @endif
-        </div>
+        </fieldset></div>
     </div>
-    </fieldset>
 
     @if ($editable)
         <div class="seg-fp-barra">
@@ -173,7 +198,6 @@
             const tipo = fila.querySelector('[data-tipo]').value;
             fila.querySelector('[data-opciones]').hidden = tipo !== 'opcion';
             fila.querySelector('[data-num]').textContent = `Propia ${i + 1}`;
-            fila.querySelector('[data-tipo-texto]').textContent = tipos[tipo] || tipo;
             const [subir, bajar] = fila.querySelectorAll('[data-mover]');
             if (subir) subir.disabled = i === 0;
             if (bajar) bajar.disabled = i === todas.length - 1;
@@ -197,14 +221,72 @@
             sync(); mover.focus();
         }
     });
-    // Preguntas ocultas del núcleo: se atenúan al desmarcar «Mostrar».
-    document.addEventListener('change', e => { if (e.target.matches('[data-visible]')) e.target.closest('.seg-fp-item').classList.toggle('is-oculta', !e.target.checked); });
-    document.querySelector('[data-abrir-todo]')?.addEventListener('click', e => {
-        const secciones = [...document.querySelectorAll('.seg-fp-seccion')];
-        const abrir = secciones.some(d => !d.open);
-        secciones.forEach(d => { d.open = abrir; });
-        e.currentTarget.innerHTML = abrir ? '<i class="fas fa-compress-alt"></i> Cerrar todo' : '<i class="fas fa-expand-alt"></i> Abrir todo';
-    });
+    // ── Núcleo: visibilidad, ayuda a demanda, restaurar texto, búsqueda y filtros con conteos en vivo ──
+    const nucleo = document.querySelector('[data-nucleo]');
+    if (nucleo) {
+        const filas = [...nucleo.querySelectorAll('[data-fq]')];
+        const secciones = [...nucleo.querySelectorAll('[data-fq-seccion]')];
+        const buscar = nucleo.querySelector('[data-fq-buscar]');
+        const sinTildes = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        const estado = f => {
+            const vis = f.querySelector('[data-visible]');
+            return { oculta: vis ? !vis.checked : false, ocultable: f.dataset.ocultable === '1',
+                editada: f.querySelector('[data-fq-texto]').value.trim() !== f.dataset.original };
+        };
+        const pasaFiltro = (e, filtro) => filtro === 'todas' || (filtro === 'ocultables' && e.ocultable) || (filtro === 'ocultas' && e.oculta) || (filtro === 'editadas' && e.editada);
+        const pintar = () => {
+            const filtro = nucleo.querySelector('[data-fq-filtro]:checked').value;
+            const q = sinTildes(buscar.value.trim());
+            const cuentas = { todas: 0, ocultables: 0, ocultas: 0, editadas: 0 };
+            let visiblesTotal = 0, alguna = false;
+            filas.forEach(f => {
+                const e = estado(f);
+                f.classList.toggle('is-oculta', e.oculta);
+                f.classList.toggle('is-editada', e.editada);
+                f.querySelector('[data-fq-restaurar]').hidden = !e.editada;
+                if (!e.oculta) visiblesTotal++;
+                const coincide = !q || sinTildes(f.querySelector('[data-fq-texto]').value + ' ' + f.dataset.original + ' ' + f.querySelector('.seg-fq-num').textContent).includes(q);
+                if (coincide) { cuentas.todas++; if (e.ocultable) cuentas.ocultables++; if (e.oculta) cuentas.ocultas++; if (e.editada) cuentas.editadas++; }
+                f.hidden = !(coincide && pasaFiltro(e, filtro));
+            });
+            secciones.forEach(s => {
+                const propias = [...s.querySelectorAll('[data-fq]')];
+                const mostradas = propias.filter(f => !f.hidden).length;
+                s.hidden = mostradas === 0;
+                if (mostradas) alguna = true;
+                if ((q || filtro !== 'todas') && mostradas) s.open = true;
+                s.querySelector('[data-fq-visibles]').textContent = `${propias.filter(f => !f.classList.contains('is-oculta')).length} de ${propias.length}`;
+            });
+            Object.entries(cuentas).forEach(([k, v]) => { nucleo.querySelector(`[data-fq-cuenta="${k}"]`).textContent = v; });
+            nucleo.querySelector('[data-total-visibles]').textContent = `${visiblesTotal} de ${filas.length} visibles`;
+            nucleo.querySelector('[data-fq-vacio]').hidden = alguna;
+        };
+        nucleo.addEventListener('change', e => { if (e.target.matches('[data-visible], [data-fq-filtro]')) pintar(); });
+        nucleo.addEventListener('input', e => { if (e.target.matches('[data-fq-buscar]')) pintar(); });
+        nucleo.addEventListener('focusout', e => { if (e.target.matches('[data-fq-texto]')) pintar(); });
+        nucleo.addEventListener('click', e => {
+            const ver = e.target.closest('[data-fq-ver-ayuda]');
+            if (ver) {
+                const caja = ver.closest('[data-fq]').querySelector('[data-fq-ayuda]'), campo = caja.querySelector('input');
+                const abrir = caja.hidden;
+                if (!abrir && campo.value.trim() && !confirm('¿Quitar la ayuda de esta pregunta?')) return;
+                caja.hidden = !abrir; if (!abrir) campo.value = '';
+                ver.setAttribute('aria-expanded', String(abrir)); ver.classList.toggle('is-activo', abrir);
+                if (abrir) campo.focus();
+                return;
+            }
+            const restaurar = e.target.closest('[data-fq-restaurar]');
+            if (restaurar) { const f = restaurar.closest('[data-fq]'), t = f.querySelector('[data-fq-texto]'); t.value = f.dataset.original; t.focus(); pintar(); return; }
+            const todas = e.target.closest('[data-fq-todas]');
+            if (todas) { todas.closest('[data-fq-seccion]').querySelectorAll('[data-visible]').forEach(i => { i.checked = todas.dataset.fqTodas === '1'; }); pintar(); }
+        });
+        nucleo.querySelector('[data-abrir-todo]').addEventListener('click', e => {
+            const abrir = secciones.some(d => !d.open && !d.hidden);
+            secciones.forEach(d => { d.open = abrir; });
+            e.currentTarget.innerHTML = abrir ? '<i class="fas fa-compress-alt"></i> Cerrar todo' : '<i class="fas fa-expand-alt"></i> Abrir todo';
+        });
+        pintar();
+    }
     sync();
 })();
 </script>

@@ -42,8 +42,8 @@ class FormularioSeguimientoService
         return [
             '1 · Contacto y residencia' => [
                 'contacto.nombre_preferido' => ['¿Cómo prefieres que te llamemos? (opcional)', true],
-                'contacto.programa' => ['¿En qué programa y año egresaste? · Programa', false],
-                'contacto.egreso' => ['Año de egreso', false],
+                'contacto.programa' => ['¿De qué programa egresaste?', false], // solo si la escuela no tiene el dato
+                'contacto.egreso' => ['¿En qué año egresaste?', false], // solo si la escuela no tiene el dato
                 'contacto.correo' => ['Confirma tu correo electrónico (coloca el correo que usas más seguido)', false],
                 'contacto.telefono' => ['Número de contacto actual', false],
                 'contacto.medio' => ['¿Qué medio prefieres para que nos comuniquemos contigo?', true],
