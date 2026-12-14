@@ -436,6 +436,12 @@ class MineduReportesService
             'actas',
         ])
             ->where(function ($q) {
+                $q->where('es_procan', true)
+                    ->orWhereIn('estado_titulacion_id', [3, 4, 5, 6, 7])
+                    ->orWhereHas('pti', fn ($pq) => $pq->whereNotNull('rd_pti')->where('rd_pti', '!=', ''))
+                    ->orWhereHas('resoluciones', fn ($rq) => $rq->where('tipo', 'PTI')->whereNotNull('numero_rd')->where('numero_rd', '!=', ''));
+            })
+            ->where(function ($q) {
                 $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado')
                     ->orWhereHas('ciclo', fn ($cq) => $cq->where('nombre', 'like', 'Egresados%')))
                     ->orWhere('es_procan', true)
