@@ -219,7 +219,7 @@ class ReportesMineduController extends Controller
     {
         $request->validate([
             'archivos' => 'required|array|min:1',
-            'archivos.*' => 'file|mimes:xlsx,xls|max:20480',
+            'archivos.*' => 'file|mimes:xlsx,xls,zip|max:25600',
         ]);
 
         $rutas = array_map(fn ($f) => $f->getRealPath(), $request->file('archivos'));
@@ -276,7 +276,7 @@ class ReportesMineduController extends Controller
     public function importarArchivoGeneralPpd(Request $request)
     {
         $request->validate([
-            'archivo' => 'required|file|mimes:xlsx,xls|max:25600',
+            'archivo' => 'required|file|mimes:xlsx,xls,zip|max:25600',
         ]);
 
         $res = $this->service->importarArchivoInvestigaciones($request->file('archivo')->getRealPath());
