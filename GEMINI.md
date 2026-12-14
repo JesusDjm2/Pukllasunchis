@@ -63,3 +63,7 @@ Convención fija para todo formulario nuevo del módulo de Proceso de Titulació
   2. Subir todos los archivos modificados/nuevos de estos commits a producción por FTP.
   3. Ejecutar `php artisan migrate` en producción (para crear `taqe_valoraciones` y las columnas en `taqe_grupos`).
   4. Eliminar este recordatorio de `GEMINI.md` una vez desplegado y verificado.
+
+### 4. Migrar formularios de Emisión de Diploma e Inscripción en SUNEDU (Bachiller y Licenciatura)
+- **Estado**: Pendiente (solicitado el 2026-12-14).
+- **Motivo**: Los trámites de Emisión de Diploma e Inscripción en SUNEDU en `resources/views/tramites/titulacion/investigacion.blade.php` y `tesis.blade.php` aún apuntan a Google Forms externos; migrarlos a `titulacion_solicitudes` (con bandeja para Secretaría) permitirá saber en tiempo real quién envió la solicitud para el reporte MINEDU (Plantilla 2).
