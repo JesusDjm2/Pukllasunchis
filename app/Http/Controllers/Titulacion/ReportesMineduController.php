@@ -237,7 +237,7 @@ class ReportesMineduController extends Controller
     }
 
     /**
-     * Completa registros faltantes desde la hoja "PPD ARCHIVO GENERAL" de "Datos por completar.xlsx".
+     * Completa registros faltantes desde "Archivo Investigaciones.xlsx" (PPD, FID, Promociones y Asesores).
      */
     public function importarArchivoGeneralPpd(Request $request)
     {
@@ -245,9 +245,15 @@ class ReportesMineduController extends Controller
             'archivo' => 'required|file|mimes:xlsx,xls|max:25600',
         ]);
 
-        $res = $this->service->importarArchivoGeneralPpd($request->file('archivo')->getRealPath());
+        $res = $this->service->importarArchivoInvestigaciones($request->file('archivo')->getRealPath());
 
-        $msg = "PPD Archivo General: {$res['creados']} seguimientos creados, {$res['actualizados']} actualizados, {$res['sin_cambios']} sin cambios.";
+        $msg = "Sincronización Archivo Investigaciones: {$res['creados']} seguimientos creados, {$res['actualizados']} actualizados, {$res['sin_cambios']} sin cambios.";
+        if (! empty($res['campos'])) {
+            $det = collect($res['campos'])
+                ->map(fn ($cnt, $campo) => "{$campo}: {$cnt}")
+                ->implode(', ');
+            $msg .= " Campos completados ({$det}).";
+        }
         if (! empty($res['no_encontrados'])) {
             $muestra = implode(', ', array_slice($res['no_encontrados'], 0, 8));
             $extra = count($res['no_encontrados']) > 8 ? ' (+'.(count($res['no_encontrados']) - 8).' más)' : '';

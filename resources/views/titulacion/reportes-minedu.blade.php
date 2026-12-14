@@ -908,9 +908,9 @@
                 <form method="POST" action="{{ route('titulacion.reportes-minedu.importar-ppd-general') }}" enctype="multipart/form-data">
                     @csrf
                     <input type="hidden" name="anio" value="{{ $anioParam }}">
-                    <div class="font-weight-bold small mb-1">2. Completar desde "Datos por completar" (hoja PPD ARCHIVO GENERAL)</div>
+                    <div class="font-weight-bold small mb-1">2. Sincronizar desde "Archivo Investigaciones" (PPD, FID, Promociones y Asesores)</div>
                     <p class="small text-muted mb-2">
-                        Crea seguimientos faltantes y completa solo los campos vacíos (título, asesor, RD PTI, fechas, bachiller, repositorio y SUNEDU).
+                        Crea seguimientos faltantes y completa solo los campos vacíos: periodo de egreso, teléfono, título, asesor, RD PTI, Link ITI, fechas, dictámenes, repositorio, licenciatura y SUNEDU.
                     </p>
                     <div class="d-flex align-items-center" style="gap:.5rem;">
                         <input type="file" name="archivo" accept=".xlsx,.xls" required class="form-control form-control-sm">

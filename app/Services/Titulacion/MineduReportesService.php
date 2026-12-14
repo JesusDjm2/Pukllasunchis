@@ -2,9 +2,11 @@
 
 namespace App\Services\Titulacion;
 
+use App\Models\Titulacion\Asesor;
 use App\Models\Titulacion\Pti;
 use App\Models\Titulacion\Publicacion;
 use App\Models\Titulacion\SeguimientoTitulacion;
+use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -968,206 +970,652 @@ class MineduReportesService
      *
      * @return array{creados: int, actualizados: int, sin_cambios: int, no_encontrados: string[]}
      */
+    /**
+     * Completa registros faltantes desde el libro "Archivo Investigaciones.xlsx"
+     * (hojas PPD ARCHIVO GENERAL, FID ARCHIVO GENERAL, Prom* y Relación de asesores).
+     * Solo rellena campos vacíos sin sobrescribir datos ya registrados en BD.
+     *
+     * @return array{creados: int, actualizados: int, sin_cambios: int, no_encontrados: string[], campos: array<string, int>}
+     */
     public function importarArchivoGeneralPpd(string $rutaExcel): array
     {
+        return $this->importarArchivoInvestigaciones($rutaExcel);
+    }
+
+    /**
+     * Sincroniza datos faltantes para MINEDU y el proceso de titulación desde todas las hojas
+     * relevantes de "Archivo Investigaciones.xlsx" (o equivalentes).
+     *
+     * @return array{creados: int, actualizados: int, sin_cambios: int, no_encontrados: string[], campos: array<string, int>}
+     */
+    public function importarArchivoInvestigaciones(string $rutaExcel): array
+    {
         $spreadsheet = IOFactory::load($rutaExcel);
-        $sheet = $spreadsheet->getSheetByName('PPD ARCHIVO GENERAL');
-        if (! $sheet) {
+
+        $indiceUsuarios = $this->construirIndiceUsuarios();
+        $indiceAsesoresExternos = $this->construirIndiceAsesoresExternos();
+
+        $resumen = [
+            'creados' => [],
+            'actualizados' => [],
+            'sin_cambios' => [],
+            'no_encontrados' => [],
+            'campos' => [],
+        ];
+
+        $hojaPpd = $spreadsheet->getSheetByName('PPD ARCHIVO GENERAL');
+        if (! $hojaPpd) {
             foreach ($spreadsheet->getAllSheets() as $s) {
                 if (stripos($s->getTitle(), 'PPD') !== false) {
-                    $sheet = $s;
+                    $hojaPpd = $s;
                     break;
                 }
             }
         }
-        if (! $sheet) {
-            throw new \InvalidArgumentException('No se encontró la hoja "PPD ARCHIVO GENERAL" en el archivo.');
+        if ($hojaPpd) {
+            $this->procesarHojaArchivoGeneral($hojaPpd, 'PPD', $indiceUsuarios, $indiceAsesoresExternos, $resumen);
         }
 
-        $norm = static function (?string $txt): string {
-            $t = mb_strtolower(trim((string) $txt), 'UTF-8');
-            $t = strtr($t, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
-
-            return (string) preg_replace('/\s+/', ' ', $t);
-        };
-
-        $porNombre = [];
-        $porTokens = [];
-        foreach (User::all(['id', 'name', 'apellidos']) as $u) {
-            $k1 = $norm($u->name.' '.$u->apellidos);
-            $k2 = $norm($u->apellidos.' '.$u->name);
-            $porNombre[$k1] = $u;
-            $porNombre[$k2] = $u;
-            $tokens = array_values(array_filter(explode(' ', $k1)));
-            sort($tokens);
-            $tk = implode(' ', $tokens);
-            $porTokens[$tk][] = $u;
+        $hojaFid = $spreadsheet->getSheetByName('FID ARCHIVO GENERAL');
+        if ($hojaFid) {
+            $this->procesarHojaArchivoGeneral($hojaFid, 'FID', $indiceUsuarios, $indiceAsesoresExternos, $resumen);
         }
 
-        $creados = 0;
-        $actualizados = 0;
-        $sinCambios = 0;
-        $noEncontrados = [];
-        $highestRow = $sheet->getHighestRow();
+        if (! $hojaPpd && ! $hojaFid) {
+            throw new \InvalidArgumentException('No se encontró la hoja "PPD ARCHIVO GENERAL" ni "FID ARCHIVO GENERAL" en el archivo.');
+        }
 
-        for ($r = 3; $r <= $highestRow; $r++) {
-            $est = trim((string) $sheet->getCell('D'.$r)->getFormattedValue());
-            if ($est === '') {
-                continue;
-            }
-
-            $k = $norm($est);
-            $user = $porNombre[$k] ?? null;
-            if (! $user) {
-                $tokens = array_values(array_filter(explode(' ', $k)));
-                sort($tokens);
-                $tk = implode(' ', $tokens);
-                if (isset($porTokens[$tk]) && count($porTokens[$tk]) === 1) {
-                    $user = $porTokens[$tk][0];
-                }
-            }
-
-            if (! $user) {
-                $noEncontrados[] = $est;
-                continue;
-            }
-
-            $seg = SeguimientoTitulacion::with(['pti', 'tesis'])->where('user_id', $user->id)->first();
-            $esNuevo = false;
-            if (! $seg) {
-                $seg = SeguimientoTitulacion::create([
-                    'user_id' => $user->id,
-                    'estado_titulacion_id' => 1,
-                ]);
-                $esNuevo = true;
-            }
-
-            $titulo = trim((string) $sheet->getCell('F'.$r)->getFormattedValue());
-            $asesorTxt = trim((string) $sheet->getCell('G'.$r)->getFormattedValue());
-            $asesorId = $asesorTxt !== '' ? ResolverDocente::resolver($asesorTxt) : null;
-            $rdPti = trim((string) $sheet->getCell('H'.$r)->getFormattedValue());
-            $linkIti = trim((string) $sheet->getCell('I'.$r)->getFormattedValue());
-            $fechaExp = $this->parsearFechaCelda($sheet->getCell('J'.$r));
-            $bachiller = trim((string) $sheet->getCell('M'.$r)->getFormattedValue());
-            $urlRepoTi = trim((string) $sheet->getCell('N'.$r)->getFormattedValue());
-            $fechaSust = $this->parsearFechaCelda($sheet->getCell('S'.$r));
-            $linkTesis = trim((string) $sheet->getCell('V'.$r)->getFormattedValue());
-            $situacion = mb_strtolower(trim((string) $sheet->getCell('W'.$r)->getFormattedValue()), 'UTF-8');
-            $urlRepo = trim((string) $sheet->getCell('X'.$r)->getFormattedValue());
-            $licenciado = mb_strtolower(trim((string) $sheet->getCell('Y'.$r)->getFormattedValue()), 'UTF-8');
-            $sunedu = mb_strtolower(trim((string) $sheet->getCell('Z'.$r)->getFormattedValue()), 'UTF-8');
-
-            $huboCambio = $esNuevo;
-
-            // Completar PTI solo si hay datos y faltan en BD
-            if ($titulo !== '' || $asesorId || $rdPti !== '' || $linkIti !== '') {
-                $pti = $seg->pti ?: Pti::firstOrCreate(['seguimiento_id' => $seg->id], ['numero' => 1, 'etapa' => 'bachiller']);
-                $ptiUpd = [];
-                if (blank($pti->titulo) && $titulo !== '') {
-                    $ptiUpd['titulo'] = $titulo;
-                }
-                if (blank($pti->asesor_id) && $asesorId) {
-                    $ptiUpd['asesor_id'] = $asesorId;
-                }
-                if (blank($pti->rd_pti) && $rdPti !== '') {
-                    $ptiUpd['rd_pti'] = $rdPti;
-                }
-                if (blank($pti->link_iti) && $linkIti !== '') {
-                    $ptiUpd['link_iti'] = $linkIti;
-                }
-                if ($ptiUpd) {
-                    $pti->update($ptiUpd);
-                    $huboCambio = true;
-                }
-            }
-
-            // Completar Tesis solo si hay datos y faltan en BD
-            $hayDatosTesis = $titulo !== '' || $asesorId || $fechaExp || $bachiller !== '' || $urlRepoTi !== ''
-                || $fechaSust || $linkTesis !== '' || $situacion !== '' || $urlRepo !== ''
-                || $licenciado === 'aceptado' || str_starts_with($sunedu, 's');
-
-            if ($hayDatosTesis) {
-                $tesis = $seg->tesis ?: \App\Models\Titulacion\Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
-                $tUpd = [];
-                if (blank($tesis->titulo) && $titulo !== '') {
-                    $tUpd['titulo'] = $titulo;
-                }
-                if (blank($tesis->asesor_id) && $asesorId) {
-                    $tUpd['asesor_id'] = $asesorId;
-                }
-                if (! $tesis->fecha_exposicion && $fechaExp) {
-                    $tUpd['fecha_exposicion'] = $fechaExp;
-                }
-                if (blank($tesis->bachiller_sunedu) && $bachiller !== '' && str_contains(mb_strtolower($bachiller, 'UTF-8'), 'aceptado')) {
-                    $tUpd['bachiller_sunedu'] = 'Aceptado';
-                }
-                if (blank($tesis->url_repositorio_ti) && $urlRepoTi !== '') {
-                    $tUpd['url_repositorio_ti'] = $urlRepoTi;
-                }
-                if (! $tesis->fecha_sustentacion && $fechaSust) {
-                    $tUpd['fecha_sustentacion'] = $fechaSust;
-                }
-                if (blank($tesis->link_tesis) && $linkTesis !== '') {
-                    $tUpd['link_tesis'] = $linkTesis;
-                }
-                if (blank($tesis->estado) && $situacion !== '') {
-                    $estadoMap = match (true) {
-                        str_contains($situacion, 'repositorio') && ! str_contains($situacion, 'pendiente') => 'en_repositorio',
-                        str_contains($situacion, 'pendiente') => 'pendiente',
-                        str_contains($situacion, 'solicit') => 'no_solicito',
-                        default => null,
-                    };
-                    if ($estadoMap) {
-                        $tUpd['estado'] = $estadoMap;
-                    }
-                }
-                if (blank($tesis->url_repositorio) && $urlRepo !== '') {
-                    $tUpd['url_repositorio'] = $urlRepo;
-                }
-                if (! $tesis->licenciatura_escuela && $licenciado === 'aceptado') {
-                    $tUpd['licenciatura_escuela'] = true;
-                }
-                if (blank($tesis->titulo_sunedu) && ($sunedu === 'sí' || $sunedu === 'si')) {
-                    $tUpd['titulo_sunedu'] = 'REGISTRADO EN LA SUNEDU';
-                }
-                if ($tUpd) {
-                    $tesis->update($tUpd);
-                    $huboCambio = true;
-                }
-            }
-
-            // Ajustar estado del seguimiento solo si está por debajo del hito alcanzado
-            $seg->refresh()->load(['pti', 'tesis']);
-            $nuevoEstado = (int) $seg->estado_titulacion_id;
-            if ($seg->tesis?->licenciatura_escuela || filled($seg->tesis?->titulo_sunedu)) {
-                $nuevoEstado = max($nuevoEstado, 6);
-            } elseif (filled($seg->tesis?->bachiller_sunedu)) {
-                $nuevoEstado = max($nuevoEstado, 4);
-            } elseif ($seg->tesis?->fecha_exposicion && $nuevoEstado < 4) {
-                $nuevoEstado = 7;
-            } elseif (filled($seg->pti?->rd_pti) && $nuevoEstado < 3) {
-                $nuevoEstado = 3;
-            }
-            if ($nuevoEstado !== (int) $seg->estado_titulacion_id) {
-                $seg->update(['estado_titulacion_id' => $nuevoEstado]);
-                $huboCambio = true;
-            }
-
-            if ($esNuevo) {
-                $creados++;
-            } elseif ($huboCambio) {
-                $actualizados++;
-            } else {
-                $sinCambios++;
+        $promociones = [
+            'Prom2020-Egre2025' => '2020-I al 2025-I',
+            'Prom2019-Egr2024' => '2019-I al 2024-I',
+            'Prom 2018-Egr2023' => '2018-I al 2023-II',
+            'Prom 2017 I-Egres2022' => '2017-I al 2022-II',
+            'Prom 2016 - Egr 2021' => '2016-I al 2021-II',
+        ];
+        foreach ($promociones as $nombreHoja => $periodoDefault) {
+            if ($hojaProm = $spreadsheet->getSheetByName($nombreHoja)) {
+                $this->procesarHojaPromocion($hojaProm, $periodoDefault, $indiceUsuarios, $resumen);
             }
         }
+
+        if ($hojaRel1 = $spreadsheet->getSheetByName('Relación de asesores')) {
+            $this->procesarHojaRelacionAsesoresBloques($hojaRel1, $indiceUsuarios, $indiceAsesoresExternos, $resumen);
+        }
+        if ($hojaRel2 = $spreadsheet->getSheetByName('Relación Asesores')) {
+            $this->procesarHojaRelacionAsesoresTabla($hojaRel2, $indiceUsuarios, $indiceAsesoresExternos, $resumen);
+        }
+
+        $creadosCount = count($resumen['creados']);
+        $actualizadosSet = array_diff_key($resumen['actualizados'], $resumen['creados']);
+        $sinCambiosSet = array_diff_key($resumen['sin_cambios'], $resumen['creados'], $actualizadosSet);
 
         return [
-            'creados' => $creados,
-            'actualizados' => $actualizados,
-            'sin_cambios' => $sinCambios,
-            'no_encontrados' => array_values(array_unique($noEncontrados)),
+            'creados' => $creadosCount,
+            'actualizados' => count($actualizadosSet),
+            'sin_cambios' => count($sinCambiosSet),
+            'no_encontrados' => array_values(array_unique($resumen['no_encontrados'])),
+            'campos' => $resumen['campos'],
         ];
+    }
+
+    private function procesarHojaArchivoGeneral(
+        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        string $modalidad,
+        array $indiceUsuarios,
+        array $indiceAsesoresExternos,
+        array &$resumen
+    ): void {
+        $esPpd = $modalidad === 'PPD';
+        $highestRow = $sheet->getHighestDataRow();
+        $maxCol = $esPpd ? 'Z' : 'AC';
+        $rows = $sheet->rangeToArray("A3:{$maxCol}{$highestRow}", null, true, false);
+
+        foreach ($rows as $idx => $row) {
+            $r = $idx + 3;
+            $estRaw = trim((string) ($esPpd ? ($row[3] ?? '') : ($row[4] ?? '')));
+            if ($estRaw === '' || mb_strtolower($estRaw, 'UTF-8') === 'estudiante') {
+                continue;
+            }
+
+            $nombres = $this->dividirNombresEstudiantes($estRaw);
+            $segsEnFila = [];
+
+            foreach ($nombres as $nombreEst) {
+                $user = $this->buscarUsuarioPorNombre($nombreEst, $indiceUsuarios);
+                if (! $user) {
+                    $resumen['no_encontrados'][] = $nombreEst;
+                    continue;
+                }
+
+                $anioIngreso = trim((string) ($esPpd ? ($row[0] ?? '') : ($row[1] ?? '')));
+                $periodo = $this->mapearPeriodoPorIngreso($anioIngreso, $modalidad);
+                $tituloTi = trim((string) ($esPpd ? ($row[5] ?? '') : ($row[6] ?? '')));
+                $tituloTesis = trim((string) ($esPpd ? ($row[5] ?? '') : ($row[8] ?? '')));
+                if ($tituloTesis === '' && $tituloTi !== '') {
+                    $tituloTesis = $tituloTi;
+                }
+                if ($tituloTi === '' && $tituloTesis !== '') {
+                    $tituloTi = $tituloTesis;
+                }
+
+                $datos = [
+                    'telefono' => $this->limpiarTelefono((string) ($esPpd ? ($row[4] ?? '') : ($row[5] ?? ''))),
+                    'periodo_estudios' => $periodo,
+                    'titulo_pti' => $tituloTi,
+                    'titulo_tesis' => $tituloTesis,
+                    'asesor_txt' => trim((string) ($esPpd ? ($row[6] ?? '') : ($row[7] ?? ''))),
+                    'rd_pti' => trim((string) ($esPpd ? ($row[7] ?? '') : ($row[10] ?? ''))),
+                    'link_iti' => trim((string) ($esPpd ? ($row[8] ?? '') : ($row[11] ?? ''))),
+                    'fecha_exp' => $this->parsearFechaCelda($sheet->getCell(($esPpd ? 'J' : 'M').$r)),
+                    'bachiller' => trim((string) ($esPpd ? ($row[12] ?? '') : ($row[14] ?? ''))),
+                    'url_repo_ti' => trim((string) ($esPpd ? ($row[13] ?? '') : ($row[15] ?? ''))),
+                    'link_d1' => trim((string) ($esPpd ? ($row[15] ?? '') : ($row[18] ?? ''))),
+                    'link_d2' => trim((string) ($esPpd ? ($row[17] ?? '') : ($row[20] ?? ''))),
+                    'fecha_sust' => $this->parsearFechaCelda($sheet->getCell(($esPpd ? 'S' : 'V').$r)),
+                    'link_tesis' => trim((string) ($esPpd ? ($row[21] ?? '') : ($row[24] ?? ''))),
+                    'situacion' => mb_strtolower(trim((string) ($esPpd ? ($row[22] ?? '') : ($row[25] ?? ''))), 'UTF-8'),
+                    'url_repo' => trim((string) ($esPpd ? ($row[23] ?? '') : ($row[26] ?? ''))),
+                    'licenciado' => mb_strtolower(trim((string) ($esPpd ? ($row[24] ?? '') : ($row[27] ?? ''))), 'UTF-8'),
+                    'sunedu_txt' => mb_strtolower(trim((string) ($esPpd ? ($row[25] ?? '') : '')), 'UTF-8'),
+                    'fecha_sunedu' => $esPpd ? null : $this->parsearFechaCelda($sheet->getCell('AC'.$r)),
+                ];
+
+                $seg = $this->aplicarDatosFilaTitulacion($user, $datos, $indiceAsesoresExternos, $resumen);
+                if ($seg) {
+                    $segsEnFila[] = $seg;
+                }
+            }
+
+            if (count($segsEnFila) > 1) {
+                $this->asegurarGrupoCompartido($segsEnFila, $resumen);
+            }
+        }
+    }
+
+    private function procesarHojaPromocion(
+        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        string $periodoDefault,
+        array $indiceUsuarios,
+        array &$resumen
+    ): void {
+        $highestRow = $sheet->getHighestDataRow();
+        $rows = $sheet->rangeToArray("A3:J{$highestRow}", null, true, false);
+
+        foreach ($rows as $row) {
+            $estRaw = trim((string) ($row[4] ?? ''));
+            if ($estRaw === '' || mb_strtolower($estRaw, 'UTF-8') === 'estudiante') {
+                continue;
+            }
+
+            foreach ($this->dividirNombresEstudiantes($estRaw) as $nombreEst) {
+                $user = $this->buscarUsuarioPorNombre($nombreEst, $indiceUsuarios);
+                if (! $user) {
+                    continue;
+                }
+
+                $datos = [
+                    'periodo_estudios' => $periodoDefault,
+                    'bachiller' => trim((string) ($row[5] ?? '')),
+                    'situacion' => mb_strtolower(trim((string) ($row[6] ?? '')), 'UTF-8'),
+                    'url_repo' => trim((string) ($row[7] ?? '')),
+                    'licenciado' => mb_strtolower(trim((string) ($row[8] ?? '')), 'UTF-8'),
+                    'sunedu_txt' => mb_strtolower(trim((string) ($row[9] ?? '')), 'UTF-8'),
+                ];
+                $this->aplicarDatosFilaTitulacion($user, $datos, [], $resumen);
+            }
+        }
+    }
+
+    private function procesarHojaRelacionAsesoresBloques(
+        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        array $indiceUsuarios,
+        array $indiceAsesoresExternos,
+        array &$resumen
+    ): void {
+        $highestRow = $sheet->getHighestDataRow();
+        $rows = $sheet->rangeToArray("A1:B{$highestRow}", null, true, false);
+        $asesorActual = '';
+
+        foreach ($rows as $row) {
+            $colA = trim((string) ($row[0] ?? ''));
+            $colB = trim((string) ($row[1] ?? ''));
+            if (preg_match('/^Asesor(?:a)?\s*:\s*(.+)$/iu', $colA, $m)) {
+                $asesorActual = trim($m[1]);
+                continue;
+            }
+            if ($asesorActual === '' || $colB === '' || stripos($colB, 'Nombre de estudiantes') !== false) {
+                continue;
+            }
+            foreach ($this->dividirNombresEstudiantes($colB) as $nombreEst) {
+                $user = $this->buscarUsuarioPorNombre($nombreEst, $indiceUsuarios);
+                if ($user) {
+                    $this->aplicarDatosFilaTitulacion($user, ['asesor_txt' => $asesorActual], $indiceAsesoresExternos, $resumen);
+                }
+            }
+        }
+    }
+
+    private function procesarHojaRelacionAsesoresTabla(
+        \PhpOffice\PhpSpreadsheet\Worksheet\Worksheet $sheet,
+        array $indiceUsuarios,
+        array $indiceAsesoresExternos,
+        array &$resumen
+    ): void {
+        $highestRow = $sheet->getHighestDataRow();
+        $rows = $sheet->rangeToArray("B2:D{$highestRow}", null, true, false);
+
+        foreach ($rows as $row) {
+            $asesorTxt = trim((string) ($row[0] ?? ''));
+            $estRaw = trim((string) ($row[2] ?? ''));
+            if ($asesorTxt === '' || $estRaw === '') {
+                continue;
+            }
+            foreach ($this->dividirNombresEstudiantes($estRaw) as $nombreEst) {
+                $user = $this->buscarUsuarioPorNombre($nombreEst, $indiceUsuarios);
+                if ($user) {
+                    $this->aplicarDatosFilaTitulacion($user, ['asesor_txt' => $asesorTxt], $indiceAsesoresExternos, $resumen);
+                }
+            }
+        }
+    }
+
+    private function aplicarDatosFilaTitulacion(
+        User $user,
+        array $datos,
+        array $indiceAsesoresExternos,
+        array &$resumen
+    ): ?SeguimientoTitulacion {
+        $contar = static function (string $campo) use (&$resumen): void {
+            $resumen['campos'][$campo] = ($resumen['campos'][$campo] ?? 0) + 1;
+        };
+
+        $huboCambio = false;
+
+        if (! empty($datos['telefono']) && blank($user->telefono)) {
+            $user->update(['telefono' => $datos['telefono']]);
+            $huboCambio = true;
+            $contar('telefono');
+        }
+
+        $seg = SeguimientoTitulacion::with(['pti', 'tesis'])->where('user_id', $user->id)->first();
+        $esNuevo = false;
+        if (! $seg) {
+            $seg = SeguimientoTitulacion::create([
+                'user_id' => $user->id,
+                'estado_titulacion_id' => 1,
+            ]);
+            $esNuevo = true;
+            $resumen['creados'][$seg->id] = true;
+        }
+
+        if (! empty($datos['periodo_estudios']) && blank($seg->periodo_estudios)) {
+            $seg->update(['periodo_estudios' => $datos['periodo_estudios']]);
+            $huboCambio = true;
+            $contar('periodo_estudios');
+        }
+
+        [$asesorId, $asesorExternoId] = ! empty($datos['asesor_txt'])
+            ? $this->resolverAsesorCompleto($datos['asesor_txt'], $indiceAsesoresExternos)
+            : [null, null];
+
+        $tituloPti = $datos['titulo_pti'] ?? '';
+        $rdPti = $datos['rd_pti'] ?? '';
+        $linkIti = $datos['link_iti'] ?? '';
+
+        if ($tituloPti !== '' || $asesorId || $asesorExternoId || $rdPti !== '' || $linkIti !== '') {
+            $pti = $seg->pti ?: Pti::firstOrCreate(['seguimiento_id' => $seg->id], ['numero' => 1, 'etapa' => 'bachiller']);
+            $ptiUpd = [];
+            if (blank($pti->titulo) && $tituloPti !== '') {
+                $ptiUpd['titulo'] = $tituloPti;
+                $contar('pti_titulo');
+            }
+            if (blank($pti->asesor_id) && blank($pti->asesor_externo_id)) {
+                if ($asesorId) {
+                    $ptiUpd['asesor_id'] = $asesorId;
+                    $contar('pti_asesor');
+                } elseif ($asesorExternoId) {
+                    $ptiUpd['asesor_externo_id'] = $asesorExternoId;
+                    $contar('pti_asesor');
+                }
+            }
+            if (blank($pti->rd_pti) && $rdPti !== '') {
+                $ptiUpd['rd_pti'] = $rdPti;
+                $contar('rd_pti');
+            }
+            if (blank($pti->link_iti) && $linkIti !== '') {
+                $ptiUpd['link_iti'] = $linkIti;
+                $contar('link_iti');
+            }
+            if ($ptiUpd) {
+                $pti->update($ptiUpd);
+                $huboCambio = true;
+            }
+        }
+
+        $tituloTesis = $datos['titulo_tesis'] ?? '';
+        $fechaExp = $datos['fecha_exp'] ?? null;
+        $bachiller = $datos['bachiller'] ?? '';
+        $urlRepoTi = $datos['url_repo_ti'] ?? '';
+        $linkD1 = $datos['link_d1'] ?? '';
+        $linkD2 = $datos['link_d2'] ?? '';
+        $fechaSust = $datos['fecha_sust'] ?? null;
+        $linkTesis = $datos['link_tesis'] ?? '';
+        $situacion = $datos['situacion'] ?? '';
+        $urlRepo = $datos['url_repo'] ?? '';
+        $licenciado = $datos['licenciado'] ?? '';
+        $suneduTxt = $datos['sunedu_txt'] ?? '';
+        $fechaSunedu = $datos['fecha_sunedu'] ?? null;
+
+        $hayDatosTesis = $tituloTesis !== '' || $asesorId || $asesorExternoId || $fechaExp
+            || $bachiller !== '' || $urlRepoTi !== '' || $linkD1 !== '' || $linkD2 !== ''
+            || $fechaSust || $linkTesis !== '' || $situacion !== '' || $urlRepo !== ''
+            || $licenciado === 'aceptado' || str_starts_with($suneduTxt, 's') || $fechaSunedu;
+
+        if ($hayDatosTesis) {
+            $tesis = $seg->tesis ?: Tesis::firstOrCreate(['seguimiento_id' => $seg->id]);
+            $tUpd = [];
+            if (blank($tesis->titulo) && $tituloTesis !== '') {
+                $tUpd['titulo'] = $tituloTesis;
+                $contar('tesis_titulo');
+            }
+            if (blank($tesis->asesor_id) && blank($tesis->asesor_externo_id)) {
+                if ($asesorId) {
+                    $tUpd['asesor_id'] = $asesorId;
+                    $contar('tesis_asesor');
+                } elseif ($asesorExternoId) {
+                    $tUpd['asesor_externo_id'] = $asesorExternoId;
+                    $contar('tesis_asesor');
+                }
+            }
+            if (! $tesis->fecha_exposicion && $fechaExp) {
+                $tUpd['fecha_exposicion'] = $fechaExp;
+                $contar('fecha_exposicion');
+            }
+            if (blank($tesis->bachiller_sunedu) && $bachiller !== '' && str_contains(mb_strtolower($bachiller, 'UTF-8'), 'aceptado')) {
+                $tUpd['bachiller_sunedu'] = 'Aceptado';
+                $contar('bachiller_sunedu');
+            }
+            if (blank($tesis->url_repositorio_ti) && $this->esUrlValida($urlRepoTi)) {
+                $tUpd['url_repositorio_ti'] = $urlRepoTi;
+                $contar('url_repositorio_ti');
+            }
+            $enlacesDict = array_values(array_filter([$linkD1, $linkD2], fn ($u) => $this->esUrlValida($u)));
+            if (empty($tesis->enlaces_dictamen) && ! empty($enlacesDict)) {
+                $tUpd['enlaces_dictamen'] = $enlacesDict;
+                $contar('enlaces_dictamen');
+            }
+            if (! $tesis->fecha_sustentacion && $fechaSust) {
+                $tUpd['fecha_sustentacion'] = $fechaSust;
+                $contar('fecha_sustentacion');
+            }
+            if (blank($tesis->link_tesis) && $this->esUrlValida($linkTesis)) {
+                $tUpd['link_tesis'] = $linkTesis;
+                $contar('link_tesis');
+            }
+            if (blank($tesis->estado) && $situacion !== '') {
+                $estadoMap = match (true) {
+                    str_contains($situacion, 'repositorio') && ! str_contains($situacion, 'pendiente') => 'en_repositorio',
+                    str_contains($situacion, 'pendiente') => 'pendiente',
+                    str_contains($situacion, 'solicit') => 'no_solicito',
+                    default => null,
+                };
+                if ($estadoMap) {
+                    $tUpd['estado'] = $estadoMap;
+                    $contar('tesis_estado');
+                }
+            }
+            if (blank($tesis->url_repositorio) && $urlRepo !== '' && mb_strtolower($urlRepo, 'UTF-8') !== 'ok') {
+                $tUpd['url_repositorio'] = $urlRepo;
+                $contar('url_repositorio');
+            }
+            if (! $tesis->licenciatura_escuela && $licenciado === 'aceptado') {
+                $tUpd['licenciatura_escuela'] = true;
+                $contar('licenciatura_escuela');
+            }
+            if (blank($tesis->titulo_sunedu) && (str_starts_with($suneduTxt, 's') || $fechaSunedu)) {
+                $tUpd['titulo_sunedu'] = 'REGISTRADO EN LA SUNEDU';
+                $contar('titulo_sunedu');
+            }
+            if (! $tesis->fecha_titulo_sunedu && $fechaSunedu) {
+                $tUpd['fecha_titulo_sunedu'] = $fechaSunedu;
+                $contar('fecha_titulo_sunedu');
+            }
+            if ($tUpd) {
+                $tesis->update($tUpd);
+                $huboCambio = true;
+            }
+        }
+
+        $seg->refresh()->load(['pti', 'tesis', 'actas', 'resoluciones']);
+        $estadoAnterior = (int) $seg->estado_titulacion_id;
+        $seg->recalcularEstado();
+        if ((int) $seg->estado_titulacion_id !== $estadoAnterior) {
+            $huboCambio = true;
+            $contar('estado_titulacion_id');
+        }
+
+        if (! $esNuevo) {
+            if ($huboCambio) {
+                $resumen['actualizados'][$seg->id] = true;
+            } else {
+                $resumen['sin_cambios'][$seg->id] = true;
+            }
+        }
+
+        return $seg;
+    }
+
+    /** @param SeguimientoTitulacion[] $seguimientos */
+    private function asegurarGrupoCompartido(array $seguimientos, array &$resumen): void
+    {
+        $grupoId = collect($seguimientos)->pluck('grupo_id')->filter()->first();
+        if (! $grupoId) {
+            $grupoId = ((int) SeguimientoTitulacion::max('grupo_id')) + 1;
+        }
+        foreach ($seguimientos as $seg) {
+            if (! $seg->grupo_id) {
+                $seg->update(['grupo_id' => $grupoId]);
+                $resumen['actualizados'][$seg->id] = true;
+                $resumen['campos']['grupo_id'] = ($resumen['campos']['grupo_id'] ?? 0) + 1;
+            }
+        }
+    }
+
+    private function construirIndiceUsuarios(): array
+    {
+        $indice = [];
+        foreach (User::all(['id', 'name', 'apellidos', 'telefono']) as $u) {
+            $tokens = array_values(array_filter(
+                explode(' ', $this->normalizarTexto($u->apellidos.' '.$u->name)),
+                static fn ($x) => strlen($x) > 1
+            ));
+            $indice[] = ['user' => $u, 'tokens' => $tokens];
+        }
+
+        return $indice;
+    }
+
+    private function construirIndiceAsesoresExternos(): array
+    {
+        $indice = [];
+        foreach (Asesor::all(['id', 'nombres', 'apellidos']) as $a) {
+            $tokens = array_values(array_filter(
+                explode(' ', $this->normalizarTexto($a->nombres.' '.$a->apellidos)),
+                static fn ($x) => strlen($x) > 1
+            ));
+            $indice[] = ['id' => $a->id, 'tokens' => $tokens];
+        }
+
+        return $indice;
+    }
+
+    private function buscarUsuarioPorNombre(string $nombre, array $indiceUsuarios): ?User
+    {
+        $buscados = array_values(array_filter(
+            explode(' ', $this->normalizarTexto($nombre)),
+            static fn ($x) => strlen($x) > 1
+        ));
+        if (count($buscados) < 2) {
+            return null;
+        }
+
+        $mejorPuntaje = 0;
+        $ganadores = [];
+        foreach ($indiceUsuarios as $item) {
+            $comunes = $this->contarTokensSimilares($buscados, $item['tokens']);
+            $minLen = min(count($buscados), count($item['tokens']));
+            if ($comunes >= 3 || ($comunes === 2 && count($buscados) === 2 && $comunes === $minLen)) {
+                if ($comunes > $mejorPuntaje) {
+                    $mejorPuntaje = $comunes;
+                    $ganadores = [$item['user']];
+                } elseif ($comunes === $mejorPuntaje) {
+                    $ganadores[] = $item['user'];
+                }
+            }
+        }
+
+        return count($ganadores) === 1 ? $ganadores[0] : null;
+    }
+
+    /** @return array{0: ?int, 1: ?int} */
+    private function resolverAsesorCompleto(string $asesorTxt, array $indiceAsesoresExternos): array
+    {
+        $docId = ResolverDocente::resolver($asesorTxt);
+        if ($docId) {
+            return [$docId, null];
+        }
+
+        if (empty($indiceAsesoresExternos)) {
+            return [null, null];
+        }
+
+        $primero = preg_split('#\s*[/\n]\s*|\s+-\s+|\s+y\s+|\s*co-?asesora?\s*:#iu', trim($asesorTxt))[0] ?? '';
+        $buscados = array_values(array_filter(
+            explode(' ', $this->normalizarTexto($primero)),
+            static fn ($x) => strlen($x) > 1
+        ));
+        if (count($buscados) < 2) {
+            return [null, null];
+        }
+
+        $mejor = 0;
+        $ganadores = [];
+        foreach ($indiceAsesoresExternos as $item) {
+            $comunes = $this->contarTokensSimilares($buscados, $item['tokens']);
+            $cubre = $comunes === count($buscados) || $comunes === count($item['tokens']);
+            if ($comunes >= 3 || ($comunes >= 2 && $cubre)) {
+                if ($comunes > $mejor) {
+                    $mejor = $comunes;
+                    $ganadores = [$item['id']];
+                } elseif ($comunes === $mejor) {
+                    $ganadores[] = $item['id'];
+                }
+            }
+        }
+
+        return count($ganadores) === 1 ? [null, $ganadores[0]] : [null, null];
+    }
+
+    private function contarTokensSimilares(array $buscados, array $candidatos): int
+    {
+        $comunes = 0;
+        $disponibles = $candidatos;
+        foreach ($buscados as $b) {
+            foreach ($disponibles as $i => $c) {
+                if ($b === $c || (strlen($b) >= 4 && strlen($c) >= 4 && levenshtein($b, $c) <= 1)) {
+                    $comunes++;
+                    unset($disponibles[$i]);
+                    break;
+                }
+            }
+        }
+
+        return $comunes;
+    }
+
+    /** @return string[] */
+    private function dividirNombresEstudiantes(string $raw): array
+    {
+        $limpio = trim((string) preg_replace('/\s+/', ' ', $raw));
+        if ($limpio === '') {
+            return [];
+        }
+
+        $partes = preg_split('/\s+(?:y|e)\s+|\s*\/\s*/iu', $limpio) ?: [];
+        $resultado = [];
+        foreach ($partes as $p) {
+            $p = trim($p);
+            if ($p === '') {
+                continue;
+            }
+            if (str_contains($p, ',')) {
+                $sub = array_map('trim', explode(',', $p));
+                $todosMulti = count($sub) > 1 && collect($sub)->every(fn ($s) => str_word_count($s) >= 2);
+                if ($todosMulti) {
+                    foreach ($sub as $s) {
+                        $resultado[] = $s;
+                    }
+                    continue;
+                }
+            }
+            $resultado[] = $p;
+        }
+
+        return $resultado;
+    }
+
+    private function normalizarTexto(?string $txt): string
+    {
+        $t = mb_strtolower(trim((string) $txt), 'UTF-8');
+        $t = strtr($t, ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n', '¡' => 'i']);
+        $t = (string) preg_replace('/[^a-z0-9 ]+/u', ' ', $t);
+
+        return trim((string) preg_replace('/\s+/', ' ', $t));
+    }
+
+    private function mapearPeriodoPorIngreso(string $anioIngreso, string $modalidad): ?string
+    {
+        $limpio = trim($anioIngreso);
+        if ($limpio === '') {
+            return null;
+        }
+
+        if ($modalidad === 'PPD' && preg_match('/^(20\d{2})/', $limpio, $m)) {
+            return (string) ((int) $m[1] + 1);
+        }
+
+        return match (true) {
+            str_starts_with($limpio, '2016') => '2016-I al 2021-II',
+            str_starts_with($limpio, '2017') => '2017-I al 2022-II',
+            str_starts_with($limpio, '2018') => '2018-I al 2023-II',
+            str_starts_with($limpio, '2019') => '2019-I al 2024-I',
+            str_starts_with($limpio, '2020') => '2020-I al 2025-I',
+            default => null,
+        };
+    }
+
+    private function limpiarTelefono(string $raw): string
+    {
+        $raw = trim((string) preg_replace('/\s+/', ' ', $raw));
+        if ($raw === '') {
+            return '';
+        }
+
+        if (preg_match('/9[\d\s\-]{7,12}/', $raw, $m)) {
+            $soloDigitos = preg_replace('/\D+/', '', $m[0]);
+            if (strlen($soloDigitos) >= 9) {
+                return substr($soloDigitos, 0, 15);
+            }
+        }
+
+        return mb_substr($raw, 0, 15, 'UTF-8');
+    }
+
+    private function esUrlValida(string $valor): bool
+    {
+        $v = trim($valor);
+
+        return $v !== '' && (str_starts_with($v, 'http://') || str_starts_with($v, 'https://'));
     }
 
     private function parsearFechaCelda(\PhpOffice\PhpSpreadsheet\Cell\Cell $cell): ?string
