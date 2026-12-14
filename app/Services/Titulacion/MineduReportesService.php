@@ -436,7 +436,7 @@ class MineduReportesService
             'actas',
         ])
             ->where(function ($q) {
-                $q->whereHas('user', fn ($uq) => $uq->whereIn('perfil', ['Egresado', 'Retirado'])
+                $q->whereHas('user', fn ($uq) => $uq->where('perfil', 'Egresado')
                     ->orWhereHas('ciclo', fn ($cq) => $cq->where('nombre', 'like', 'Egresados%')))
                     ->orWhere('es_procan', true)
                     ->orWhereIn('estado_titulacion_id', [4, 5, 6, 7])
