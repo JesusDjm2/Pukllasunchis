@@ -32,12 +32,29 @@ class InicioProcesoController extends Controller
         $grupos = self::gruposPara(self::esPpd($persona), $persona->id);
 
         // Desde una solicitud de PTI: título, fecha e integrantes reconocidos ya puestos.
+        // Si viene desde la ficha tras eliminar un PTI previo, preselecciona a sus compañeros de grupo.
         $solicitud = self::solicitudPendiente($request->query('solicitud'));
-        $prefill = $solicitud ? [
-            'titulo' => trim((string) $solicitud->titulo, " \"“”"),
-            'fecha_pti' => $solicitud->created_at->toDateString(),
-            'integrantes' => array_values(array_diff($solicitud->idsIntegrantes(), [$persona->id])),
-        ] : [];
+        if ($solicitud) {
+            $prefill = [
+                'titulo' => trim((string) $solicitud->titulo, " \"“”"),
+                'fecha_pti' => $solicitud->created_at->toDateString(),
+                'integrantes' => array_values(array_diff($solicitud->idsIntegrantes(), [$persona->id])),
+            ];
+        } elseif ($seg = $persona->seguimientoTitulacion) {
+            $seg->loadMissing(['actas', 'resoluciones']);
+            $companeros = \App\Services\Titulacion\GrupoTitulacion::companeros($seg)
+                ->filter(fn (User $u) => self::motivoNoPuede($u) === null)
+                ->pluck('id')
+                ->values()
+                ->all();
+            $ultimoPti = $seg->ptis()->withTrashed()->orderByDesc('numero')->orderByDesc('id')->first();
+            $prefill = array_filter([
+                'titulo' => $ultimoPti?->titulo ? trim((string) $ultimoPti->titulo, " \"“”") : null,
+                'integrantes' => $companeros,
+            ]);
+        } else {
+            $prefill = [];
+        }
 
         return view('titulacion.iniciar', compact('persona', 'titular', 'expedientes', 'grupos', 'solicitud', 'prefill'));
     }

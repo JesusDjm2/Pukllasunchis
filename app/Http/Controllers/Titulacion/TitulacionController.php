@@ -1313,11 +1313,9 @@ class TitulacionController extends Controller
         $omitidos = [];
         if ($request->boolean('aplicar_grupo')) {
             foreach ($this->companerosDestino($seguimiento, $request) as $otro) {
-                $otroPti = $otro->ptis()->where('numero', $pti->numero)->first() ?? $otro->pti;
-                if (! $otroPti) {
-                    $omitidos[] = $otro->user?->apellidos.' (sin PTI)';
-                    continue;
-                }
+                $otroPti = $otro->ptis()->where('numero', $pti->numero)->first()
+                    ?? $otro->pti
+                    ?? new Pti(['seguimiento_id' => $otro->id, 'numero' => $pti->numero]);
                 $otroPti->fill($data)->save();
                 $this->registrarRdAmpliacionPti($otro, $otroPti);
                 if (! empty($data['fecha_pti'])) {
