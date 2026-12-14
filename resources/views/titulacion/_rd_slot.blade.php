@@ -95,6 +95,13 @@
                     title="{{ $res->archivo ? 'Subir de nuevo el PDF (firmado) o cambiar el enlace; también para su grupo' : 'Subir el PDF o pegar su enlace; también para su grupo' }}">
                 <i class="fas fa-upload mr-1"></i>{{ $res->archivo ? 'Subir de nuevo' : 'Subir PDF o enlace' }}
             </button>
+            <form method="POST" action="{{ route('titulacion.resoluciones.eliminar', $res->id) }}" class="d-inline"
+                  data-confirm="Se eliminará esta resolución ({{ $numero }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar resolución?">
+                @csrf @method('DELETE')
+                <button type="submit" class="btn btn-sm btn-outline-danger" title="Eliminar RD (solo Secretaría)">
+                    <i class="fas fa-trash-alt"></i>
+                </button>
+            </form>
         @endif
     </div>
 </div>

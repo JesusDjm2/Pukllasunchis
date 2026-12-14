@@ -785,6 +785,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/egresados/{egresado}/estado', [App\Http\Controllers\Titulacion\TitulacionController::class, 'actualizarEstado'])->name('estado.actualizar');
             Route::post('/egresados/{egresado}/pti', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiGuardar'])->name('pti.guardar');
             Route::post('/egresados/{egresado}/pti/nuevo', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiNuevo'])->name('pti.nuevo');
+            Route::delete('/pti/{pti}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiEliminar'])->name('pti.eliminar');
             Route::post('/egresados/{egresado}/pti/ampliacion', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiAmpliacion'])->name('pti.ampliacion');
             Route::post('/egresados/{egresado}/aviso-pti', [App\Http\Controllers\Titulacion\TitulacionController::class, 'avisoPtiEnviar'])->name('aviso-pti.enviar');
             Route::get('/egresados/{egresado}/aviso-pti/{tipo}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'avisoPtiVista'])->name('aviso-pti.vista');

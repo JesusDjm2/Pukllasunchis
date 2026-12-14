@@ -39,6 +39,7 @@ class AreasTitulacion
         'resoluciones.actualizar' => self::SECRETARIA,
         'resoluciones.eliminar' => self::SECRETARIA,
         'pti.ampliacion' => self::SECRETARIA,
+        'pti.eliminar' => self::SECRETARIA,
         'tesis.tramite' => self::SECRETARIA,
 
         'crear-cuentas-masivo.preview' => self::INVESTIGACION,

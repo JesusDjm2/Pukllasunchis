@@ -1794,11 +1794,49 @@ class TitulacionController extends Controller
         ]);
     }
 
-    /** Las RD emitidas no vencen ni se eliminan (Unidad de Investigación, 30/10): solo se corrigen. */
+    /** Elimina una resolución (exclusivo de Secretaría / Super Admin) y limpia el campo enlazado si coincide. */
     public function resolucionEliminar(Resolucion $resolucion)
     {
-        return $this->volverAlAcordeon($resolucion->seguimiento->user_id,
-            'Las resoluciones no se eliminan: corrija su número, fecha o PDF desde «Editar».', 'resoluciones', 'error');
+        if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
+            abort(403, 'Solo Secretaría puede eliminar resoluciones.');
+        }
+
+        $seg = $resolucion->seguimiento()->with(['pti', 'tesis'])->first();
+        $userId = $seg?->user_id ?? $resolucion->seguimiento->user_id;
+        $clave = \App\Services\Titulacion\GrupoTitulacion::claveRd($resolucion->numero_rd);
+
+        if ($seg && $clave !== '') {
+            if ($seg->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->pti->rd_pti) === $clave) {
+                $seg->pti->update(['rd_pti' => null]);
+            }
+            if ($seg->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->pti->rd_ampliacion) === $clave) {
+                $seg->pti->update(['rd_ampliacion' => null]);
+            }
+            if ($seg->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->tesis->rd_ti) === $clave) {
+                $seg->tesis->update(['rd_ti' => null]);
+            }
+            if ($seg->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->tesis->rd_tesis) === $clave) {
+                $seg->tesis->update(['rd_tesis' => null]);
+            }
+        }
+
+        $resolucion->delete();
+
+        return $this->volverAlAcordeon($userId, 'Resolución eliminada.', 'resoluciones');
+    }
+
+    /** Elimina un registro de PTI (exclusivo de Secretaría / Super Admin). */
+    public function ptiEliminar(Pti $pti)
+    {
+        if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
+            abort(403, 'Solo Secretaría puede eliminar registros de PTI.');
+        }
+
+        $userId = $pti->seguimiento->user_id;
+        $pti->delete();
+
+        return redirect()->route('titulacion.index', ['ver' => $userId, 'tab' => 'proceso', 'paso' => 'pti_datos'])
+            ->with('success', 'Registro de PTI eliminado.');
     }
 
     /**

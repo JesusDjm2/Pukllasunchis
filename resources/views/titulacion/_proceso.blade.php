@@ -333,6 +333,18 @@
                                 <div><dt>PTI</dt><dd>N° {{ $pti->numero }} · {{ \App\Models\Titulacion\Pti::ETAPAS[$pti->etapa] ?? $pti->etapa }}</dd></div>
                             </dl>
 
+                            @if (\App\Services\Titulacion\AreasTitulacion::puede('secretaria'))
+                                <div class="mb-3">
+                                    <form method="POST" action="{{ route('titulacion.pti.eliminar', $pti->id) }}" class="d-inline"
+                                          data-confirm="Se eliminará este registro de PTI (N° {{ $pti->numero }}). Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar registro de PTI?">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash-alt mr-1"></i>Eliminar registro de PTI (Secretaría)
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
+
                             <div class="tp-subtitulo">RD de aprobación del PTI</div>
                             @include('titulacion._rd_slot', [
                                 'etiqueta' => 'RD de aprobación', 'res' => $rdDe('PTI'), 'plantilla' => 'aprobacion_pti',
