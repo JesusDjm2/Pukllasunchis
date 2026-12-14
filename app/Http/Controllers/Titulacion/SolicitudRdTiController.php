@@ -56,25 +56,7 @@ class SolicitudRdTiController extends Controller
 
         $base = Solicitud::deTipo(Solicitud::RD_TI);
         $registros = $q->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString();
-
-        $userIds = $registros->getCollection()
-            ->flatMap(fn (Solicitud $s) => array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]))
-            ->unique()
-            ->values();
-
-        $seguimientos = SeguimientoTitulacion::with(['user', 'resoluciones'])
-            ->whereIn('user_id', $userIds)
-            ->get()
-            ->keyBy('user_id');
-
-        $usuarios = User::whereIn('id', $userIds)->get()->keyBy('id');
-
-        $rdsPorSolicitud = [];
-        $destinatariosPorSolicitud = [];
-        foreach ($registros as $r) {
-            $rdsPorSolicitud[$r->id] = $this->resolucionesParaSolicitud($r, $seguimientos);
-            $destinatariosPorSolicitud[$r->id] = $this->destinatariosParaSolicitud($r, $usuarios);
-        }
+        [$rdsPorSolicitud, $destinatariosPorSolicitud] = self::datosCorreoParaSolicitudes($registros->getCollection());
 
         return view('titulacion.solicitudes-rd-ti.index', [
             'registros' => $registros,
@@ -88,6 +70,40 @@ class SolicitudRdTiController extends Controller
             'rdsPorSolicitud' => $rdsPorSolicitud,
             'destinatariosPorSolicitud' => $destinatariosPorSolicitud,
         ]);
+    }
+
+    /**
+     * Prepara las RDs previas y los destinatarios para una colección de solicitudes de RD de TI.
+     *
+     * @param  Collection<int, Solicitud>  $solicitudes
+     * @return array{0: array<int, Collection<int, array<string, mixed>>>, 1: array<int, array<int, array{email: string, nombre: string, user: ?User}>>}
+     */
+    public static function datosCorreoParaSolicitudes(Collection $solicitudes): array
+    {
+        if ($solicitudes->isEmpty()) {
+            return [[], []];
+        }
+
+        $userIds = $solicitudes
+            ->flatMap(fn (Solicitud $s) => array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]))
+            ->unique()
+            ->values();
+
+        $seguimientos = SeguimientoTitulacion::with(['user', 'resoluciones'])
+            ->whereIn('user_id', $userIds)
+            ->get()
+            ->keyBy('user_id');
+
+        $usuarios = User::whereIn('id', $userIds)->get()->keyBy('id');
+
+        $rdsPorSolicitud = [];
+        $destinatariosPorSolicitud = [];
+        foreach ($solicitudes as $r) {
+            $rdsPorSolicitud[$r->id] = self::resolucionesParaSolicitud($r, $seguimientos);
+            $destinatariosPorSolicitud[$r->id] = self::destinatariosParaSolicitud($r, $usuarios);
+        }
+
+        return [$rdsPorSolicitud, $destinatariosPorSolicitud];
     }
 
     public function atender(Request $request, Solicitud $solicitud)
@@ -109,7 +125,7 @@ class SolicitudRdTiController extends Controller
             'mensaje_correo' => 'mensaje del correo',
         ]);
 
-        $volver = redirect()->route('titulacion.solicitudes-rd-ti.index', ['resaltar' => $solicitud->id]);
+        $volver = $this->rutaRetorno($request, $solicitud);
         if ($solicitud->tipo !== Solicitud::RD_TI || $solicitud->estado !== 'recibida') {
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
         }
@@ -151,7 +167,7 @@ class SolicitudRdTiController extends Controller
     public function enviarCorreo(Request $request, Solicitud $solicitud)
     {
         abort_unless($solicitud->tipo === Solicitud::RD_TI, 404);
-        $volver = redirect()->route('titulacion.solicitudes-rd-ti.index', ['resaltar' => $solicitud->id]);
+        $volver = $this->rutaRetorno($request, $solicitud);
 
         $data = $request->validate($this->reglasCorreo(), $this->mensajesValidacionCorreo(), [
             'asunto' => 'asunto del correo',
@@ -176,7 +192,7 @@ class SolicitudRdTiController extends Controller
     public function observar(Request $request, Solicitud $solicitud)
     {
         $data = $request->validate(['observacion' => 'required|string|min:5|max:1500'], [], ['observacion' => 'observación']);
-        $volver = redirect()->route('titulacion.solicitudes-rd-ti.index', ['resaltar' => $solicitud->id]);
+        $volver = $this->rutaRetorno($request, $solicitud);
         if ($solicitud->tipo !== Solicitud::RD_TI || $solicitud->estado !== 'recibida') {
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
         }
@@ -253,13 +269,20 @@ class SolicitudRdTiController extends Controller
         ];
     }
 
+    private function rutaRetorno(Request $request, Solicitud $solicitud)
+    {
+        return $request->input('volver_a') === 'general'
+            ? redirect()->route('titulacion.solicitudes.index')
+            : redirect()->route('titulacion.solicitudes-rd-ti.index', ['resaltar' => $solicitud->id]);
+    }
+
     /**
      * RDs del seguimiento de los integrantes (prioriza RD de Exposición de TI con documento).
      *
      * @param  Collection<int, SeguimientoTitulacion>  $seguimientos
      * @return Collection<int, array<string, mixed>>
      */
-    private function resolucionesParaSolicitud(Solicitud $s, Collection $seguimientos): Collection
+    private static function resolucionesParaSolicitud(Solicitud $s, Collection $seguimientos): Collection
     {
         $ids = array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]));
 
@@ -302,7 +325,7 @@ class SolicitudRdTiController extends Controller
      * @param  Collection<int, User>  $usuarios
      * @return array<int, array{email: string, nombre: string, user: ?User}>
      */
-    private function destinatariosParaSolicitud(Solicitud $s, Collection $usuarios): array
+    private static function destinatariosParaSolicitud(Solicitud $s, Collection $usuarios): array
     {
         $lista = [];
         $agregar = function (?string $email, string $nombre, ?User $u = null) use (&$lista): void {
@@ -368,7 +391,7 @@ class SolicitudRdTiController extends Controller
 
         $ids = array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]));
         $usuarios = User::whereIn('id', $ids)->get();
-        $destinatarios = collect($this->destinatariosParaSolicitud($s, $usuarios->keyBy('id')))
+        $destinatarios = collect(self::destinatariosParaSolicitud($s, $usuarios->keyBy('id')))
             ->keyBy(fn ($d) => mb_strtolower($d['email']));
 
         $mailer = Remitente::mailer('secretaria');

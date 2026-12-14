@@ -107,9 +107,10 @@ class BandejasSolicitudes
                 'url' => route('titulacion.solicitudes-fecha-exposicion.index', ['resaltar' => $s->id]),
             ]);
 
-        $rdTi = Solicitud::deTipo(Solicitud::RD_TI)->where('estado', 'recibida')->with('solicitante')->get()
+        $rdTi = Solicitud::deTipo(Solicitud::RD_TI)->where('estado', 'recibida')->with(['solicitante', 'seguimiento.tesis', 'atendidoPor'])->get()
             ->map(fn (Solicitud $s) => [
                 'tipo' => 'rd-ti',
+                'solicitud' => $s,
                 'fecha' => $s->created_at,
                 'quien' => $s->solicitante ? trim($s->solicitante->apellidos.', '.$s->solicitante->name) : (implode('; ', $s->nombresIntegrantes()) ?: '—'),
                 'detalle' => 'R.D. de aprobación de TI: “'.Str::limit((string) $s->titulo, 90).'”',

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Models\Titulacion\Solicitud;
+use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\BandejasSolicitudes;
 use App\Services\Titulacion\ReconocerPersonas;
 use Illuminate\Http\Request;
@@ -36,7 +37,18 @@ class SolicitudesController extends Controller
 
     public function index()
     {
-        return view('titulacion.solicitudes.index', ['pendientes' => BandejasSolicitudes::porAtender()]);
+        $pendientes = BandejasSolicitudes::porAtender();
+        $rdTiSolicitudes = $pendientes->where('tipo', 'rd-ti')->pluck('solicitud')->filter()->values();
+        [$rdsPorSolicitud, $destinatariosPorSolicitud] = SolicitudRdTiController::datosCorreoParaSolicitudes($rdTiSolicitudes);
+
+        return view('titulacion.solicitudes.index', [
+            'pendientes' => $pendientes,
+            'rdsPorSolicitud' => $rdsPorSolicitud,
+            'destinatariosPorSolicitud' => $destinatariosPorSolicitud,
+            'puedeAtenderRdTi' => AreasTitulacion::puedeRuta('titulacion.solicitudes-rd-ti.atender'),
+            'puedeCorreoRdTi' => AreasTitulacion::puedeRuta('titulacion.solicitudes-rd-ti.correo'),
+            'puedeEditar' => AreasTitulacion::puedeRuta('titulacion.solicitudes.editar'),
+        ]);
     }
 
     public function editar(Solicitud $solicitud)

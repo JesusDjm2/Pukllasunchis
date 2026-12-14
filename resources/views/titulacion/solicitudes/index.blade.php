@@ -35,6 +35,10 @@
 
         <div class="al-ui">
             @include('titulacion.solicitudes._pestanas')
+            @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
+            @if (session('warning'))<div class="al-aviso is-espera"><i class="fas fa-exclamation-triangle"></i><div>{{ session('warning') }}</div></div>@endif
+            @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-exclamation-circle"></i><div>{{ session('error') }}</div></div>@endif
+            @if ($errors->any())<div class="al-aviso is-mal"><i class="fas fa-exclamation-circle"></i><div>{{ $errors->first() }}</div></div>@endif
         </div>
 
         <section class="tl-tabla-card">
@@ -48,8 +52,10 @@
                             @php
                                 [$titulo, $icono, , , $area] = BandejasSolicitudes::PESTANAS[$p['tipo']];
                                 $quedan = $p['limite'] ? DiasHabiles::restantes($p['limite']) : null;
+                                $solRdTi = $p['tipo'] === 'rd-ti' ? ($p['solicitud'] ?? null) : null;
+                                $abiertaRdTi = $solRdTi && (string) old('fila') === (string) $solRdTi->id;
                             @endphp
-                            <tr class="ca-fila">
+                            <tr class="ca-fila {{ $abiertaRdTi ? 'is-resaltada' : '' }}" @if ($solRdTi) id="rdti-{{ $solRdTi->id }}" @endif>
                                 <td class="ca-c-fecha">
                                     <strong>{{ $p['fecha']->format('d/m/Y') }}</strong>
                                     <small>{{ $p['fecha']->diffForHumans() }}</small>
@@ -67,8 +73,32 @@
                                 </td>
                                 <td>{{ $p['quien'] }}@if ($p['origen'] === 'formulario')<span class="ca-origen">Formulario de Google</span>@endif</td>
                                 <td><small>{{ $p['detalle'] }}</small></td>
-                                <td class="ca-acciones"><a href="{{ $p['url'] }}" class="btn btn-sm tp-btn">Abrir <i class="fas fa-arrow-right fa-xs ml-1"></i></a></td>
+                                <td class="ca-acciones">
+                                    @if ($solRdTi)
+                                        <button type="button" class="btn btn-sm tp-btn {{ $puedeAtenderRdTi ? '' : 'tp-btn--claro' }} js-ca-revisar" aria-expanded="{{ $abiertaRdTi ? 'true' : 'false' }}" aria-controls="gen-rdti-{{ $solRdTi->id }}-det">
+                                            <i class="fas fa-chevron-down mr-1"></i>{{ $puedeAtenderRdTi ? 'Atender' : 'Ver' }}
+                                        </button>
+                                        <a href="{{ $p['url'] }}" class="btn btn-sm tp-btn tp-btn--claro" title="Abrir en la pestaña de R.D. de aprobación de TI"><i class="fas fa-external-link-alt"></i></a>
+                                    @else
+                                        <a href="{{ $p['url'] }}" class="btn btn-sm tp-btn">Abrir <i class="fas fa-arrow-right fa-xs ml-1"></i></a>
+                                    @endif
+                                </td>
                             </tr>
+                            @if ($solRdTi)
+                                <tr class="ca-detalle {{ $abiertaRdTi ? 'is-resaltada' : '' }}" id="gen-rdti-{{ $solRdTi->id }}-det" @unless ($abiertaRdTi) hidden @endunless>
+                                    <td colspan="5">
+                                        @include('titulacion.solicitudes-rd-ti._detalle_fila', [
+                                            'r' => $solRdTi,
+                                            'rdsPorSolicitud' => $rdsPorSolicitud,
+                                            'destinatariosPorSolicitud' => $destinatariosPorSolicitud,
+                                            'puedeAtender' => $puedeAtenderRdTi,
+                                            'puedeCorreo' => $puedeCorreoRdTi,
+                                            'puedeEditar' => $puedeEditar,
+                                            'volverA' => 'general',
+                                        ])
+                                    </td>
+                                </tr>
+                            @endif
                         @empty
                             <tr><td colspan="5" class="text-center text-muted py-4"><i class="fas fa-check-circle mr-1"></i>No hay solicitudes pendientes.</td></tr>
                         @endforelse
@@ -77,4 +107,7 @@
             </div>
         </section>
     </div>
+
+    <script src="{{ asset('js/pk-bandeja.js') }}?v={{ filemtime(public_path('js/pk-bandeja.js')) }}"></script>
+    @include('titulacion.solicitudes-rd-ti._correo_rd_js')
 @endsection
