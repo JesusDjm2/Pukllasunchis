@@ -1332,3 +1332,26 @@ body.dim-mode .tl-hero__grupo { color: var(--lm-acento-claro, #f8b9d4); border-l
 .tl .ca-tabla:has(.ca-detalle, .ca-detalle-fila) tbody tr.ca-fila:nth-child(4n+3) > td,
 .tl .ca-tabla:not(:has(.ca-detalle, .ca-detalle-fila)) tbody tr.ca-fila:nth-child(even) > td { background-color: color-mix(in srgb, var(--t-azul) 6%, var(--t-fondo)) !important; }
 .tl .ca-tabla tbody tr.ca-fila:hover > td { background-color: color-mix(in srgb, var(--t-azul) 13%, var(--t-fondo)) !important; }
+/* Pestaña activa bien diferenciada en las bandejas de solicitudes */
+.al-ui .tl-sol-tabs .al-tab.is-activa {
+    background: var(--al-petroleo, #1e3a5f) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .18);
+}
+.al-ui .tl-sol-tabs .al-tab.is-activa i { color: #fbbf24 !important; }
+.al-ui .tl-sol-tabs .al-tab.is-activa .al-tab-marca {
+    background: rgba(255, 255, 255, .22) !important;
+    color: #fff !important;
+}
+body.dark-mode .al-ui .tl-sol-tabs .al-tab.is-activa,
+body.dim-mode .al-ui .tl-sol-tabs .al-tab.is-activa {
+    background: var(--al-oro, #c9963b) !important;
+    color: #0f172a !important;
+}
+body.dark-mode .al-ui .tl-sol-tabs .al-tab.is-activa i,
+body.dim-mode .al-ui .tl-sol-tabs .al-tab.is-activa i { color: #0f172a !important; }
+body.dark-mode .al-ui .tl-sol-tabs .al-tab.is-activa .al-tab-marca,
+body.dim-mode .al-ui .tl-sol-tabs .al-tab.is-activa .al-tab-marca {
+    background: rgba(15, 23, 42, .18) !important;
+    color: #0f172a !important;
+}
