@@ -67,6 +67,10 @@ class MineduReportesService
                 $q->where('perfil', 'Estudiante')
                     ->whereHas('ciclo', fn ($cq) => $cq->whereIn('nombre', self::CICLOS_PROYECTOS));
             })
+            ->where(function ($q) {
+                $q->whereHas('pti', fn ($pq) => $pq->whereNotNull('rd_pti')->where('rd_pti', '!=', ''))
+                    ->orWhereHas('resoluciones', fn ($rq) => $rq->where('tipo', 'PTI')->whereNotNull('numero_rd')->where('numero_rd', '!=', ''));
+            })
             ->orderByDesc('id')
             ->get();
 

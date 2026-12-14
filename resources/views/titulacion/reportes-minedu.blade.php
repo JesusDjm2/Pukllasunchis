@@ -564,8 +564,8 @@
                         <input type="text" id="rm-search-input" placeholder="Buscar nombre, DNI, programa o grado...">
                     </div>
                     @if ($puedeCompletar)
-                        <button type="button" class="rm-act-btn rm-act-btn--primary" style="height:31px; padding:0 .75rem;" data-toggle="modal" data-target="#rmModalImportarFechas" data-bs-toggle="modal" data-bs-target="#rmModalImportarFechas" title="Importar masivamente fechas de diploma desde Excel de Plantilla 2">
-                            <i class="fas fa-file-upload"></i><span>Importar fechas Excel</span>
+                        <button type="button" class="rm-act-btn rm-act-btn--primary" style="height:31px; padding:0 .75rem;" data-toggle="modal" data-target="#rmModalImportarFechas" data-bs-toggle="modal" data-bs-target="#rmModalImportarFechas" title="Importar fechas o sincronizar datos desde Excel">
+                            <i class="fas fa-file-upload"></i><span>Sincronizar desde Excel</span>
                         </button>
                     @endif
                 </div>
