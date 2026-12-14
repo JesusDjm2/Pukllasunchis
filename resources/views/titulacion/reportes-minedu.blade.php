@@ -384,6 +384,11 @@
                         <i class="fas fa-search"></i>
                         <input type="text" id="rm-search-input" placeholder="Buscar nombre, DNI, título o RD...">
                     </div>
+                    @if ($puedeCompletar)
+                        <button type="button" class="rm-act-btn rm-act-btn--primary" style="height:31px; padding:0 .75rem;" data-toggle="modal" data-target="#rmModalImportarFechas" data-bs-toggle="modal" data-bs-target="#rmModalImportarFechas" title="Importar fechas o sincronizar datos desde Excel">
+                            <i class="fas fa-file-upload"></i><span>Sincronizar desde Excel</span>
+                        </button>
+                    @endif
                 </div>
             </div>
             @if ($puedeCompletar && count($filas1) > 0)
