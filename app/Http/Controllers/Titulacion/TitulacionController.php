@@ -729,7 +729,7 @@ class TitulacionController extends Controller
      */
     private function vincularSinDniACuentas($grupos)
     {
-        $sinCuenta = $grupos->filter(fn ($g) => blank($g->first()->dni) && ! $g->firstWhere('user_id', '!=', null));
+        $sinCuenta = $grupos->filter(fn ($g) => ! $g->firstWhere('user_id', '!=', null));
         if ($sinCuenta->isEmpty()) {
             return $grupos;
         }
@@ -738,7 +738,9 @@ class TitulacionController extends Controller
             explode(' ', preg_replace('/[^A-Z]+/', ' ', strtoupper(\Illuminate\Support\Str::ascii((string) $t)))),
             fn ($p) => strlen($p) > 2 && ! in_array($p, ['DEL', 'LOS', 'LAS'], true)
         )));
-        $parecida = fn ($a, $b) => $a === $b || (strlen($a) >= 5 && strlen($b) >= 5 && levenshtein($a, $b) <= 1);
+        $parecida = fn ($a, $b) => $a === $b
+            || (strlen($a) >= 5 && strlen($b) >= 5 && levenshtein($a, $b) <= 1)
+            || (strlen($a) >= 6 && strlen($b) >= 6 && $a[0] === $b[0] && levenshtein($a, $b) <= 2);
         // Misma regla que NombresImportados::mismaPersona (todas las palabras del nombre más corto), con erratas.
         $mismaPersona = function (array $pa, array $pb) use ($parecida) {
             [$corto, $largo] = count($pa) <= count($pb) ? [$pa, $pb] : [$pb, $pa];
@@ -799,17 +801,29 @@ class TitulacionController extends Controller
      */
     private function pendientesAgrupados()
     {
-        $huella = collect([Importacion::query(), User::query(), Programa::query()])
+        $huella = collect([Importacion::query(), User::query(), Programa::query(), SeguimientoTitulacion::query()])
             ->map(fn ($q) => implode('.', (array) $q->toBase()->selectRaw('COUNT(*) c, MAX(id) i, MAX(updated_at) u')->first()))
             ->implode('|');
 
         return cache()->remember('titulacion.pendientes.'.md5($huella), now()->addDay(), fn () => $this->calcularPendientesAgrupados());
     }
 
+    private static function normalizarDniClave(?string $dni): string
+    {
+        $d = preg_replace('/\D/', '', str_ireplace('O', '0', (string) $dni));
+
+        return strlen($d) >= 7 ? str_pad($d, 8, '0', STR_PAD_LEFT) : '';
+    }
+
     private function calcularPendientesAgrupados()
     {
         // DNI que ya tienen cuenta: crear otra con el mismo DNI fallaría (ver crearCuentasMasivo).
-        $cuentaPorDni = User::whereNotNull('dni')->where('dni', '!=', '')->pluck('id', 'dni');
+        $cuentaPorDni = User::whereNotNull('dni')->where('dni', '!=', '')->get(['id', 'dni'])
+            ->mapWithKeys(function (User $u) {
+                $k = self::normalizarDniClave($u->dni);
+
+                return $k !== '' ? [$k => $u->id] : [];
+            });
 
         // Sin datos_originales (~6 MB de JSON que aquí no se usa).
         return Importacion::whereIn('estado_match', ['sin_match', 'vinculado'])
@@ -821,11 +835,18 @@ class TitulacionController extends Controller
             // Encabezados de promoción de los expedientes de Marilyn
             // ("2016-I al 2021-II" en la columna de nombre): no son personas.
             ->reject(fn (Importacion $imp) => NombresImportados::esFilaDeEncabezado($imp->nombre_estudiante, $imp->dni))
-            ->groupBy(fn (Importacion $imp) => $imp->dni ?: $imp->nombre_normalizado)
+            ->groupBy(fn (Importacion $imp) => self::normalizarDniClave($imp->dni) ?: ($imp->dni ?: $imp->nombre_normalizado))
             ->pipe(fn ($grupos) => $this->unirFilasSinDni($grupos))
             ->pipe(fn ($grupos) => $this->vincularSinDniACuentas($grupos))
             ->map(function ($grupo) use ($cuentaPorDni) {
                 $vinculado = $grupo->first(fn (Importacion $i) => $i->user_id);
+                if (! $vinculado) {
+                    $dniNorm = self::normalizarDniClave($grupo->first()->dni);
+                    if ($dniNorm !== '' && isset($cuentaPorDni[$dniNorm])) {
+                        $uid = $cuentaPorDni[$dniNorm];
+                        $grupo->each(fn (Importacion $fila) => $fila->user_id = $uid);
+                    }
+                }
                 $conProgramaOPeriodo = $grupo->first(fn (Importacion $i) => ! empty($i->datos_normalizados['programa'] ?? null));
 
                 // Nombres/apellidos separados de forma CONFIABLE: solo si algún

@@ -56,7 +56,9 @@ class NombresImportados
         $pa = self::palabras($a);
         $pb = self::palabras($b);
         [$corto, $largo] = count($pa) <= count($pb) ? [$pa, $pb] : [$pb, $pa];
-        $parecida = fn ($x, $y) => $x === $y || (strlen($x) >= 5 && strlen($y) >= 5 && levenshtein($x, $y) <= 1);
+        $parecida = fn ($x, $y) => $x === $y
+            || (strlen($x) >= 5 && strlen($y) >= 5 && levenshtein($x, $y) <= 1)
+            || (strlen($x) >= 6 && strlen($y) >= 6 && $x[0] === $y[0] && levenshtein($x, $y) <= 2);
         $iguales = count(array_filter($corto, fn ($x) => array_filter($largo, fn ($y) => $parecida($x, $y)) !== []));
 
         return $iguales >= 2 && $iguales === count($corto);
