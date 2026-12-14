@@ -806,6 +806,7 @@ Route::middleware('auth')->group(function () {
                 ->whereNumber('plantilla')->name('reportes-minedu.descargar');
             Route::post('/reportes-minedu/{seguimiento}/tipo-trabajo', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'actualizarTipoTrabajo'])->name('reportes-minedu.tipo-trabajo.actualizar');
 Route::post('/reportes-minedu/{seguimiento}/completar', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'completar'])->name('reportes-minedu.completar');
+            Route::post('/reportes-minedu/completar-masivo', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'completarMasivo'])->name('reportes-minedu.completar-masivo');
             Route::post('/reportes-minedu/importar-fechas', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'importarFechas'])->name('reportes-minedu.importar-fechas');
             Route::post('/reportes-minedu/importar-ppd-general', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'importarArchivoGeneralPpd'])->name('reportes-minedu.importar-ppd-general');
             Route::post('/reportes-minedu/publicaciones', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'storePublicacion'])->name('reportes-minedu.publicaciones.store');

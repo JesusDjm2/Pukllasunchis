@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Titulacion;
 use App\Http\Controllers\Controller;
 use App\Models\Titulacion\Publicacion;
 use App\Models\Titulacion\SeguimientoTitulacion;
+use App\Services\Titulacion\GrupoTitulacion;
 use App\Services\Titulacion\MineduReportesService;
 use Illuminate\Http\Request;
 use PhpOffice\PhpSpreadsheet\IOFactory;
@@ -140,6 +141,15 @@ class ReportesMineduController extends Controller
             }
             if ($ptiUpdate) {
                 $pti->update($ptiUpdate);
+                foreach (GrupoTitulacion::companeros($seguimiento) as $comp) {
+                    if ($compSeg = $comp->seguimientoTitulacion) {
+                        $compPti = $compSeg->pti ?: \App\Models\Titulacion\Pti::firstOrCreate(['seguimiento_id' => $compSeg->id]);
+                        $compPti->update($ptiUpdate);
+                        if (isset($ptiUpdate['titulo']) && $compSeg->tesis) {
+                            $compSeg->tesis->update(['titulo' => $ptiUpdate['titulo']]);
+                        }
+                    }
+                }
             }
         } else {
             if (array_key_exists('periodo_estudios', $data) && filled($data['periodo_estudios'])) {
@@ -159,6 +169,47 @@ class ReportesMineduController extends Controller
         $nombre = trim(($user->apellidos ?? '').' '.($user->name ?? ''));
 
         return back()->with('success', 'Datos actualizados para '.($nombre ?: 'el registro').'. Ya puedes exportar el Excel actualizado.');
+    }
+
+    /** Completa en lote la fecha de RD PTI (y opcionalmente culminación) para varios estudiantes de Plantilla 1. */
+    public function completarMasivo(Request $request)
+    {
+        $data = $request->validate([
+            'seguimiento_ids' => 'required|array|min:1',
+            'seguimiento_ids.*' => 'integer|exists:seguimiento_titulacion,id',
+            'fecha_pti' => 'required|date',
+            'fecha_vencimiento' => 'nullable|date',
+        ], [
+            'seguimiento_ids.required' => 'Selecciona al menos un estudiante de la tabla.',
+            'fecha_pti.required' => 'Ingresa la Fecha de emisión de la RD PTI.',
+        ]);
+
+        $actualizados = [];
+        $seguimientos = SeguimientoTitulacion::with('pti')->whereIn('id', $data['seguimiento_ids'])->get();
+
+        foreach ($seguimientos as $seg) {
+            $grupo = collect([$seg])->concat(
+                GrupoTitulacion::companeros($seg)->map(fn ($u) => $u->seguimientoTitulacion)->filter()
+            );
+            foreach ($grupo as $miembro) {
+                if (isset($actualizados[$miembro->id])) {
+                    continue;
+                }
+                $pti = $miembro->pti ?: \App\Models\Titulacion\Pti::firstOrCreate(['seguimiento_id' => $miembro->id]);
+                $upd = ['fecha_pti' => $data['fecha_pti']];
+                if (! empty($data['fecha_vencimiento'])) {
+                    if ($pti->vencimiento_ampliado) {
+                        $upd['vencimiento_ampliado'] = $data['fecha_vencimiento'];
+                    } else {
+                        $upd['fecha_vencimiento'] = $data['fecha_vencimiento'];
+                    }
+                }
+                $pti->update($upd);
+                $actualizados[$miembro->id] = true;
+            }
+        }
+
+        return back()->with('success', 'Se actualizó la fecha RD PTI en lote para '.count($actualizados).' estudiante(s). Ya puedes exportar el Excel.');
     }
 
     /**

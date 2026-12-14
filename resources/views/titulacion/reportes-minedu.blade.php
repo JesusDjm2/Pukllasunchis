@@ -386,10 +386,37 @@
                     </div>
                 </div>
             </div>
+            @if ($puedeCompletar && count($filas1) > 0)
+                <form method="POST" action="{{ route('titulacion.reportes-minedu.completar-masivo') }}" id="rmBulkForm"
+                      class="d-flex flex-wrap align-items-end px-3 py-2 border-top border-bottom bg-light" style="gap:.65rem;">
+                    @csrf
+                    <div>
+                        <span class="small font-weight-bold d-block text-muted">Completar fecha RD PTI en lote</span>
+                        <span class="small text-primary font-weight-bold" id="rmBulkCount">0 seleccionados</span>
+                    </div>
+                    <div>
+                        <label class="small font-weight-bold mb-0 d-block" for="rmBulkFechaPti">Fecha emisión RD PTI</label>
+                        <input type="date" name="fecha_pti" id="rmBulkFechaPti" class="form-control form-control-sm" required>
+                    </div>
+                    <div>
+                        <label class="small font-weight-bold mb-0 d-block" for="rmBulkFechaFin">Fecha culminación <span class="text-muted font-weight-normal">(opcional · +2 años)</span></label>
+                        <input type="date" name="fecha_vencimiento" id="rmBulkFechaFin" class="form-control form-control-sm">
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary" id="rmBulkSubmit" disabled>
+                        <i class="fas fa-check-double mr-1"></i>Aplicar a seleccionados
+                    </button>
+                </form>
+            @endif
             <div class="table-responsive">
                 <table class="rm-table" id="rm-data-table">
                     <thead>
                         <tr>
+                            @if ($puedeCompletar)
+                                <th style="width:2.2rem;">
+                                    <input type="checkbox" id="rmSelectAll" title="Marcar todos los visibles"
+                                           onchange="document.querySelectorAll('#rm-data-table tbody tr').forEach(function(tr){if(tr.style.display!=='none'){var cb=tr.querySelector('.rm-bulk-cb');if(cb)cb.checked=this.checked;}},this);rmActualizarConteo();">
+                                </th>
+                            @endif
                             <th>#</th>
                             <th>Validación / Acción</th>
                             <th>Mod.</th>
@@ -421,6 +448,11 @@
                                 $searchBlob = mb_strtolower($f['nombre_completo'].' '.$f['celdas']['C'].' '.$f['celdas']['A'].' '.$f['celdas']['J'].' '.($f['celdas']['O'] ?? ''), 'UTF-8');
                             @endphp
                             <tr data-status="{{ $tieneAlerta ? 'alerta' : 'listo' }}" data-mod="{{ $f['modalidad'] }}" data-search="{{ $searchBlob }}">
+                                @if ($puedeCompletar)
+                                    <td>
+                                        <input type="checkbox" name="seguimiento_ids[]" value="{{ $f['seguimiento_id'] }}" form="rmBulkForm" class="rm-bulk-cb" onchange="rmActualizarConteo()">
+                                    </td>
+                                @endif
                                 <td class="text-muted">{{ $i + 1 }}</td>
                                 <td>
                                     <div class="rm-val {{ $tieneAlerta ? '' : 'rm-val--ok' }}">
@@ -895,6 +927,13 @@
 @endif
 
 <script>
+function rmActualizarConteo() {
+    var cbs = document.querySelectorAll('.rm-bulk-cb:checked');
+    var lbl = document.getElementById('rmBulkCount');
+    var btn = document.getElementById('rmBulkSubmit');
+    if (lbl) lbl.textContent = cbs.length + ' seleccionado' + (cbs.length === 1 ? '' : 's');
+    if (btn) btn.disabled = cbs.length === 0;
+}
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('.js-rm-completar').forEach(btn => {
         btn.addEventListener('click', () => {

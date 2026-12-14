@@ -136,6 +136,7 @@ class AreasTitulacion
         'reportes-minedu.publicaciones.destroy' => self::INVESTIGACION,
         'reportes-minedu.tipo-trabajo.actualizar' => self::INVESTIGACION,
         'reportes-minedu.completar' => self::AMBAS,
+        'reportes-minedu.completar-masivo' => self::AMBAS,
         'reportes-minedu.importar-fechas' => self::AMBAS,
         'reportes-minedu.importar-ppd-general' => self::AMBAS,
     ];
