@@ -110,7 +110,7 @@ class SolicitudRdTiController extends Controller
     {
         $enviarCorreo = $request->boolean('enviar_correo');
         $rules = [
-            'numero_rd' => 'nullable|string|max:100',
+            'numero_rd' => 'nullable|string|max:255',
             'mensaje' => 'nullable|string|max:1500',
             'enviar_correo' => 'nullable|boolean',
         ];
@@ -251,7 +251,7 @@ class SolicitudRdTiController extends Controller
             'resolucion_id' => 'nullable|integer',
             'destinatarios' => 'required|array|min:1',
             'destinatarios.*' => 'email',
-            'asunto' => 'required|string|max:200',
+            'asunto' => 'required|string|max:255',
             'mensaje_correo' => 'required|string|max:5000',
             'pdf' => 'nullable|file|mimes:pdf|max:10240',
         ];

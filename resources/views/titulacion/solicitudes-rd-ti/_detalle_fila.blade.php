@@ -50,7 +50,7 @@
                 <input type="hidden" name="fila" value="{{ $r->id }}">
                 @if ($volverA)<input type="hidden" name="volver_a" value="{{ $volverA }}">@endif
                 <label class="rt-campo">N° de R.D. <small>(opcional; también puedes emitirla en su ficha)</small>
-                    <input type="text" name="numero_rd" maxlength="100" placeholder="Ej.: 0125-2026-DG-EESPP" class="form-control form-control-sm" value="{{ old('fila') == $r->id ? old('numero_rd') : $rdNumDef }}">
+                    <input type="text" name="numero_rd" placeholder="Ej.: 0125-2026-DG-EESPP" class="form-control form-control-sm" value="{{ old('fila') == $r->id ? old('numero_rd') : $rdNumDef }}">
                 </label>
                 <label class="rt-campo">Mensaje para la intranet <small>(opcional)</small>
                     <textarea name="mensaje" rows="2" maxlength="1500" class="form-control form-control-sm">{{ old('fila') == $r->id ? old('mensaje') : '' }}</textarea>

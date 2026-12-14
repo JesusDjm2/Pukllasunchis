@@ -56,7 +56,7 @@
     </div>
 
     <label class="rt-campo">Asunto del correo
-        <input type="text" name="asunto" maxlength="200" class="form-control form-control-sm js-rdti-asunto"
+        <input type="text" name="asunto" maxlength="255" class="form-control form-control-sm js-rdti-asunto"
             value="{{ $esFilaOld && old('asunto') !== null ? old('asunto') : $sugerencia['asunto'] }}">
     </label>
 
