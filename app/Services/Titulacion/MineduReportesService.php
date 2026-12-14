@@ -688,6 +688,9 @@ class MineduReportesService
                 $sheet->getCell($col.$r)->setValue(null);
             }
         }
+        if ($highestRow >= 2) {
+            $sheet->getStyle("A2:{$maxCol}{$highestRow}")->getFont()->getColor()->setRGB('000000');
+        }
 
         $filas = match ($numeroPlantilla) {
             1 => $this->datosPlantilla1($anio, $modalidad),
