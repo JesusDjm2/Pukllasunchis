@@ -276,8 +276,10 @@
                         @if (! $pti)
                             <div class="tp-vacio tp-vacio--accion">
                                 <i class="fas fa-play-circle"></i>
-                                <p>Aún no tiene PTI. Al iniciar el proceso se registran los datos del PTI, se genera su <strong>N° de expediente</strong> y se arma el grupo (o se hace individual).</p>
-                                <a href="{{ route('titulacion.inicio.crear', $egresado->id) }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('investigacion')) hidden @endunless class="btn tp-btn"><i class="fas fa-play mr-1"></i>Iniciar proceso</a>
+                                <p>Aún no tiene PTI activo. Al registrar el PTI se guardan sus datos, su <strong>N° de expediente</strong> y su grupo (o individual).</p>
+                                <a href="{{ route('titulacion.inicio.crear', $egresado->id) }}" @unless (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.inicio.crear')) hidden @endunless class="btn tp-btn">
+                                    <i class="fas fa-play mr-1"></i>{{ $seguimiento->numero_expediente ? 'Registrar nuevo PTI' : 'Iniciar proceso' }}
+                                </a>
                             </div>
                         @else
                             @php
