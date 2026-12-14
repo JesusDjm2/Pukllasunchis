@@ -806,7 +806,7 @@ class TitulacionController extends Controller
             ->map(fn ($q) => implode('.', (array) $q->toBase()->selectRaw('COUNT(*) c, MAX(id) i, MAX(updated_at) u')->first()))
             ->implode('|');
 
-        return cache()->remember('titulacion.pendientes.'.md5($huella), now()->addDay(), fn () => $this->calcularPendientesAgrupados());
+        return cache()->remember('titulacion.pendientes.v2.'.md5($huella), now()->addDay(), fn () => $this->calcularPendientesAgrupados());
     }
 
     private static function normalizarDniClave(?string $dni): string
@@ -2230,12 +2230,24 @@ class TitulacionController extends Controller
             'ids.*' => 'integer',
         ]);
 
-        $eliminados = Importacion::whereIn('id', $data['ids'])
-            ->whereIn('estado_match', ['sin_match', 'vinculado'])
+        $muestra = Importacion::whereIn('id', $data['ids'])->get(['id', 'dni', 'nombre_normalizado']);
+        $dnis = $muestra->pluck('dni')->filter()->unique()->values()->all();
+        $nombres = $muestra->filter(fn ($i) => blank($i->dni))->pluck('nombre_normalizado')->filter()->unique()->values()->all();
+
+        $eliminados = Importacion::whereIn('estado_match', ['sin_match', 'vinculado'])
+            ->where(function ($q) use ($data, $dnis, $nombres) {
+                $q->whereIn('id', $data['ids']);
+                if ($dnis !== []) {
+                    $q->orWhereIn('dni', $dnis);
+                }
+                if ($nombres !== []) {
+                    $q->orWhere(fn ($nq) => $nq->where(fn ($dq) => $dq->whereNull('dni')->orWhere('dni', ''))->whereIn('nombre_normalizado', $nombres));
+                }
+            })
             ->delete();
 
         return back()->with('success', $eliminados
-            ? 'Se quitó el registro de Pendientes de importación.'
+            ? "Se quitó el registro de Pendientes de importación ({$eliminados} fila(s))."
             : 'No había filas pendientes para quitar.');
     }
 
