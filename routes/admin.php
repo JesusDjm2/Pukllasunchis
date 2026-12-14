@@ -762,6 +762,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-rd-ti', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'index'])->name('solicitudes-rd-ti.index');
             Route::post('/solicitudes-rd-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'atender'])->name('solicitudes-rd-ti.atender');
             Route::post('/solicitudes-rd-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'observar'])->name('solicitudes-rd-ti.observar');
+            Route::post('/solicitudes-rd-ti/{solicitud}/correo', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'enviarCorreo'])->name('solicitudes-rd-ti.correo');
             // Solicitudes de registro en el Repositorio Institucional Digital (cód. 19).
             Route::get('/solicitudes-repositorio-ti', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'index'])->name('solicitudes-repositorio-ti.index');
             Route::post('/solicitudes-repositorio-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'atender'])->name('solicitudes-repositorio-ti.atender');

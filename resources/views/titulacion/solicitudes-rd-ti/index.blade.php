@@ -169,17 +169,40 @@
                                             </div>
 
                                             @if ($pendiente && $puedeAtender)
+                                                @php
+                                                    $rdsSol = $rdsPorSolicitud[$r->id] ?? collect();
+                                                    $destsSol = $destinatariosPorSolicitud[$r->id] ?? [];
+                                                    $rdDisp = $rdsSol->firstWhere('disponible', true);
+                                                    $rdNumDef = $rdDisp['numero_rd'] ?? ($rdsSol->first()['numero_rd'] ?? '');
+                                                    $enviarPorDefecto = old('fila') == $r->id ? (bool) old('enviar_correo') : (bool) $rdDisp;
+                                                @endphp
                                                 <span class="ca-lateral__titulo">Atender solicitud</span>
-                                                <form method="POST" action="{{ route('titulacion.solicitudes-rd-ti.atender', $r->id) }}" class="rt-atender">
+                                                <form method="POST" action="{{ route('titulacion.solicitudes-rd-ti.atender', $r->id) }}" enctype="multipart/form-data" class="rt-atender">
                                                     @csrf
                                                     <input type="hidden" name="fila" value="{{ $r->id }}">
                                                     <label class="rt-campo">N° de R.D. <small>(opcional; también puedes emitirla en su ficha)</small>
-                                                        <input type="text" name="numero_rd" maxlength="100" placeholder="Ej.: 0125-2026-DG-EESPP" class="form-control form-control-sm" value="{{ old('fila') == $r->id ? old('numero_rd') : '' }}">
+                                                        <input type="text" name="numero_rd" maxlength="100" placeholder="Ej.: 0125-2026-DG-EESPP" class="form-control form-control-sm" value="{{ old('fila') == $r->id ? old('numero_rd') : $rdNumDef }}">
                                                     </label>
-                                                    <label class="rt-campo">Mensaje para los tesistas <small>(opcional)</small>
+                                                    <label class="rt-campo">Mensaje para la intranet <small>(opcional)</small>
                                                         <textarea name="mensaje" rows="2" maxlength="1500" class="form-control form-control-sm">{{ old('fila') == $r->id ? old('mensaje') : '' }}</textarea>
                                                     </label>
-                                                    <button type="submit" class="btn tp-btn btn-block"><i class="fas fa-gavel mr-1"></i>Marcar como atendida</button>
+                                                    @if ($puedeCorreo)
+                                                        <div class="custom-control custom-checkbox mt-1">
+                                                            <input type="checkbox" class="custom-control-input js-rdti-toggle" id="enviar-correo-{{ $r->id }}" name="enviar_correo" value="1" @checked($enviarPorDefecto)>
+                                                            <label class="custom-control-label small font-weight-bold" for="enviar-correo-{{ $r->id }}">
+                                                                Responder por correo adjuntando la RD
+                                                            </label>
+                                                        </div>
+                                                        <fieldset class="border rounded p-2 bg-light js-rdti-fieldset" @if (! $enviarPorDefecto) hidden disabled @endif>
+                                                            @include('titulacion.solicitudes-rd-ti._correo_rd', [
+                                                                'r' => $r,
+                                                                'rds' => $rdsSol,
+                                                                'destinos' => $destsSol,
+                                                                'prefix' => 'atender-'.$r->id,
+                                                            ])
+                                                        </fieldset>
+                                                    @endif
+                                                    <button type="submit" class="btn tp-btn btn-block js-rdti-submit"><i class="fas fa-gavel mr-1"></i>{{ $enviarPorDefecto && $puedeCorreo ? 'Atender y enviar correo con RD' : 'Marcar como atendida' }}</button>
                                                 </form>
                                                 @if ($r->origen === 'sistema')
                                                     <details class="ca-observar">
@@ -191,6 +214,31 @@
                                                         </form>
                                                     </details>
                                                 @endif
+                                            @elseif ($r->estado === 'atendida' && $puedeCorreo)
+                                                @php
+                                                    $rdsSol = $rdsPorSolicitud[$r->id] ?? collect();
+                                                    $destsSol = $destinatariosPorSolicitud[$r->id] ?? [];
+                                                    $enviadoEn = $r->datos['correo_rd_enviado_en'] ?? null;
+                                                @endphp
+                                                <details class="ca-observar mt-2" @if (old('fila') == $r->id) open @endif>
+                                                    <summary>
+                                                        <i class="fas fa-envelope mr-1"></i>Responder por correo con RD
+                                                        @if ($enviadoEn)
+                                                            <span class="badge badge-success ml-1">Enviado {{ \Carbon\Carbon::parse($enviadoEn)->format('d/m/Y') }}</span>
+                                                        @endif
+                                                    </summary>
+                                                    <form method="POST" action="{{ route('titulacion.solicitudes-rd-ti.correo', $r->id) }}" enctype="multipart/form-data" class="rt-atender mt-2 p-2 border rounded bg-light">
+                                                        @csrf
+                                                        <input type="hidden" name="fila" value="{{ $r->id }}">
+                                                        @include('titulacion.solicitudes-rd-ti._correo_rd', [
+                                                            'r' => $r,
+                                                            'rds' => $rdsSol,
+                                                            'destinos' => $destsSol,
+                                                            'prefix' => 'correo-'.$r->id,
+                                                        ])
+                                                        <button type="submit" class="btn btn-sm tp-btn btn-block"><i class="fas fa-paper-plane mr-1"></i>Enviar correo con RD</button>
+                                                    </form>
+                                                </details>
                                             @endif
 
                                             @if ($fichaDe || $puedeEditar)
@@ -218,9 +266,60 @@
         (function () {
             var params = new URLSearchParams(location.search);
             var resaltar = params.get('resaltar');
-            if (!resaltar) return;
-            var fila = document.getElementById('rdti-' + resaltar);
-            if (fila) fila.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (resaltar) {
+                var fila = document.getElementById('rdti-' + resaltar);
+                if (fila) fila.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+
+            document.querySelectorAll('.js-rdti-toggle').forEach(function (chk) {
+                var form = chk.closest('form');
+                var fieldset = form && form.querySelector('.js-rdti-fieldset');
+                var submit = form && form.querySelector('.js-rdti-submit');
+                if (!fieldset) return;
+                chk.addEventListener('change', function () {
+                    fieldset.hidden = !chk.checked;
+                    fieldset.disabled = !chk.checked;
+                    if (submit) {
+                        submit.innerHTML = chk.checked
+                            ? '<i class="fas fa-gavel mr-1"></i>Atender y enviar correo con RD'
+                            : '<i class="fas fa-gavel mr-1"></i>Marcar como atendida';
+                    }
+                });
+            });
+
+            function generarMensaje(box, forzar) {
+                var sel = box.querySelector('.js-rdti-select');
+                var inpNum = box.closest('form')?.querySelector('input[name="numero_rd"]');
+                var num = (sel && sel.selectedOptions[0]?.dataset.numero) || (inpNum ? inpNum.value.trim() : '');
+                num = num.replace(/^R\.?\s?D\.?\s*(N°|N\.°|No\.?)?\s*/i, '').trim();
+                var titulo = box.dataset.titulo || 'su Trabajo de Investigación';
+                var asunto = box.querySelector('.js-rdti-asunto');
+                var mensaje = box.querySelector('.js-rdti-mensaje');
+                if (asunto && (forzar || !asunto.dataset.editado)) {
+                    asunto.value = 'Aprobación de Trabajo de Investigación' + (num ? ' — RD N° ' + num : '');
+                }
+                if (mensaje && (forzar || !mensaje.dataset.editado)) {
+                    var conNum = num ? ' N.° ' + num : '';
+                    mensaje.value = 'Por medio del presente, le comunicamos formalmente que se ha aprobado su Trabajo de Investigación titulado «' + titulo + '».\n\n'
+                        + 'Adjuntamos a este correo la Resolución Directoral' + conNum + ' que formaliza dicha aprobación, para su conocimiento y fines correspondientes.';
+                }
+            }
+
+            document.querySelectorAll('.rt-correo-box').forEach(function (box) {
+                var asunto = box.querySelector('.js-rdti-asunto');
+                var mensaje = box.querySelector('.js-rdti-mensaje');
+                var sel = box.querySelector('.js-rdti-select');
+                var btn = box.querySelector('.js-rdti-regenerar');
+
+                if (asunto) asunto.addEventListener('input', function () { asunto.dataset.editado = '1'; });
+                if (mensaje) mensaje.addEventListener('input', function () { mensaje.dataset.editado = '1'; });
+                if (sel) sel.addEventListener('change', function () { generarMensaje(box, false); });
+                if (btn) btn.addEventListener('click', function () {
+                    if (asunto) delete asunto.dataset.editado;
+                    if (mensaje) delete mensaje.dataset.editado;
+                    generarMensaje(box, true);
+                });
+            });
         })();
     </script>
 @endsection
