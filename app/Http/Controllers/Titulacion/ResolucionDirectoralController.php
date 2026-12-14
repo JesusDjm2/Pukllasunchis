@@ -59,16 +59,36 @@ class ResolucionDirectoralController extends Controller
         $docentes = User::role('docente')->orderBy('apellidos')->orderBy('name')->get(['id', 'name', 'apellidos']);
         $docentesFid = \App\Services\Titulacion\FlujoDictamenTesis::docentesFidDisponibilidad();
 
+        // Si Secretaría eliminó una RD de este mismo tipo para corregirla, se conserva su N° de RD y fecha.
+        $rdReemplazo = null;
+        $rdEliminada = $seguimiento->resoluciones()->onlyTrashed()
+            ->where('tipo', $def['tipo'])
+            ->whereNotNull('numero_rd')
+            ->latest('deleted_at')
+            ->first();
+        if ($rdEliminada && filled($rdEliminada->numero_rd)) {
+            $claveElim = GrupoTitulacion::claveRd($rdEliminada->numero_rd);
+            $segGrupoIds = $preseleccion->map(fn (User $u) => $u->seguimientoTitulacion?->id)->filter()->all();
+            $ocupadaPorOtro = Resolucion::where('tipo', $def['tipo'])
+                ->whereNotIn('seguimiento_id', $segGrupoIds)
+                ->whereNotNull('numero_rd')
+                ->pluck('numero_rd')
+                ->contains(fn ($n) => GrupoTitulacion::claveRd($n) === $claveElim);
+            if (! $ocupadaPorOtro) {
+                $rdReemplazo = $rdEliminada->numero_rd;
+            }
+        }
+
         $valores = [
-            'numero_rd' => PlantillasRd::numeroSugerido($anio),
-            'fecha' => now()->toDateString(),
+            'numero_rd' => $rdReemplazo ?: PlantillasRd::numeroSugerido($anio),
+            'fecha' => ($rdReemplazo && $rdEliminada?->fecha) ? $rdEliminada->fecha->toDateString() : now()->toDateString(),
             'genero' => PlantillasRd::generoSugerido($preseleccion),
             'programa' => PlantillasRd::programaOficial($egresado->programa),
             'lema' => PlantillasRd::lema($anio),
         ] + $this->valoresIniciales($plantilla, $seguimiento, $preseleccion);
 
         return view('titulacion.rd.crear', compact(
-            'egresado', 'seguimiento', 'plantilla', 'def', 'campos', 'preseleccion', 'candidatos', 'valores', 'asesores', 'docentes', 'docentesFid'
+            'egresado', 'seguimiento', 'plantilla', 'def', 'campos', 'preseleccion', 'candidatos', 'valores', 'asesores', 'docentes', 'docentesFid', 'rdReemplazo'
         ));
     }
 

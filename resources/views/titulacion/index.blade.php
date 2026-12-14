@@ -232,6 +232,22 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="tl-filtro">
+                    <label for="tlFiltroExp">N° Expediente</label>
+                    <input type="text" name="filtro_expediente" id="tlFiltroExp" class="form-control" value="{{ $filtroExpediente }}" placeholder="Ej.: 0074 o 0074-T/PUK">
+                </div>
+                <div class="tl-filtro">
+                    <label for="tlFiltroRd">N° de RD</label>
+                    <input type="text" name="filtro_rd" id="tlFiltroRd" class="form-control" value="{{ $filtroRd }}" placeholder="Ej.: 0419 o 045-2026">
+                </div>
+                <div class="tl-filtro">
+                    <label for="tlOrden">Ordenar por</label>
+                    <select name="orden" id="tlOrden" class="form-control" data-tl-auto>
+                        @foreach (\App\Http\Controllers\Titulacion\TitulacionController::ORDENES as $clave => $etiqueta)
+                            <option value="{{ $clave }}" {{ ($filtroOrden ?: 'nombre_asc') === $clave ? 'selected' : '' }}>{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="tl-filtro tl-filtro--botones">
                     <button type="submit" class="tl-btn tl-btn--primario" title="Las listas se aplican solas; este botón busca lo escrito"><i class="fas fa-search"></i>Buscar</button>
                     <a href="{{ request()->fullUrlWithQuery(['exportar' => 1, 'page' => null, 'ver' => null, 'tab' => null]) }}" class="tl-btn tl-btn--excel"
@@ -245,7 +261,7 @@
                 <span><strong>{{ $egresados->total() }}</strong> {{ $egresados->total() === 1 ? 'persona' : 'personas' }}
                     @if ($egresados->lastPage() > 1)<span class="tl-resumen__suave">· página {{ $egresados->currentPage() }} de {{ $egresados->lastPage() }}</span>@endif
                 </span>
-                @if (request()->filled('search') || request()->filled('estado_titulacion_id') || request()->filled('estado') || request()->filled('modalidad') || request()->filled('programa_id') || request()->filled('anio') || $filtroVigencia || $filtroTarea || $filtroGrado)
+                @if (request()->filled('search') || request()->filled('estado_titulacion_id') || request()->filled('estado') || request()->filled('modalidad') || request()->filled('programa_id') || request()->filled('anio') || $filtroVigencia || $filtroTarea || $filtroGrado || $filtroExpediente !== '' || $filtroRd !== '' || $filtroOrden !== '')
                     <a href="{{ route('titulacion.index') }}" class="tl-resumen__limpiar"><i class="fas fa-eraser"></i> Limpiar filtros</a>
                 @endif
             </div>
@@ -262,10 +278,31 @@
         <div class="table-responsive">
             <table class="table titulacion-tabla">
                 <thead>
+                    @php
+                        $ordActual = $filtroOrden ?: 'nombre_asc';
+                        $linkOrden = fn (string $asc, string $desc) => request()->fullUrlWithQuery([
+                            'orden' => $ordActual === $asc ? $desc : $asc,
+                            'page' => null,
+                        ]);
+                        $icoOrden = fn (string $asc, string $desc) => $ordActual === $asc
+                            ? 'fa-sort-up text-primary'
+                            : ($ordActual === $desc ? 'fa-sort-down text-primary' : 'fa-sort text-muted');
+                    @endphp
                     <tr>
                         <th style="width:36px;"></th>
-                        <th>Titulando(a)</th>
-                        <th style="white-space:nowrap;">N° Expediente</th>
+                        <th>
+                            <a href="{{ $linkOrden('nombre_asc', 'nombre_desc') }}" class="text-reset text-decoration-none mr-2" title="Ordenar por nombre">
+                                Titulando(a) <i class="fas {{ $icoOrden('nombre_asc', 'nombre_desc') }} fa-xs"></i>
+                            </a>
+                            <a href="{{ $linkOrden('dni_asc', 'dni_desc') }}" class="text-muted text-decoration-none small" title="Ordenar por DNI">
+                                · DNI <i class="fas {{ $icoOrden('dni_asc', 'dni_desc') }} fa-xs"></i>
+                            </a>
+                        </th>
+                        <th style="white-space:nowrap;">
+                            <a href="{{ $linkOrden('expediente_asc', 'expediente_desc') }}" class="text-reset text-decoration-none" title="Ordenar por N° de expediente">
+                                N° Expediente <i class="fas {{ $icoOrden('expediente_asc', 'expediente_desc') }} fa-xs"></i>
+                            </a>
+                        </th>
                         <th>Programa</th>
                         <th>Promoción / ciclo</th>
                         <th>Estado del proceso</th>

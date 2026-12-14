@@ -99,6 +99,22 @@ class TitulacionController extends Controller
         'sin_grado' => 'Sin grado registrado',
     ];
 
+    /** Criterios de ordenamiento para la vista general de Titulación. */
+    public const ORDENES = [
+        'nombre_asc' => 'Nombre (A–Z)',
+        'nombre_desc' => 'Nombre (Z–A)',
+        'dni_asc' => 'DNI (menor a mayor)',
+        'dni_desc' => 'DNI (mayor a menor)',
+        'registro_desc' => 'Orden de registro (más recientes)',
+        'registro_asc' => 'Orden de registro (más antiguos)',
+        'expediente_asc' => 'N° Expediente (menor a mayor)',
+        'expediente_desc' => 'N° Expediente (mayor a menor)',
+        'rd_fecha_desc' => 'RD — Cronológico (más recientes)',
+        'rd_fecha_asc' => 'RD — Cronológico (más antiguas)',
+        'rd_num_desc' => 'RD — Numeral (mayor a menor)',
+        'rd_num_asc' => 'RD — Numeral (menor a mayor)',
+    ];
+
     /**
      * Retiro de la institución (deserción) según las hojas de expedientes: lo anotan en la columna
      * del expediente ("Retirada"), del correo o del PTI ("2025-II sale"). Misma regla en la
@@ -572,6 +588,42 @@ class TitulacionController extends Controller
             $todos = $todos->filter(fn ($item) => ($item->modalidad ?? null) === $request->input('modalidad'));
         }
 
+        // Filtros específicos por N° de Expediente y N° de RD.
+        $normalizarTexto = fn ($texto) => mb_strtolower(\Illuminate\Support\Str::ascii((string) $texto));
+        $filtroExpediente = trim((string) $request->input('filtro_expediente'));
+        if ($filtroExpediente !== '') {
+            $expNorm = Expediente::normalizar($filtroExpediente);
+            $termExp = $normalizarTexto(preg_replace('/\s+/', ' ', $filtroExpediente));
+            $todos = $todos->filter(function ($item) use ($expNorm, $termExp, $normalizarTexto) {
+                $exp = $item->expediente ?? null;
+                if ($expNorm !== null) {
+                    return $exp === $expNorm;
+                }
+
+                return filled($exp) && str_contains($normalizarTexto($exp), $termExp);
+            });
+        }
+
+        $filtroRd = trim((string) $request->input('filtro_rd'));
+        if ($filtroRd !== '') {
+            $termRd = $normalizarTexto(preg_replace('/\s+/', ' ', $filtroRd));
+            $todos = $todos->filter(function ($item) use ($termRd, $normalizarTexto) {
+                foreach (($item->rds ?? []) as $rd) {
+                    if (filled($rd->numero_rd) && str_contains($normalizarTexto($rd->numero_rd), $termRd)) {
+                        return true;
+                    }
+                }
+                $seg = $item->seguimiento ?? null;
+                foreach ([$seg?->pti?->rd_pti, $seg?->pti?->rd_ampliacion, $seg?->tesis?->rd_ti, $seg?->tesis?->rd_tesis] as $campoRd) {
+                    if (filled($campoRd) && str_contains($normalizarTexto($campoRd), $termRd)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+        }
+
         // Las listas Programa y Promoción solo ofrecen lo que hay con los demás filtros (con su cantidad).
         $conteoPrograma = $todos->countBy(fn ($item) => $item->programa_id ?? 0);
         if ($request->filled('programa_id')) {
@@ -590,10 +642,14 @@ class TitulacionController extends Controller
             $coincidenciasFuera = $soloBusqueda->count();
         }
 
-        // Con filtro de vigencia, primero el que vence (o venció) antes.
-        $todos = $filtroVigencia && $filtroVigencia !== 'sin_fecha' && ! $busquedaGlobal
-            ? $todos->sortBy(fn ($item) => $item->vigencia->vencimiento->format('Ymd').$item->sort_key)->values()
-            : $todos->sortBy('sort_key')->values();
+        $filtroOrden = array_key_exists((string) $request->input('orden'), self::ORDENES) ? (string) $request->input('orden') : '';
+
+        // Con filtro de vigencia (y sin orden explícito), primero el que vence (o venció) antes.
+        if ($filtroVigencia && $filtroVigencia !== 'sin_fecha' && ! $busquedaGlobal && $filtroOrden === '') {
+            $todos = $todos->sortBy(fn ($item) => $item->vigencia->vencimiento->format('Ymd').$item->sort_key)->values();
+        } else {
+            $todos = self::ordenarLista($todos, $filtroOrden);
+        }
 
         // Exportar a Excel exactamente lo filtrado (todas las páginas).
         if ($request->boolean('exportar')) {
@@ -668,8 +724,88 @@ class TitulacionController extends Controller
         return view('titulacion.index', compact(
             'egresados', 'estados', 'docentes', 'asesores', 'conteoPorEstado', 'totalEgresados', 'totalPendientes', 'totalActivosElegibles',
             'programasFiltro', 'conteoPrograma', 'opcionesPromocion', 'reportesDeDatos', 'conteoVigencia', 'filtroVigencia', 'conteoTareas', 'filtroTarea',
-            'totalRetirados', 'filtroGrado', 'busquedaGlobal', 'coincidenciasFuera'
+            'totalRetirados', 'filtroGrado', 'busquedaGlobal', 'coincidenciasFuera', 'filtroOrden', 'filtroExpediente', 'filtroRd'
         ));
+    }
+
+    /** Ordena la lista general según el criterio elegido, dejando al final quienes no tengan ese dato. */
+    private static function ordenarLista($todos, string $orden)
+    {
+        if ($orden === '' || $orden === 'nombre_asc') {
+            return $todos->sortBy('sort_key', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        }
+        if ($orden === 'nombre_desc') {
+            return $todos->sortByDesc('sort_key', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        }
+
+        $desc = str_ends_with($orden, '_desc');
+
+        return $todos->sort(function ($a, $b) use ($orden, $desc) {
+            $va = self::valorOrden($a, $orden);
+            $vb = self::valorOrden($b, $orden);
+
+            if ($va === null && $vb === null) {
+                return strnatcasecmp((string) $a->sort_key, (string) $b->sort_key);
+            }
+            if ($va === null) {
+                return 1;
+            }
+            if ($vb === null) {
+                return -1;
+            }
+
+            $cmp = $va <=> $vb;
+            if ($cmp === 0) {
+                return strnatcasecmp((string) $a->sort_key, (string) $b->sort_key);
+            }
+
+            return $desc ? -$cmp : $cmp;
+        })->values();
+    }
+
+    private static function valorOrden(object $item, string $orden): int|string|null
+    {
+        if (str_starts_with($orden, 'dni_')) {
+            $limpio = preg_replace('/\D/', '', (string) ($item->dni ?? ''));
+
+            return $limpio !== '' ? (int) $limpio : null;
+        }
+
+        if (str_starts_with($orden, 'registro_')) {
+            $seg = $item->seguimiento ?? null;
+
+            return $seg ? ($seg->created_at?->timestamp ?? 0) * 1000000 + (int) $seg->id : null;
+        }
+
+        if (str_starts_with($orden, 'expediente_')) {
+            $exp = $item->expediente ?? null;
+            if (! $exp || ! preg_match('/^(\d+)/', (string) $exp, $m)) {
+                return null;
+            }
+
+            return (int) $m[1];
+        }
+
+        if (str_starts_with($orden, 'rd_fecha_')) {
+            $fechas = collect($item->rds ?? [])->pluck('fecha')->filter()->map->timestamp;
+
+            return $fechas->isNotEmpty() ? $fechas->max() : null;
+        }
+
+        if (str_starts_with($orden, 'rd_num_')) {
+            $nums = [];
+            foreach (($item->rds ?? []) as $rd) {
+                if (preg_match('/(\d{1,4})\s*-\s*(\d{4})/', (string) $rd->numero_rd, $m)) {
+                    $nums[] = ((int) $m[2]) * 100000 + (int) $m[1];
+                } elseif (preg_match('/(\d{1,5})/', (string) $rd->numero_rd, $m)) {
+                    $nums[] = (int) $m[1];
+                }
+            }
+
+            return $nums ? max($nums) : null;
+        }
+
+        return null;
     }
 
     /**

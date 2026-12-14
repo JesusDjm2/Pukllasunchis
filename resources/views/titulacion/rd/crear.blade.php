@@ -32,6 +32,11 @@
         Los datos vienen del sistema: revíselos, abra la <strong>vista previa</strong> y, si todo está bien, <strong>emita</strong>.
         Al emitir, la RD queda registrada para cada integrante marcado, con su PDF.
     </p>
+    @if (! empty($rdReemplazo))
+        <div class="alert alert-info py-2 mb-3">
+            <i class="fas fa-sync-alt mr-1"></i>Se conserva el N° de RD <strong>{{ $rdReemplazo }}</strong> de la resolución eliminada anteriormente para su corrección.
+        </div>
+    @endif
 
     {{-- RD que ya tiene esta persona: pestaña flotante (derecha, a media altura) que abre un panel lateral.
          Las generadas por el sistema se ven dentro del panel; las subidas (PDF firmado o Drive), en otra pestaña. --}}
