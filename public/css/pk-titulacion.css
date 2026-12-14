@@ -306,8 +306,10 @@ body.dim-mode .ft-ficha, body.dim-mode .tc {
 }
 .tp-btn:hover { filter: brightness(1.06); }
 .tp-btn--claro { background: var(--t-fondo-2); color: var(--t-texto) !important; box-shadow: none; border: 1px solid var(--t-borde); }
-body.dim-mode .tp-btn { color: #241a24 !important; }
-body.dark-mode .tp-btn { color: #0d1117 !important; box-shadow: none; }
+body.dim-mode .tp-btn:not(.tp-btn--claro) { color: #241a24 !important; }
+body.dark-mode .tp-btn:not(.tp-btn--claro) { color: #0d1117 !important; box-shadow: none; }
+body.dark-mode .tp-btn.tp-btn--claro,
+body.dim-mode .tp-btn.tp-btn--claro { background: var(--t-fondo-2); color: var(--t-texto) !important; border-color: var(--t-borde); box-shadow: none; }
 
 .tp-buscar { margin-bottom: .35rem; }
 .tp-form select[size]:not([size="0"]) { min-height: 0; height: auto; padding: .25rem; }
