@@ -46,7 +46,7 @@
             <div class="al-card-cab">
                 <label class="d-flex align-items-center mb-0" style="gap:.6rem;cursor:pointer;min-height:44px;">
                     <input type="checkbox" id="marcar-visibles" style="width:1.3rem;height:1.3rem;accent-color:var(--al-oro);" @disabled(! $abierta)>
-                    <span><strong>Marcar todos los que se ven</strong><br><small class="text-muted" id="contador-visibles"></small></span>
+                    <span><strong>Marcar todos los que coinciden</strong><br><small class="text-muted" id="contador-visibles"></small></span>
                 </label>
             </div>
             <ul class="seg-filas" id="lista-egresados">
@@ -117,6 +117,7 @@
     const marcarVisibles = document.getElementById('marcar-visibles');
     const resumen = document.getElementById('resumen-accion');
     const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+    const pag = SegPaginar(filas, { clave: 'asignar', inicio: document.getElementById('lista-egresados').closest('.al-card') });
 
     const aplicar = () => {
         const texto = f.texto.value.trim().toLocaleLowerCase('es');
@@ -129,12 +130,13 @@
                 && (!f.prog.value || d.prog === f.prog.value)
                 && (!f.pub.value || d.pub === '1')
                 && (!f.doc.value || (f.doc.value === 'sin' ? !d.doc : f.doc.value === 'con' ? !!d.doc : d.doc === f.doc.value));
-            li.hidden = !ok;
-            // Lo que deja de verse se desmarca: así solo se asigna lo que está a la vista.
+            li.dataset.coincide = ok ? '1' : '0';
+            // Lo que deja de coincidir se desmarca: así solo se asigna lo filtrado (esté en la página que esté).
             if (!ok) li.querySelector('input').checked = false;
             if (ok) visibles++;
         });
-        document.getElementById('contador-visibles').textContent = plural(visibles, 'egresado a la vista', 'egresados a la vista');
+        document.getElementById('contador-visibles').textContent = plural(visibles, 'egresado coincide con los filtros', 'egresados coinciden con los filtros');
+        pag.refrescar();
         document.getElementById('lista-vacia').hidden = visibles > 0;
         actualizar();
     };
@@ -142,7 +144,7 @@
     const actualizar = () => {
         const marcados = filas.filter(li => li.querySelector('input').checked);
         filas.forEach(li => li.classList.toggle('is-marcada', li.querySelector('input').checked));
-        const visibles = filas.filter(li => !li.hidden);
+        const visibles = filas.filter(li => li.dataset.coincide !== '0');
         marcarVisibles.checked = visibles.length > 0 && visibles.every(li => li.querySelector('input').checked);
         const docentes = form.querySelectorAll('input[name="docentes[]"]:checked').length;
         if (!resumen) return;
@@ -154,7 +156,7 @@
     };
 
     form.querySelectorAll('[data-f]').forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', aplicar));
-    marcarVisibles.addEventListener('change', () => { filas.forEach(li => { if (!li.hidden) li.querySelector('input').checked = marcarVisibles.checked; }); actualizar(); });
+    marcarVisibles.addEventListener('change', () => { filas.forEach(li => { if (li.dataset.coincide !== '0') li.querySelector('input').checked = marcarVisibles.checked; }); actualizar(); });
     form.addEventListener('change', e => { if (e.target.matches('input[name="egresados[]"], input[name="docentes[]"]')) actualizar(); });
     document.getElementById('buscar-docente').addEventListener('input', e => {
         const q = e.target.value.trim().toLocaleLowerCase('es');

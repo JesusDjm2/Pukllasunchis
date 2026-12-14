@@ -553,3 +553,26 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
     .seg-avisos-acciones { grid-template-columns: repeat(2, minmax(0, 16rem)); }
 }
 @media (pointer: coarse) { .seg-avisos-form .al-btn { min-height: 44px; } }
+
+/* ── Paginación de listas en el navegador (public/js/seg-paginar.js) ─────── */
+.seg-pag { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem;
+    padding: .75rem 1rem; border-top: 1px solid var(--al-borde); }
+.seg-pag-info { font-size: .85rem; color: var(--al-suave); }
+.seg-pag-botones { display: flex; align-items: center; gap: .25rem; order: 3; width: 100%; justify-content: center; }
+.seg-pag-btn { min-width: 2.25rem; height: 2.25rem; padding: 0 .5rem; border: 1px solid var(--al-borde); border-radius: .6rem;
+    background: var(--al-fondo); color: var(--al-texto); font-weight: 600; font-size: .9rem; cursor: pointer; }
+.seg-pag-btn:disabled { opacity: .4; cursor: default; }
+.seg-pag-btn.is-activa { background: var(--al-oro); border-color: var(--al-oro); color: #fff; }
+.seg-pag-btn:focus-visible { outline: 2px solid var(--al-oro); outline-offset: 2px; }
+@media (hover: hover) { .seg-pag-btn:not(:disabled):not(.is-activa):hover { border-color: var(--al-oro); color: var(--al-oro); } }
+.seg-pag-salto { padding: 0 .15rem; color: var(--al-suave); }
+.seg-pag-tam { display: flex; align-items: center; gap: .4rem; margin: 0; font-size: .85rem; color: var(--al-suave); }
+.seg-pag-tam select { width: auto; }
+@media (min-width: 640px) {
+    .seg-pag-botones { order: 0; width: auto; }
+}
+@media (pointer: coarse) {
+    .seg-pag-btn { min-width: 44px; height: 44px; }
+    .seg-pag-tam select { min-height: 44px; font-size: 16px; }
+}
+.seg-mis-filtros { margin-top: .5rem; margin-bottom: .75rem; }

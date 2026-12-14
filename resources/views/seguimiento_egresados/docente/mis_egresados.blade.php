@@ -36,6 +36,21 @@
             @unless ($enCurso)
                 <div class="al-aviso is-info mb-2"><i class="fas fa-clock"></i><div>{{ $c->fase() === 'programada' ? 'La campaña aún no empieza: podrás llenar formularios desde el ' . \Carbon\Carbon::parse($c->fecha_inicio)->format('d/m/Y') . '.' : 'El plazo de la campaña terminó: ya no se llenan formularios.' }}</div></div>
             @endunless
+            @if ($filas->count() > 10)
+                {{-- Muchos egresados: buscar y filtrar (en el navegador) y ver de a 10 por página. --}}
+                <div class="seg-filtros seg-mis-filtros" data-mis-filtros>
+                    <div><label class="sr-only" for="m-buscar-{{ $c->id }}">Buscar</label>
+                        <input id="m-buscar-{{ $c->id }}" type="search" class="form-control" placeholder="Buscar por nombre o DNI" autocomplete="off" data-m="q"></div>
+                    <div><label class="sr-only" for="m-estado-{{ $c->id }}">Estado</label>
+                        <select id="m-estado-{{ $c->id }}" class="form-control" data-m="estado">
+                            <option value="">Todos ({{ $filas->count() }})</option>
+                            <option value="pendiente">Por llenar ({{ ($cuenta['pendiente'] ?? 0) + ($cuenta['por_verificar'] ?? 0) }})</option>
+                            <option value="hecho">Con formulario ({{ $hechos }})</option>
+                            <option value="no_contactado">Sin contacto ({{ $cuenta['no_contactado'] ?? 0 }})</option>
+                        </select></div>
+                    <p class="small text-muted mb-0" data-m="contador" aria-live="polite"></p>
+                </div>
+            @endif
         </div>
 
         @foreach ($filas as $f)
@@ -45,7 +60,7 @@
                 $telWa = strlen($tel) === 9 ? '51' . $tel : $tel;
                 $a = $f['asignacion'];
             @endphp
-            <article class="seg-egresado">
+            <article class="seg-egresado" data-texto="{{ mb_strtolower($f['nombre'] . ' ' . ($f['dni'] ?? ''), 'UTF-8') }}" data-estado="{{ $f['estado'] }}">
                 <div class="seg-egresado-cab">
                     <h3>{{ $f['nombre'] }}</h3>
                     <span class="al-badge {{ $eCls }}"><i class="fas {{ $eIco }}"></i> {{ $eTxt }}</span>
@@ -115,3 +130,33 @@
     <div class="al-vacio"><i class="fas fa-user-graduate"></i><p>No tienes egresados asignados en campañas abiertas.</p></div>
 @endforelse
 @endsection
+@push('scripts')
+<script>
+// Cada campaña: buscar, filtrar por estado y ver de a 10 tarjetas por página.
+document.querySelectorAll('section.al-card').forEach((sec, i) => {
+    const tarjetas = sec.querySelectorAll('article.seg-egresado');
+    if (tarjetas.length <= 10) return;
+    const filtros = sec.querySelector('[data-mis-filtros]');
+    const q = filtros.querySelector('[data-m="q"]'), est = filtros.querySelector('[data-m="estado"]'), cont = filtros.querySelector('[data-m="contador"]');
+    const pag = SegPaginar(tarjetas, { clave: 'mis-egresados', tamanos: [10, 25, 50, 0], inicio: sec });
+    const aplicar = () => {
+        const texto = q.value.trim().toLocaleLowerCase('es');
+        let n = 0;
+        tarjetas.forEach(a => {
+            const e = a.dataset.estado;
+            const okEstado = !est.value
+                || (est.value === 'pendiente' && ['pendiente', 'por_verificar'].includes(e))
+                || (est.value === 'hecho' && ['egresado', 'docente'].includes(e))
+                || est.value === e;
+            const ok = okEstado && (!texto || a.dataset.texto.includes(texto));
+            a.dataset.coincide = ok ? '1' : '0';
+            if (ok) n++;
+        });
+        cont.textContent = n ? '' : 'Nadie coincide con la búsqueda.';
+        pag.refrescar();
+    };
+    q.addEventListener('input', aplicar);
+    est.addEventListener('change', aplicar);
+});
+</script>
+@endpush

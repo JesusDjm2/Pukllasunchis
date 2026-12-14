@@ -33,6 +33,10 @@
     <link rel="stylesheet" href="{{ asset('css/pk-ui.css') }}?v={{ filemtime(public_path('css/pk-ui.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/seguimiento-egresados.css') }}?v={{ filemtime(public_path('css/seguimiento-egresados.css')) }}">
 @endpush
+{{-- Antes de los scripts de cada vista (que se apilan primero): paginación de listas en el navegador. --}}
+@prepend('scripts')
+    <script src="{{ asset('js/seg-paginar.js') }}?v={{ filemtime(public_path('js/seg-paginar.js')) }}"></script>
+@endprepend
 
 @section('contenido')
     {{-- Mismo margen que el resto del sistema: las vistas de admin/docente usan container-fluid; el layout de alumno ya lo trae. --}}

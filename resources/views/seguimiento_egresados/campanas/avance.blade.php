@@ -149,6 +149,7 @@
 (() => {
     const filas = [...document.querySelectorAll('#a-lista .seg-fila')];
     const [buscar, estado, docente] = ['a-buscar', 'a-estado', 'a-docente'].map(id => document.getElementById(id));
+    const pag = SegPaginar(filas, { clave: 'avance', inicio: document.getElementById('lista') });
     const aplicar = () => {
         const q = buscar.value.trim().toLocaleLowerCase('es');
         let n = 0;
@@ -156,9 +157,10 @@
             const d = li.dataset;
             const est = estado.value === 'pendiente' ? ['pendiente', 'por_verificar'].includes(d.estado) : (!estado.value || d.estado === estado.value);
             const ok = (!q || d.texto.includes(q)) && est && (!docente.value || (docente.value === 'sin' ? !d.doc : d.doc === docente.value));
-            li.hidden = !ok; if (ok) n++;
+            li.dataset.coincide = ok ? '1' : '0'; if (ok) n++;
         });
-        document.getElementById('lista-contador').textContent = `${n} de ${filas.length} a la vista`;
+        pag.refrescar();
+        document.getElementById('lista-contador').textContent = n === filas.length ? `${n} personas` : `${n} de ${filas.length} coinciden con los filtros`;
         document.getElementById('a-vacia').hidden = n > 0;
     };
     [buscar, estado, docente].forEach(el => el.addEventListener(el.type === 'search' ? 'input' : 'change', aplicar));
