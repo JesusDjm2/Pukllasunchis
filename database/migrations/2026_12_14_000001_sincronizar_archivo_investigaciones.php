@@ -40,6 +40,19 @@ return new class extends Migration
                 $user->update(['telefono' => $info['telefono']]);
             }
 
+            if (! empty($info['es_retirado'])) {
+                $uUpd = [];
+                if ($user->perfil !== 'Retirado') {
+                    $uUpd['perfil'] = 'Retirado';
+                }
+                if ($user->condicion === 'Egresado') {
+                    $uUpd['condicion'] = 'Regular';
+                }
+                if ($uUpd) {
+                    $user->update($uUpd);
+                }
+            }
+
             $seg = SeguimientoTitulacion::with(['pti', 'tesis'])->where('user_id', $user->id)->first();
             if (! $seg) {
                 $seg = SeguimientoTitulacion::create([
@@ -54,6 +67,9 @@ return new class extends Migration
             }
             if (! $seg->grupo_id && ! empty($info['grupo_id'])) {
                 $segUpd['grupo_id'] = $info['grupo_id'];
+            }
+            if (! empty($info['es_retirado']) && blank($seg->observaciones)) {
+                $segUpd['observaciones'] = 'Retirado(a) según Archivo Investigaciones';
             }
             if ($segUpd) {
                 $seg->update($segUpd);

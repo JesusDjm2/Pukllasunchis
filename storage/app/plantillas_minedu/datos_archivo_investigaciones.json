@@ -2,6 +2,7 @@
     "40002381": {
         "nombre": "Apaza Pinedo Veronica",
         "telefono": "952675923",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -31,6 +32,7 @@
     "73088800": {
         "nombre": "Carrasco García María Angela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -60,6 +62,7 @@
     "70653597": {
         "nombre": "Chambi Salas Gloria Mabel",
         "telefono": "917214160",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -89,6 +92,7 @@
     "46294063": {
         "nombre": "Copa Gutierrez Gina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -118,6 +122,7 @@
     "71710126": {
         "nombre": "Deza Navarrete Scarly Adriana",
         "telefono": "939122850",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -147,6 +152,7 @@
     "46495789": {
         "nombre": "Garcia Llacta Rocio",
         "telefono": "9217411089",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -176,6 +182,7 @@
     "74395884": {
         "nombre": "Huachaca Urure María Angelica",
         "telefono": "900514991930",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -205,6 +212,7 @@
     "23996712": {
         "nombre": "López Pillco Juan Cesar",
         "telefono": "956404077",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -234,6 +242,7 @@
     "70962913": {
         "nombre": "Miranda Quispe Sarita Yajaira",
         "telefono": "992829948946",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -263,6 +272,7 @@
     "19216139": {
         "nombre": "Mora Leython Cecilia Ayelath",
         "telefono": "984958997",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -292,6 +302,7 @@
     "46653508": {
         "nombre": "Olivera Loayza Flor De Maria",
         "telefono": "935203140",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -321,6 +332,7 @@
     "48230385": {
         "nombre": "Qui¤ones Lopez Nancy",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -350,6 +362,7 @@
     "77095957": {
         "nombre": "Quispe Flores Yanet Jaqueline",
         "telefono": "918643021928",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -379,6 +392,7 @@
     "41342907": {
         "nombre": "Quispe Guillen Betty",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -408,6 +422,7 @@
     "74055613": {
         "nombre": "Quispe Sanabria Clara Ines",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -437,6 +452,7 @@
     "74095997": {
         "nombre": "Quispe Vega Centeno Gianela Carmen",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -466,6 +482,7 @@
     "70212613": {
         "nombre": "Ravillo Muñoz Flor Reyna",
         "telefono": "941418468",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -495,6 +512,7 @@
     "47853385": {
         "nombre": "Tapara Cusihuaman Monica Melissa",
         "telefono": "958136672",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -524,6 +542,7 @@
     "74913110": {
         "nombre": "Ttito Leva Marycielo",
         "telefono": "994246886",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -553,6 +572,7 @@
     "72805649": {
         "nombre": "Vasquez Gonzales Rosa Angela",
         "telefono": "912113701",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -582,6 +602,7 @@
     "42451715": {
         "nombre": "Aroni Peralta Walter",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -611,6 +632,7 @@
     "23926052": {
         "nombre": "Ata Quispe Luzmila",
         "telefono": "936260292984",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -643,6 +665,7 @@
     "43508418": {
         "nombre": "Beltran Hancari Cesar Mayuri",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -675,6 +698,7 @@
     "42379748": {
         "nombre": "Bonifacio Quico Jaime",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -704,6 +728,7 @@
     "71665418": {
         "nombre": "Coaquira Suma Delfina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -733,6 +758,7 @@
     "71194317": {
         "nombre": "Huaman Huarco Franklin",
         "telefono": "929880229",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -762,6 +788,7 @@
     "75522619": {
         "nombre": "Laura Callapiña Cinthia",
         "telefono": "900185130993",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -791,6 +818,7 @@
     "70308074": {
         "nombre": "León Huamani Edith Amanda",
         "telefono": "926071526",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2026-I",
         "grupo_id": null,
         "pti": {
@@ -820,6 +848,7 @@
     "73748735": {
         "nombre": "Leva Flores Zoraida",
         "telefono": "900030569",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -849,6 +878,7 @@
     "44602134": {
         "nombre": "Lopez Rocca Luz Elisa",
         "telefono": "974444450932",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -881,6 +911,7 @@
     "46788056": {
         "nombre": "Palomino Vicente Lizbeth Cirila",
         "telefono": "943599563",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -910,6 +941,7 @@
     "42723636": {
         "nombre": "Pereyra Roca Alicia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -942,6 +974,7 @@
     "71201552": {
         "nombre": "QUISPE FARFAN Aide Romina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -971,6 +1004,7 @@
     "74652908": {
         "nombre": "Valencia Huari Norma",
         "telefono": "974169095",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -1000,6 +1034,7 @@
     "44753520": {
         "nombre": "Valverde Dueñas Saul",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -1032,6 +1067,7 @@
     "73080655": {
         "nombre": "Zapata Quispe Enmanuel",
         "telefono": "944175370",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -1061,6 +1097,7 @@
     "72627756": {
         "nombre": "Aparicio Huaman Gerardina",
         "telefono": "961885234",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -1090,6 +1127,7 @@
     "24000703": {
         "nombre": "AQUINO ARCOS Maria",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1122,6 +1160,7 @@
     "41055376": {
         "nombre": "CA¥ARI LOAIZA Julaida Rosmery",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1151,6 +1190,7 @@
     "75214241": {
         "nombre": "CASAFRANCA USTO Laura",
         "telefono": "986976801",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1180,6 +1220,7 @@
     "76990141": {
         "nombre": "CASTILLO FLOREZ Ricardina",
         "telefono": "942519104",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1212,6 +1253,7 @@
     "73854154": {
         "nombre": "CCAHUANA TINTA Miluska",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1241,6 +1283,7 @@
     "74727931": {
         "nombre": "CCONCHURO SILVA Mayra",
         "telefono": "966421677",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1273,6 +1316,7 @@
     "72193810": {
         "nombre": "DE LA TORRE MORALES Fiorela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1302,6 +1346,7 @@
     "47604721": {
         "nombre": "Farfán Lima Estefani",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1331,6 +1376,7 @@
     "75998420": {
         "nombre": "HUILLCA HUAMAN Merdiluz",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1360,6 +1406,7 @@
     "75815138": {
         "nombre": "Huillca Ibarra Ana Cecilia",
         "telefono": "949484962",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1389,6 +1436,7 @@
     "72257227": {
         "nombre": "LACUTA PUMA Anabel",
         "telefono": "989959624",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1418,6 +1466,7 @@
     "45428594": {
         "nombre": "Mejia Gutierrez Katheryn",
         "telefono": "902504331",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1447,6 +1496,7 @@
     "23987885": {
         "nombre": "MEZA AYQUIPA Elizabeth Juana",
         "telefono": "990698745",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1479,6 +1529,7 @@
     "73786269": {
         "nombre": "MOROCCO NIFLA Cinthia Lucia",
         "telefono": "925879531",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1508,6 +1559,7 @@
     "74913125": {
         "nombre": "Ore Gamarra María Guadalupe",
         "telefono": "968879411",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1537,6 +1589,7 @@
     "77666484": {
         "nombre": "Paucar Rucana Yuli Carla",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1566,6 +1619,7 @@
     "71940260": {
         "nombre": "PUMA HUAYHUA Julieta",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1595,6 +1649,7 @@
     "72745843": {
         "nombre": "Romero Tapia Katleen Alexandra",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1624,6 +1679,7 @@
     "41435996": {
         "nombre": "Salas Luque Lizeth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1653,6 +1709,7 @@
     "74090164": {
         "nombre": "SANCHEZ CRUZ Doris Yonny",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1685,6 +1742,7 @@
     "46747236": {
         "nombre": "Ttito Granilla Luz Mery",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1714,6 +1772,7 @@
     "70436536": {
         "nombre": "Villasante Poblete Bhrenda",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2026-I",
         "grupo_id": null,
         "pti": {
@@ -1743,6 +1802,7 @@
     "74532888": {
         "nombre": "AIQUE CONDORI Raúl",
         "telefono": "921581399",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1772,6 +1832,7 @@
     "73785894": {
         "nombre": "ALARCON BAEZ Yonathan",
         "telefono": "940397916",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1801,6 +1862,7 @@
     "72757046": {
         "nombre": "ANCCALLE PUMA Abel",
         "telefono": "950673829",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1830,6 +1892,7 @@
     "47706551": {
         "nombre": "BARRIENTOS ALVAREZ Nilda",
         "telefono": "914619687",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1859,6 +1922,7 @@
     "76054938": {
         "nombre": "BELLIDO CRUZ Veronica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1888,6 +1952,7 @@
     "76502632": {
         "nombre": "BERMUDEZ HUAMANI Dina Maribel",
         "telefono": "959786349",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1917,6 +1982,7 @@
     "73311322": {
         "nombre": "CHAHUA HUARACA Ruth Milisa",
         "telefono": "986207052",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1946,6 +2012,7 @@
     "77222158": {
         "nombre": "Chino Huarca Brando",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -1975,6 +2042,7 @@
     "72605334": {
         "nombre": "GAMARRA TTITO Abraham",
         "telefono": "930213188",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2004,6 +2072,7 @@
     "74357386": {
         "nombre": "HUAMANI CCASANI Zuleyca",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2033,6 +2102,7 @@
     "71812613": {
         "nombre": "HUILLCA LAYME Edson Gabriel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2062,6 +2132,7 @@
     "73494772": {
         "nombre": "MAMANI ALATA Analy",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2091,6 +2162,7 @@
     "77431873": {
         "nombre": "MONTES ESCALANTE Linda Veronica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2120,6 +2192,7 @@
     "70476697": {
         "nombre": "PALOMINO CARTAGENA Walter Luis",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2149,6 +2222,7 @@
     "80458494": {
         "nombre": "PAUCCAR HUACAC Elvin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2178,6 +2252,7 @@
     "72575248": {
         "nombre": "PORTILLA HUILLCA Fernando Ronal",
         "telefono": "913544044",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2207,6 +2282,7 @@
     "76356103": {
         "nombre": "Quispe Ojeda Viviana Vanesa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2236,6 +2312,7 @@
     "71899962": {
         "nombre": "Quispe Sencia Ruty Mary",
         "telefono": "997148226",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2268,6 +2345,7 @@
     "73938218": {
         "nombre": "SONCCO LEóN Omar Ramiro",
         "telefono": "954739166",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2300,6 +2378,7 @@
     "43491945": {
         "nombre": "SORIA BLANCO Carmen",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -2329,6 +2408,7 @@
     "48039203": {
         "nombre": "Ayala Quispe Judith",
         "telefono": "9482660339",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2361,6 +2441,7 @@
     "74913970": {
         "nombre": "Ccasa Condori Dina",
         "telefono": "9250491789",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2393,6 +2474,7 @@
     "74727930": {
         "nombre": "Cconchuro Silva Yudi",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2425,6 +2507,7 @@
     "77211869": {
         "nombre": "Condori Ormachea Gabriela Xiomara",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2457,6 +2540,7 @@
     "71483553": {
         "nombre": "Condori Velasque Katherin Lisbeth",
         "telefono": "984136574",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2486,6 +2570,7 @@
     "42947485": {
         "nombre": "Curi Puma Dina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2518,6 +2603,7 @@
     "40924993": {
         "nombre": "Delgado Estrada Ruthnery",
         "telefono": "987566810",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2550,6 +2636,7 @@
     "62127180": {
         "nombre": "Luque Rayme Flor De Maria",
         "telefono": "942599003",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2582,6 +2669,7 @@
     "41280786": {
         "nombre": "Quispe Quispe Kelly Marie Lee",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2614,6 +2702,7 @@
     "61630757": {
         "nombre": "Quispe Yupanqui Susy Susan",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2646,6 +2735,7 @@
     "71077097": {
         "nombre": "Rondan Holguin Yaquelin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2678,6 +2768,7 @@
     "75821102": {
         "nombre": "Sune Asarpay Alejandrina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2710,6 +2801,7 @@
     "74619438": {
         "nombre": "Alvis Alvis Victor Raul",
         "telefono": "916877333",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2739,6 +2831,7 @@
     "71086799": {
         "nombre": "Arenas Lopa Fabián Andrés",
         "telefono": "9005457969",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2768,6 +2861,7 @@
     "48391582": {
         "nombre": "Bravo Carrasco Mariela",
         "telefono": "9212616729",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2800,6 +2894,7 @@
     "73231249": {
         "nombre": "Chaucca Huallpa Celia",
         "telefono": "9652112239",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2832,6 +2927,7 @@
     "76923030": {
         "nombre": "Condori Vilca Ruben Ronald",
         "telefono": "9008554269",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2864,6 +2960,7 @@
     "77236945": {
         "nombre": "Corvacho Gallegos Luis Anthony",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2893,6 +2990,7 @@
     "70243748": {
         "nombre": "Cuba Carbajal Evelyn Mirelia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2925,6 +3023,7 @@
     "63370035": {
         "nombre": "Huaman Peña Maria Del Carmen",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2957,6 +3056,7 @@
     "76755406": {
         "nombre": "Lopa Chanco Salome",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -2986,6 +3086,7 @@
     "71201843": {
         "nombre": "Quispe Gallegos Luz Dania",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -3018,6 +3119,7 @@
     "73328540": {
         "nombre": "Valle Lopez Sandra",
         "telefono": "974043643",
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -3047,6 +3149,7 @@
     "76989244": {
         "nombre": "Yupanqui Cachi Susy",
         "telefono": "972703606",
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -3076,6 +3179,7 @@
     "72290709": {
         "nombre": "Solano Monge Marco Antonio",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2025-II",
         "grupo_id": null,
         "pti": {
@@ -3105,6 +3209,7 @@
     "76690616": {
         "nombre": "Aguayo Nieble Maximiliana",
         "telefono": "9651766349",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3137,6 +3242,7 @@
     "75047192": {
         "nombre": "Anchaya Pereira Marco Antonio",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3169,6 +3275,7 @@
     "71142667": {
         "nombre": "Angulo Blanco Juan Antonio",
         "telefono": "9583049049",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3201,6 +3308,7 @@
     "73600884": {
         "nombre": "Aparicio Cardeña Leondina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3233,6 +3341,7 @@
     "74562196": {
         "nombre": "Aparicio Quispe Yakelin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3265,6 +3374,7 @@
     "71725828": {
         "nombre": "Arones Huaman Bil Fredy",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3297,6 +3407,7 @@
     "75422441": {
         "nombre": "Aroni Ccalta Roger",
         "telefono": "9101328589",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3329,6 +3440,7 @@
     "74437638": {
         "nombre": "Bocangel Hermoza Sheila",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3361,6 +3473,7 @@
     "77052830": {
         "nombre": "Bravo Carrasco Lida",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3393,6 +3506,7 @@
     "76125869": {
         "nombre": "Bustinza Mamani Judith",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3425,6 +3539,7 @@
     "76125868": {
         "nombre": "Bustinza Mamani Rony",
         "telefono": "919031710",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3457,6 +3572,7 @@
     "71521924": {
         "nombre": "Cairo Lope Ana Milagros",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3489,6 +3605,7 @@
     "71101375": {
         "nombre": "Carmona Chulluncuy Ronaldo",
         "telefono": "973544553",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3521,6 +3638,7 @@
     "74478057": {
         "nombre": "Castilla Chahua Helard",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -3553,6 +3671,7 @@
     "23947108": {
         "nombre": "Fajardo Rodríguez Rosa Ángelica",
         "telefono": "940794800",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3582,6 +3701,7 @@
     "23804620": {
         "nombre": "Flores Olavarría Melva María",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3611,6 +3731,7 @@
     "23964910": {
         "nombre": "Marmanillo Valer Cintya",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3640,6 +3761,7 @@
     "72493452": {
         "nombre": "Paredes Jihuaña Emily Arleth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3669,6 +3791,7 @@
     "23944068": {
         "nombre": "Salazar Valencia Lucia Ceferina",
         "telefono": "967759951",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3698,6 +3821,7 @@
     "71627418": {
         "nombre": "Soncco Hancco Patricia",
         "telefono": "970929277",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3727,6 +3851,7 @@
     "76949982": {
         "nombre": "Quispe Hurtado Ruth Abigail",
         "telefono": "950603314",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3756,6 +3881,7 @@
     "23963012": {
         "nombre": "Cruz Gomez Angela Katia",
         "telefono": "919056607",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3785,6 +3911,7 @@
     "70806532": {
         "nombre": "Alegre Saire Anabel",
         "telefono": "930382029",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3814,6 +3941,7 @@
     "43293878": {
         "nombre": "Rivas Llanos Ruth Mery",
         "telefono": "984441429",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3843,6 +3971,7 @@
     "47690192": {
         "nombre": "Zapata Andrade Maricielo",
         "telefono": "984019589",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3872,6 +4001,7 @@
     "41894463": {
         "nombre": "Rozas Giraldo Cecilia Urpi",
         "telefono": "903550065",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3901,6 +4031,7 @@
     "23998699": {
         "nombre": "Huillca Huillca Emperatriz Gladys",
         "telefono": "959188419",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3930,6 +4061,7 @@
     "43522745": {
         "nombre": "Champi Conza Kristel Yohanna",
         "telefono": "943469220",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3959,6 +4091,7 @@
     "42699790": {
         "nombre": "Diaz Molina Nuri",
         "telefono": "989948154",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -3988,6 +4121,7 @@
     "44013957": {
         "nombre": "Osccachi Fernandez Ana Luisa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": 474,
         "pti": null,
@@ -3996,6 +4130,7 @@
     "24495963": {
         "nombre": "Recharte Hilares Ricardo",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -4004,6 +4139,7 @@
     "74685098": {
         "nombre": "Valdez Lloqque Dina Mireya",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": 480,
         "pti": null,
@@ -4012,6 +4148,7 @@
     "23877875": {
         "nombre": "Vera Ovalle Celia Albertina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4026,6 +4163,7 @@
     "43125201": {
         "nombre": "Mamani Pampa Helverth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4055,6 +4193,7 @@
     "25319777": {
         "nombre": "Nahuamel Atauchi Wilberth",
         "telefono": "967915640",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4084,6 +4223,7 @@
     "41571246": {
         "nombre": "Navarro Medrano Miriam Liliana",
         "telefono": "973118556",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4113,6 +4253,7 @@
     "23920702": {
         "nombre": "Horqque La Torre Elizabeth",
         "telefono": "953443212",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4142,6 +4283,7 @@
     "24468446": {
         "nombre": "Romero Huamanga Nieves",
         "telefono": "914169692",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4171,6 +4313,7 @@
     "76393190": {
         "nombre": "Quispe Ccacya Gladis Meriluz",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": 475,
         "pti": null,
@@ -4179,6 +4322,7 @@
     "40920569": {
         "nombre": "Bejar Garcia Edisson",
         "telefono": "953273848",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4208,6 +4352,7 @@
     "40474848": {
         "nombre": "Carrillo Cáceres Gina Hilda",
         "telefono": "978120036",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4237,6 +4382,7 @@
     "42487245": {
         "nombre": "Inca Uñuruco Ana Maria",
         "telefono": "916800751",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4266,6 +4412,7 @@
     "23998057": {
         "nombre": "Lucano Santa Cruz Damaris Micaela",
         "telefono": "941471242",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4295,6 +4442,7 @@
     "42323114": {
         "nombre": "Vargas Chacon Paola Karina",
         "telefono": "948485079",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4324,6 +4472,7 @@
     "70669789": {
         "nombre": "Zuñiga Vivanco Mirian Yanet",
         "telefono": "918295073",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4353,6 +4502,7 @@
     "42792029": {
         "nombre": "Cahuana Aguilar Norma",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -4361,6 +4511,7 @@
     "80591419": {
         "nombre": "Anccasi Challco Henry Antonio",
         "telefono": "957723124",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4390,6 +4541,7 @@
     "44763343": {
         "nombre": "Paucar Rondón Sandra",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -4398,6 +4550,7 @@
     "42803983": {
         "nombre": "Quispe Herrera Willian",
         "telefono": "983114628",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4427,6 +4580,7 @@
     "43206546": {
         "nombre": "Davalos Huayllas Mariela Gehovanni",
         "telefono": "951409833",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4456,6 +4610,7 @@
     "24002946": {
         "nombre": "Gallegos Villado Gladys",
         "telefono": "974331239",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4485,6 +4640,7 @@
     "42426369": {
         "nombre": "Salazar Arredondo Joel Vicente",
         "telefono": "952723095",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4514,6 +4670,7 @@
     "24862358": {
         "nombre": "Chani Yauri Hipolito",
         "telefono": "997574086",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4543,6 +4700,7 @@
     "47578518": {
         "nombre": "Durand Pérez Kelly Gabriela",
         "telefono": "987730202",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4572,6 +4730,7 @@
     "41268586": {
         "nombre": "Condori Villacorta Yovana",
         "telefono": "940144381",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4601,6 +4760,7 @@
     "25001591": {
         "nombre": "Mendoza Giraldo Marylynne",
         "telefono": "984491999",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4630,6 +4790,7 @@
     "23958111": {
         "nombre": "Ccori Arias Doris",
         "telefono": "974924045",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4659,6 +4820,7 @@
     "48663220": {
         "nombre": "Huaman Ccoillulli Miluska",
         "telefono": "951719493",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4688,6 +4850,7 @@
     "23926436": {
         "nombre": "Torres Huarcaya Helga",
         "telefono": "926111672",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4717,6 +4880,7 @@
     "24495600": {
         "nombre": "Taco Peña Delfina",
         "telefono": "913402691",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4746,6 +4910,7 @@
     "44828639": {
         "nombre": "Caviedes Laura Yeny Patricia",
         "telefono": "984801518",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4775,6 +4940,7 @@
     "40459747": {
         "nombre": "Copacondori Muña Soledad Edith",
         "telefono": "947755682",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4804,6 +4970,7 @@
     "01556371": {
         "nombre": "Vilcapaza Marron Pedro Bilbao",
         "telefono": "989504654",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4833,6 +5000,7 @@
     "78291309": {
         "nombre": "Rojas Huamani Fiorella",
         "telefono": "9732733561",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -4862,6 +5030,7 @@
     "40841660": {
         "nombre": "Gonzales Villalba Celia Mercedes",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": 477,
         "pti": null,
@@ -4870,6 +5039,7 @@
     "73756987": {
         "nombre": "Quispe Champi Mary Isabel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -4899,6 +5069,7 @@
     "73862029": {
         "nombre": "Pomacajia Mollo Melany Hajayda",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -4928,6 +5099,7 @@
     "74884201": {
         "nombre": "Villavicencio Cevallos Ariana Abigail",
         "telefono": "984203709",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -4957,6 +5129,7 @@
     "73111518": {
         "nombre": "Merma Camala Luz Marina",
         "telefono": "974603407938",
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -4986,6 +5159,7 @@
     "75153766": {
         "nombre": "Aguilar Ttito Juan Vicente",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 485,
         "pti": {
@@ -5015,6 +5189,7 @@
     "74573509": {
         "nombre": "Ccorihuaman Porras Flor",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 485,
         "pti": {
@@ -5044,6 +5219,7 @@
     "74484960": {
         "nombre": "Huaman Llamacponcca Maria Celeste",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 485,
         "pti": {
@@ -5073,6 +5249,7 @@
     "73235285": {
         "nombre": "Atalluz Acosta Luz Milagros",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5102,6 +5279,7 @@
     "76405331": {
         "nombre": "Sulca Uñapillco Jhade Dioscelin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 483,
         "pti": {
@@ -5131,6 +5309,7 @@
     "75987182": {
         "nombre": "Quispe Anchaya María de los Ángeles",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 483,
         "pti": {
@@ -5160,6 +5339,7 @@
     "76262789": {
         "nombre": "Arias Melgarejo Karina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5189,6 +5369,7 @@
     "76052436": {
         "nombre": "Arosquipa Gonzales Shirley Yaquelin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5218,6 +5399,7 @@
     "45837844": {
         "nombre": "Ccolque Cusi Angela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 484,
         "pti": {
@@ -5247,6 +5429,7 @@
     "73667315": {
         "nombre": "Condori Puma Vanesa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 484,
         "pti": {
@@ -5276,6 +5459,7 @@
     "74457243": {
         "nombre": "Huanca Mamani Kely Rocio",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 484,
         "pti": {
@@ -5305,6 +5489,7 @@
     "23986365": {
         "nombre": "Durand Lucana Mar¡a Elena",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5334,6 +5519,7 @@
     "71006882": {
         "nombre": "Huaman Miranda Esmeralda",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5363,6 +5549,7 @@
     "75064269": {
         "nombre": "Inquel Zela Kelly Fabiola",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5392,6 +5579,7 @@
     "72407395": {
         "nombre": "Martinez Gongora Caitro Octavio",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5421,6 +5609,7 @@
     "76825264": {
         "nombre": "Olivera Loayza Anahi",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5450,6 +5639,7 @@
     "75742754": {
         "nombre": "Oporto Castillo Xiomara Mercedes",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5479,6 +5669,7 @@
     "70328673": {
         "nombre": "Quispe Malliza Sylene Nevenka",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5508,6 +5699,7 @@
     "76198993": {
         "nombre": "Quispe Pacocha Sara Fiorela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 486,
         "pti": {
@@ -5537,6 +5729,7 @@
     "75209175": {
         "nombre": "Quispe Rocca Carmen Rosa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 486,
         "pti": {
@@ -5566,6 +5759,7 @@
     "47894293": {
         "nombre": "Torres Cruz Mary Crus",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2021-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5595,6 +5789,7 @@
     "75841213": {
         "nombre": "Villanueva Miranda Flor De María",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5624,6 +5819,7 @@
     "23988606": {
         "nombre": "Zamata Alferes Lourdes",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5653,6 +5849,7 @@
     "76474523": {
         "nombre": "Ccorimanya Choqque Gabriela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 489,
         "pti": {
@@ -5682,6 +5879,7 @@
     "74164442": {
         "nombre": "Quispe Cayo Maribel Dany",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 489,
         "pti": {
@@ -5711,6 +5909,7 @@
     "76066954": {
         "nombre": "Riquelme Huanccollucho Viky",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 489,
         "pti": {
@@ -5740,6 +5939,7 @@
     "40033237": {
         "nombre": "Fernández Castro Víctor",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5769,6 +5969,7 @@
     "45239694": {
         "nombre": "Gamarra Mantilla Margarita",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 487,
         "pti": {
@@ -5798,6 +5999,7 @@
     "40368753": {
         "nombre": "Luque Carbajal Luz Meri",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 487,
         "pti": {
@@ -5827,6 +6029,7 @@
     "47992960": {
         "nombre": "Mamani Ramos Yadyra",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5856,6 +6059,7 @@
     "72037694": {
         "nombre": "Pacco Flores Erik",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5885,6 +6089,7 @@
     "61437241": {
         "nombre": "Paniura Mart¡nez Rosa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -5914,6 +6119,7 @@
     "77177613": {
         "nombre": "Pareja Ccoscco Fiorela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 488,
         "pti": {
@@ -5943,6 +6149,7 @@
     "74846833": {
         "nombre": "Sihua Ttito Merib Neftaly",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": 488,
         "pti": {
@@ -5972,6 +6179,7 @@
     "73516751": {
         "nombre": "SURCO FLORES CINTHYA KAREN",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -6001,6 +6209,7 @@
     "74649729": {
         "nombre": "Ttito Gutierrez Zenayda",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -6030,6 +6239,7 @@
     "74293786": {
         "nombre": "Yapo Puma Adelaida",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -6059,6 +6269,7 @@
     "99999901": {
         "nombre": "Titulación Prueba David (PRUEBA)",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": {
@@ -6073,6 +6284,7 @@
     "71972363": {
         "nombre": "Auccapuri Tiahuallpa Oscar Fernando",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -6081,6 +6293,7 @@
     "24716894": {
         "nombre": "Bellido Sullcarana Elisa",
         "telefono": "938744232",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6113,6 +6326,7 @@
     "23941266": {
         "nombre": "Cancapa Solaligue Gloria Martha",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6145,6 +6359,7 @@
     "45327347": {
         "nombre": "Cabrera Loayza Romny Mihael",
         "telefono": "938382846 982317523",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6177,6 +6392,7 @@
     "70216337": {
         "nombre": "Gómez Huamán Marisol",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6209,6 +6425,7 @@
     "23946289": {
         "nombre": "Espejo Alvarez Luisa",
         "telefono": "974 987 133",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6241,6 +6458,7 @@
     "75168720": {
         "nombre": "Puma Ramos Zasquia Ingrit",
         "telefono": "989032290",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6273,6 +6491,7 @@
     "40822248": {
         "nombre": "Yabar Amezquita Irina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6302,6 +6521,7 @@
     "43837125": {
         "nombre": "Ripa Carrasco Mabel",
         "telefono": "936033771",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6334,6 +6554,7 @@
     "23864761": {
         "nombre": "Ramos Aller Juana",
         "telefono": "941080246",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6363,6 +6584,7 @@
     "70243961": {
         "nombre": "Vasquez Delgado Edalit Maryori",
         "telefono": "931013505",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6392,6 +6614,7 @@
     "47737575": {
         "nombre": "Apaza Flores Judith Nery",
         "telefono": "957760244982",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6424,6 +6647,7 @@
     "47251434": {
         "nombre": "Huanca Oviedo July Diana",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6456,6 +6680,7 @@
     "45647104": {
         "nombre": "Huisa Davila Sergio",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6488,6 +6713,7 @@
     "24003231": {
         "nombre": "Blanco Gutierrez Ana Cecilia",
         "telefono": "9440836389",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6520,6 +6746,7 @@
     "47444207": {
         "nombre": "Gamarra Chaiña Lourdes Marleny",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6552,6 +6779,7 @@
     "45532176": {
         "nombre": "Zevallos Flores Iraida Kristian",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6584,6 +6812,7 @@
     "70508271": {
         "nombre": "Cutipa Ito Edwin Ivan",
         "telefono": "9353832619",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6616,6 +6845,7 @@
     "72175119": {
         "nombre": "Escarcena Chacolla Heber Raul",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6648,6 +6878,7 @@
     "46466708": {
         "nombre": "Mamani Huallpa Marino",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6680,6 +6911,7 @@
     "74897264": {
         "nombre": "Davila Espinoza Maricruz",
         "telefono": "992037159937",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6712,6 +6944,7 @@
     "72234348": {
         "nombre": "Niño Quispe Maribel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6744,6 +6977,7 @@
     "42742179": {
         "nombre": "Bellota Rodríguez Vilma Raquel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6773,6 +7007,7 @@
     "46158176": {
         "nombre": "Arizabal Villasante Jheisson Edir",
         "telefono": "925679932",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6802,6 +7037,7 @@
     "40152630": {
         "nombre": "Pauccar Luna Erika",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6831,6 +7067,7 @@
     "72658423": {
         "nombre": "Quispe Ovalle Ana Asunta",
         "telefono": "940838773",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6860,6 +7097,7 @@
     "72809049": {
         "nombre": "Ayquipa Tupayachi Freddy",
         "telefono": "969362385",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6892,6 +7130,7 @@
     "47841788": {
         "nombre": "Quispe Cruz Miriam",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6924,6 +7163,7 @@
     "44879199": {
         "nombre": "Paz Blanco Carla",
         "telefono": "9747436409",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6956,6 +7196,7 @@
     "46271290": {
         "nombre": "Sucari Condori Maritza Yovana",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -6988,6 +7229,7 @@
     "70457320": {
         "nombre": "Salas Gonzales Marizela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -7020,6 +7262,7 @@
     "70067479": {
         "nombre": "Calle Pachapuma Rossinaldo",
         "telefono": "918054789",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -7049,6 +7292,7 @@
     "41108529": {
         "nombre": "Sana Pfoccori Saida",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -7078,6 +7322,7 @@
     "70448955": {
         "nombre": "Zumina Huarca Carmen Maria",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -7107,6 +7352,7 @@
     "42807743": {
         "nombre": "Acuña Ortega Luz Zarina",
         "telefono": "950143853994",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7136,6 +7382,7 @@
     "76230941": {
         "nombre": "Palomino Arosquipa Frida",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7165,6 +7412,7 @@
     "41154661": {
         "nombre": "Alvarez Mayorga Yolanda",
         "telefono": "996035650",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7194,6 +7442,7 @@
     "44602081": {
         "nombre": "Arredondo Miranda Ninoska",
         "telefono": "953780411936",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7223,6 +7472,7 @@
     "48770313": {
         "nombre": "Gutierres Arapa Kristel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7252,6 +7502,7 @@
     "47787276": {
         "nombre": "Quispe Gamarra Dora Lucia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7281,6 +7532,7 @@
     "43297274": {
         "nombre": "Mamani Loayza Willian",
         "telefono": "984762756",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7310,6 +7562,7 @@
     "23941325": {
         "nombre": "Auccacusi Acuña Victoriana",
         "telefono": "984630613976",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7339,6 +7592,7 @@
     "43377860": {
         "nombre": "Copacondori Muña Evely Gladys",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7368,6 +7622,7 @@
     "72765997": {
         "nombre": "Ttito Aliaga Leslie Laura",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7397,6 +7652,7 @@
     "73103368": {
         "nombre": "Avila Yanque Carmen Cesilia",
         "telefono": "992060983984",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7426,6 +7682,7 @@
     "71559398": {
         "nombre": "Durand Davalos Alexandra Paola",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7455,6 +7712,7 @@
     "40566998": {
         "nombre": "Farfan Peña Julia",
         "telefono": "957029070926",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7484,6 +7742,7 @@
     "44444347": {
         "nombre": "Orosco Ccoscco Ayde",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7513,6 +7772,7 @@
     "45298859": {
         "nombre": "Bustinza Calisaya Silvia Yvette",
         "telefono": "927567810",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7545,6 +7805,7 @@
     "40200215": {
         "nombre": "Caballero Leva Nadia Lenka",
         "telefono": "984075444984",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7574,6 +7835,7 @@
     "42216888": {
         "nombre": "Huamani Pacco Elizabeth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7603,6 +7865,7 @@
     "25001938": {
         "nombre": "Lizarraga Alvarez Lizbeth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7632,6 +7895,7 @@
     "71052624": {
         "nombre": "Cruz Quispe Julissa",
         "telefono": "926060480984",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7664,6 +7928,7 @@
     "74120364": {
         "nombre": "Rayme Quispe Sabina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7696,6 +7961,7 @@
     "25217195": {
         "nombre": "Taipe Haquehua Beatriz",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7728,6 +7994,7 @@
     "71624913": {
         "nombre": "Flores Achahui Luycynio Anthony",
         "telefono": "910315389974",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7757,6 +8024,7 @@
     "23987858": {
         "nombre": "Olave Atasi Lilian Yesenya",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7786,6 +8054,7 @@
     "42172691": {
         "nombre": "Paredes Medina Gisella Milka",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7815,6 +8084,7 @@
     "45613199": {
         "nombre": "Guillen Monroy Andres",
         "telefono": "969431444",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7844,6 +8114,7 @@
     "71689837": {
         "nombre": "Cayo Quispe Juan Diego",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7873,6 +8144,7 @@
     "47549418": {
         "nombre": "Ortiz Apaza Karol Yoselyne",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7902,6 +8174,7 @@
     "70850633": {
         "nombre": "Morante Ramos Viera Shari",
         "telefono": "953787831",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7931,6 +8204,7 @@
     "41604323": {
         "nombre": "Zuniga Kacha Zenaida",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7963,6 +8237,7 @@
     "41755996": {
         "nombre": "Achahui Chavez Emilda",
         "telefono": "984715337956",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -7992,6 +8267,7 @@
     "43472373": {
         "nombre": "Cucho Condori Rosario Verónica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8021,6 +8297,7 @@
     "40790935": {
         "nombre": "Ríos Guerra Jessica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8050,6 +8327,7 @@
     "45710105": {
         "nombre": "Prado Alhuay Juana Beatriz",
         "telefono": "941534044",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8079,6 +8357,7 @@
     "71085393": {
         "nombre": "Sipauccar Paucar Susy",
         "telefono": "982252313982",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8108,6 +8387,7 @@
     "47881149": {
         "nombre": "Quiro Paccha Boris Luisin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8137,6 +8417,7 @@
     "70146174": {
         "nombre": "Charca Gomez Cristofer Deyvid",
         "telefono": "974560750973",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8166,6 +8447,7 @@
     "45546220": {
         "nombre": "Flores Galdos Reyner Andilzan",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8195,6 +8477,7 @@
     "72010215": {
         "nombre": "Mamani Carpio Andy",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8224,6 +8507,7 @@
     "23992932": {
         "nombre": "Quispe Cardenas Yovana",
         "telefono": "929395848",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": null,
@@ -8247,6 +8531,7 @@
     "47081630": {
         "nombre": "Cahuana Quispe Roxana",
         "telefono": "929326087919",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8279,6 +8564,7 @@
     "70067473": {
         "nombre": "Calle Pachapuma Lizbeth Yakelin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8308,6 +8594,7 @@
     "47015235": {
         "nombre": "Mejia Ocampo Ruth Katherine",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8337,6 +8624,7 @@
     "71477191": {
         "nombre": "Candia Lovaton Giomar Nilo",
         "telefono": "983820692951",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8366,6 +8654,7 @@
     "48038848": {
         "nombre": "Larico Tupayachi Miguel Angel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8395,6 +8684,7 @@
     "70815541": {
         "nombre": "Castro Pareja Sherley Shamira",
         "telefono": "963199610957",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8427,6 +8717,7 @@
     "71813152": {
         "nombre": "Pérez Cuellar Jacqueline",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8459,6 +8750,7 @@
     "41478838": {
         "nombre": "Chelqquetuma Ramirez Silvio",
         "telefono": "929032845",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8488,6 +8780,7 @@
     "47526756": {
         "nombre": "Huaychu Bautista Albert",
         "telefono": "934457271944",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8520,6 +8813,7 @@
     "46092726": {
         "nombre": "Huillca Quispe Efraín Emiliano",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8552,6 +8846,7 @@
     "48067263": {
         "nombre": "Palomino Arosquipa Meliza",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8584,6 +8879,7 @@
     "45518102": {
         "nombre": "Linares Yabar Juan Carlos",
         "telefono": "984185110921",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8613,6 +8909,7 @@
     "48071706": {
         "nombre": "Suna Layme Marilin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8642,6 +8939,7 @@
     "45573724": {
         "nombre": "Mamani Ccallaccasi Guido",
         "telefono": "949075780904",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8671,6 +8969,7 @@
     "72637607": {
         "nombre": "Mamani Quispe Jhanyn Lucero",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8700,6 +8999,7 @@
     "72637606": {
         "nombre": "Mamani Quispe Susan Karen",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8729,6 +9029,7 @@
     "23985424": {
         "nombre": "Pacheco Miranda Dante",
         "telefono": "944244228982",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8758,6 +9059,7 @@
     "40975713": {
         "nombre": "Tapia Llerena Isaac William",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8787,6 +9089,7 @@
     "44233338": {
         "nombre": "Salas Gonzales Ruth Elizabeth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8816,6 +9119,7 @@
     "42219268": {
         "nombre": "Churata Condori Jemmy Fe",
         "telefono": "950052880951",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8847,6 +9151,7 @@
     "46745522": {
         "nombre": "Canaza Mamani Haydee Nely",
         "telefono": "980651791",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8876,6 +9181,7 @@
     "70111552": {
         "nombre": "Flores Kanaza Renzo",
         "telefono": "987311170",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8905,6 +9211,7 @@
     "41383791": {
         "nombre": "Copa Quispe Betzabeth Grisel",
         "telefono": "912437500",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8934,6 +9241,7 @@
     "43286658": {
         "nombre": "Lizárraga Alvarez Carlos Enrique",
         "telefono": "984892018",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -8963,6 +9271,7 @@
     "10483990": {
         "nombre": "Allauca Delgado Miriam",
         "telefono": "95819176793",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -8992,6 +9301,7 @@
     "24004011": {
         "nombre": "Ticona oviedo Judit",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9021,6 +9331,7 @@
     "77681222": {
         "nombre": "Zuñiga Roca Jhoselim Valeria",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9050,6 +9361,7 @@
     "44775699": {
         "nombre": "ARCE MERINO YANINA",
         "telefono": "9581762569",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9079,6 +9391,7 @@
     "47893878": {
         "nombre": "BECERRA ALBARO ROSSLIN YULI",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9108,6 +9421,7 @@
     "73172369": {
         "nombre": "PUMA RODRIGUEZ YANINA",
         "telefono": "945979786",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9137,6 +9451,7 @@
     "41009487": {
         "nombre": "BORDA QUISPE GLADYS",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9166,6 +9481,7 @@
     "44051785": {
         "nombre": "GUTIERREZ PRUDENCIO MARGOT",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9195,6 +9511,7 @@
     "47299138": {
         "nombre": "HUANCA AMARO ROSA LUZ",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9224,6 +9541,7 @@
     "75384796": {
         "nombre": "CCOTO AQUINO JOSSELYNE NAYELI",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9253,6 +9571,7 @@
     "42276324": {
         "nombre": "Cordova Quispe Luzmila",
         "telefono": "9534504819",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9282,6 +9601,7 @@
     "46974616": {
         "nombre": "CONDORI SICUS DINA",
         "telefono": "927077279",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9311,6 +9631,7 @@
     "45829072": {
         "nombre": "HUAILLANI ROJO ALIDA",
         "telefono": "944230921",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9340,6 +9661,7 @@
     "76556711": {
         "nombre": "HUAMANI LOPEZ MARI LUZ",
         "telefono": "957294875",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9369,6 +9691,7 @@
     "45162160": {
         "nombre": "Illatupa Díaz Lali",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": 473,
         "pti": {
@@ -9398,6 +9721,7 @@
     "73329333": {
         "nombre": "Mora Gallegos Sait Roeli",
         "telefono": "9745427069",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": 473,
         "pti": {
@@ -9427,6 +9751,7 @@
     "44999725": {
         "nombre": "PAREJA MEDINA YADIRA",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": 473,
         "pti": {
@@ -9456,6 +9781,7 @@
     "46927382": {
         "nombre": "Samata Nuñez Winny iris",
         "telefono": "918060540",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9485,6 +9811,7 @@
     "73619716": {
         "nombre": "Loayza Grace",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9514,6 +9841,7 @@
     "24000666": {
         "nombre": "OBREGON HUAYHUA ANAHI",
         "telefono": "9276650696",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9543,6 +9871,7 @@
     "23919269": {
         "nombre": "Ramos Loaiza Elizabeth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9572,6 +9901,7 @@
     "23944504": {
         "nombre": "Villacorta Zambrano Lourdes",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9601,6 +9931,7 @@
     "47894466": {
         "nombre": "Ojeda Baca Visnay",
         "telefono": "964298676",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9630,6 +9961,7 @@
     "48933654": {
         "nombre": "Vargas Reyes Gabriela Isabel",
         "telefono": "942343411",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9659,6 +9991,7 @@
     "72093686": {
         "nombre": "PAMPAÑAUPA HUILLCA ANA MARIA",
         "telefono": "931593407",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9688,6 +10021,7 @@
     "72376292": {
         "nombre": "LOAIZA Peña Rosa Violeta",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9702,6 +10036,7 @@
     "46851090": {
         "nombre": "VELARDE SOLIS ROCIO",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9731,6 +10066,7 @@
     "46941011": {
         "nombre": "Lacuta yucra Melisa Milca",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2026",
         "grupo_id": 481,
         "pti": null,
@@ -9739,6 +10075,7 @@
     "73794414": {
         "nombre": "PORTILLO ATAMARIN SOLEDAD YENNI",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2026",
         "grupo_id": 482,
         "pti": null,
@@ -9747,6 +10084,7 @@
     "43144994": {
         "nombre": "Acosta Cereceda Whendy",
         "telefono": "9835757590",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9776,6 +10114,7 @@
     "80189721": {
         "nombre": "LLACCTA TRIVEÑOS MARLENI",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9805,6 +10144,7 @@
     "42458602": {
         "nombre": "AQUINO CUEVA LUIS FERNANDO",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9834,6 +10174,7 @@
     "45150999": {
         "nombre": "CHAVEZ HUARSAYA ROSALIA",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9863,6 +10204,7 @@
     "42756477": {
         "nombre": "Daza Tintaya Dina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9892,6 +10234,7 @@
     "24487653": {
         "nombre": "Bernal Tarco Mario",
         "telefono": "901887974",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9921,6 +10264,7 @@
     "42933795": {
         "nombre": "BOLIVAR BARRIONUEVO Gregorio",
         "telefono": "973235959",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9950,6 +10294,7 @@
     "45469654": {
         "nombre": "HUAMANI ZAA TANNIA",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -9979,6 +10324,7 @@
     "41284962": {
         "nombre": "CACERES CARECHE FLOR DE MARIA",
         "telefono": "992669263",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10008,6 +10354,7 @@
     "25006025": {
         "nombre": "DEL SOLAR QUIROGA YANET",
         "telefono": "984135391",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10037,6 +10384,7 @@
     "45348217": {
         "nombre": "Fernandez-Baca Quispe Paola Luisa Kristal",
         "telefono": "962797017",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10066,6 +10414,7 @@
     "41382866": {
         "nombre": "GARCES ARTEAGA VERONICA",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10095,6 +10444,7 @@
     "44755344": {
         "nombre": "HUAMANI CCAPCHA ALCIRA",
         "telefono": "9578701169",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10124,6 +10474,7 @@
     "41212431": {
         "nombre": "Gonzales Caceres Jeanette Elizabeth",
         "telefono": "989070274",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10153,6 +10504,7 @@
     "40773043": {
         "nombre": "LAUREL ANCAYPURO VICTOR ALBERTO",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10182,6 +10534,7 @@
     "44505027": {
         "nombre": "Ramos Yoshiro Julia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10211,6 +10564,7 @@
     "40339232": {
         "nombre": "Lezama  Albarracin Edith",
         "telefono": "998397775993",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10240,6 +10594,7 @@
     "25218212": {
         "nombre": "ZEGARRA CASTILLO RINA ELIZABETH",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10269,6 +10624,7 @@
     "42102625": {
         "nombre": "QUISPE TAPARA MARIA YSABEL",
         "telefono": "964903437",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10298,6 +10654,7 @@
     "40897937": {
         "nombre": "Valenzuela Chalco Bertha",
         "telefono": "991897716",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10327,6 +10684,7 @@
     "40100333": {
         "nombre": "Villacorta Zambrano Felix Edwin",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10356,6 +10714,7 @@
     "24390858": {
         "nombre": "BARRA POMPILLA ELISABET",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": null,
@@ -10364,6 +10723,7 @@
     "41886172": {
         "nombre": "Fonseca Challco Luz Marina",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": null,
@@ -10372,6 +10732,7 @@
     "41026078": {
         "nombre": "Quispe Cruz Ana Cecilia",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": null,
@@ -10380,6 +10741,7 @@
     "09841123": {
         "nombre": "RAMOS PARIGUANA JUAN DE DIOS",
         "telefono": "958795382",
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": {
@@ -10409,6 +10771,7 @@
     "76984247": {
         "nombre": "HUILLCA QUISPE Sheyla",
         "telefono": "925228230",
+        "es_retirado": true,
         "periodo_estudios": "2020-I al 2025-I",
         "grupo_id": null,
         "pti": {
@@ -10438,6 +10801,7 @@
     "46272243": {
         "nombre": "Chamorro Huaman Flor Yessica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -10467,6 +10831,7 @@
     "01307441": {
         "nombre": "Avella Bedford Natasha Luisa",
         "telefono": "962234950",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10499,6 +10864,7 @@
     "40797977": {
         "nombre": "Lloclla Quehuarucho María Virginia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10531,6 +10897,7 @@
     "46048260": {
         "nombre": "Samata Cruz Nilda",
         "telefono": "973568692",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10563,6 +10930,7 @@
     "46877851": {
         "nombre": "Quispe Quispe Maria Antonieta",
         "telefono": "978205569",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10595,6 +10963,7 @@
     "23944629": {
         "nombre": "Condori Alfaro María Angélica",
         "telefono": "951267665",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10627,6 +10996,7 @@
     "78886737": {
         "nombre": "Fuentes Tupayachi Wendy Yanet",
         "telefono": "928023881",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10659,6 +11029,7 @@
     "25009382": {
         "nombre": "Huallpa Sanchez Yanet",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10691,6 +11062,7 @@
     "42172882": {
         "nombre": "Huaypar Patilla Obdulia",
         "telefono": "984718675990",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10723,6 +11095,7 @@
     "44605424": {
         "nombre": "Huillca Castilla Habigahit Christian",
         "telefono": "953426136",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10756,6 +11129,7 @@
     "47666093": {
         "nombre": "Ore Gamarra Ángela María",
         "telefono": "962686337",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10788,6 +11162,7 @@
     "47345246": {
         "nombre": "Oré Gamarra Shirley Esther",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10820,6 +11195,7 @@
     "48525114": {
         "nombre": "Sullca Nohua Myriam",
         "telefono": "929765426",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10852,6 +11228,7 @@
     "24468099": {
         "nombre": "Zuñiga Estrada Luz Maria",
         "telefono": "984990595",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10881,6 +11258,7 @@
     "23949450": {
         "nombre": "Ccoscco Perez Ruth",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2020-II",
         "grupo_id": null,
         "pti": {
@@ -10910,6 +11288,7 @@
     "23937505": {
         "nombre": "Apaza León María Cleofé",
         "telefono": "984221999",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10942,6 +11321,7 @@
     "42928603": {
         "nombre": "Ccoyo Quispe Raimunda",
         "telefono": "9844839819",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -10974,6 +11354,7 @@
     "42232605": {
         "nombre": "Mañaccasa Huamán Yolanda",
         "telefono": "914600554",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -11006,6 +11387,7 @@
     "41034414": {
         "nombre": "Patiño Villena Saide",
         "telefono": "984848484",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -11038,6 +11420,7 @@
     "70517972": {
         "nombre": "Quiñones Loaiza Helen",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -11070,6 +11453,7 @@
     "24493843": {
         "nombre": "Zapata Quispe Edgard",
         "telefono": "964567021",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -11102,6 +11486,7 @@
     "60302636": {
         "nombre": "Conde Quispe Yendisa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2022-I al 2026-II",
         "grupo_id": null,
         "pti": {
@@ -11116,6 +11501,7 @@
     "47470579": {
         "nombre": "Astete Meza Israel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2020-I al 2026-II",
         "grupo_id": null,
         "pti": null,
@@ -11124,6 +11510,7 @@
     "23945112": {
         "nombre": "Sallo Sallo Adrian",
         "telefono": "994496444",
+        "es_retirado": false,
         "periodo_estudios": "2016-I al 2021-II",
         "grupo_id": null,
         "pti": {
@@ -11153,6 +11540,7 @@
     "72276244": {
         "nombre": "Arias Gallegos Karina",
         "telefono": "953426136",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11186,6 +11574,7 @@
     "47676599": {
         "nombre": "Champi Hancco Feliciana",
         "telefono": "9922699419",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11218,6 +11607,7 @@
     "42119443": {
         "nombre": "Choquepata Huaman Cleofe",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11250,6 +11640,7 @@
     "43831162": {
         "nombre": "López Huamanguilla Mary Carmen",
         "telefono": "9466218929",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11282,6 +11673,7 @@
     "23982205": {
         "nombre": "Cruzado Gomez Gissella",
         "telefono": "974767999",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11314,6 +11706,7 @@
     "72605377": {
         "nombre": "Layme Quispe Edith",
         "telefono": "9179604829",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11346,6 +11739,7 @@
     "46626686": {
         "nombre": "Medina Quispe Yesica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11378,6 +11772,7 @@
     "73976473": {
         "nombre": "Noa Astete Maria Magdalena",
         "telefono": "976728218",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11407,6 +11802,7 @@
     "46931878": {
         "nombre": "Palomino Arosquipa Marid Dany",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11439,6 +11835,7 @@
     "23968793": {
         "nombre": "Cervantes Quicohuaman Miluska",
         "telefono": "9875555089",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11471,6 +11868,7 @@
     "72143712": {
         "nombre": "Cisneros Chavez Luz Mavila",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11503,6 +11901,7 @@
     "74772836": {
         "nombre": "Gallegos Huamán Indira Lucero",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11535,6 +11934,7 @@
     "71140929": {
         "nombre": "Huarco Moina Yormelyn",
         "telefono": "9008913749",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11567,6 +11967,7 @@
     "47863411": {
         "nombre": "Mamani Callo Maritza",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -11599,6 +12000,7 @@
     "74766043": {
         "nombre": "Huaman Cutiri Luis Miguel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11628,6 +12030,7 @@
     "75763989": {
         "nombre": "Huaman Yucra Rosaura",
         "telefono": "935218056",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11660,6 +12063,7 @@
     "76252166": {
         "nombre": "Chavez Acuña Frank Guillermo",
         "telefono": "9340599159",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11692,6 +12096,7 @@
     "72283644": {
         "nombre": "Chuquimaqui Sullca Deysi",
         "telefono": "9188579589",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11724,6 +12129,7 @@
     "76672007": {
         "nombre": "Dalguerre Flores Secia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11756,6 +12162,7 @@
     "72395952": {
         "nombre": "Ccahuana Luna Judith",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11788,6 +12195,7 @@
     "72037808": {
         "nombre": "Ccoyo Nina Maribel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11820,6 +12228,7 @@
     "73674810": {
         "nombre": "Champi Puma Katy Yasmina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11852,6 +12261,7 @@
     "74392589": {
         "nombre": "Huañahui Pumacallahui Yeni",
         "telefono": "903139980",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11884,6 +12294,7 @@
     "74458416": {
         "nombre": "Condori Ccanahuiri Yulisa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11916,6 +12327,7 @@
     "74901825": {
         "nombre": "Chocre Huacho David",
         "telefono": "941689104",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11948,6 +12360,7 @@
     "72037736": {
         "nombre": "Condori Meza Veronica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -11980,6 +12393,7 @@
     "73863793": {
         "nombre": "Conza Pezo Luz Mery",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12012,6 +12426,7 @@
     "72309312": {
         "nombre": "Curasi Chara Aldo Noel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12044,6 +12459,7 @@
     "75808566": {
         "nombre": "Fernandez Tacuri Julio Cesar",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12076,6 +12492,7 @@
     "48588482": {
         "nombre": "Huisa Mamani Felipe",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12108,6 +12525,7 @@
     "72162027": {
         "nombre": "Flores Huaraya Beatriz",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12140,6 +12558,7 @@
     "76590283": {
         "nombre": "Challco Huayta Sharon",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12172,6 +12591,7 @@
     "73340542": {
         "nombre": "Flores Diaz Liliana",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12204,6 +12624,7 @@
     "76817014": {
         "nombre": "Chacnama Alccahuaman Melany Olinda",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12233,6 +12654,7 @@
     "76172086": {
         "nombre": "Chillahuani Ttito Walter",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12265,6 +12687,7 @@
     "72770719": {
         "nombre": "Choccata Auccapiña Marina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12297,6 +12720,7 @@
     "75677853": {
         "nombre": "Challhua Anchaya Maria Rosa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12329,6 +12753,7 @@
     "76146997": {
         "nombre": "Cruz Condori Beltran",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12361,6 +12786,7 @@
     "74172501": {
         "nombre": "Puma Huillca Moises",
         "telefono": "9467767119",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12393,6 +12819,7 @@
     "75991049": {
         "nombre": "Oraccahua Gonzales Joel Bimar",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12425,6 +12852,7 @@
     "73460247": {
         "nombre": "Livandro Llaique Yord Brayan",
         "telefono": "927577224",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12457,6 +12885,7 @@
     "76555430": {
         "nombre": "Quispe Huaychay Isabela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12489,6 +12918,7 @@
     "76465153": {
         "nombre": "Palomino Sotalero Asencion",
         "telefono": "9066372679",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12521,6 +12951,7 @@
     "73877380": {
         "nombre": "Puma Huillca Carmen Rosa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12553,6 +12984,7 @@
     "73330275": {
         "nombre": "Quispe Chino Walberto",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12585,6 +13017,7 @@
     "73783502": {
         "nombre": "Quispe Ovalle Olga",
         "telefono": "9356107749",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12617,6 +13050,7 @@
     "71029262": {
         "nombre": "Pila Zerceda Yudith",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12649,6 +13083,7 @@
     "62385759": {
         "nombre": "Pfocco Jaqquehua Zofia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12681,6 +13116,7 @@
     "73656633": {
         "nombre": "Ramos Apaza Delfina",
         "telefono": "9314885439",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12713,6 +13149,7 @@
     "72037693": {
         "nombre": "Pacco Flores Rocio",
         "telefono": "9013700079",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12745,6 +13182,7 @@
     "63287875": {
         "nombre": "Paccori Villalobos Ersa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12777,6 +13215,7 @@
     "74443420": {
         "nombre": "Mendoza Mollinedo Alex Jhon",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12809,6 +13248,7 @@
     "74539788": {
         "nombre": "Marca Castro Tula Yordana",
         "telefono": "9180654289",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12841,6 +13281,7 @@
     "74945152": {
         "nombre": "Marca Pillco Edelmira",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12873,6 +13314,7 @@
     "71808903": {
         "nombre": "Morales Castro Naon Janaman",
         "telefono": "9183236289",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12905,6 +13347,7 @@
     "72309284": {
         "nombre": "Ojeda Quispe Yober",
         "telefono": "9146988269",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12937,6 +13380,7 @@
     "71912626": {
         "nombre": "Medina Cuba Franklin",
         "telefono": "974690724",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -12969,6 +13413,7 @@
     "73370882": {
         "nombre": "Machacca Huallpa Alex Romario",
         "telefono": "918343889",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13001,6 +13446,7 @@
     "73317715": {
         "nombre": "Lopez Medina Regina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13033,6 +13479,7 @@
     "74314138": {
         "nombre": "Moscoso Guillen Lisbet",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13065,6 +13512,7 @@
     "61585977": {
         "nombre": "Llamocca Blanco Saul",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13097,6 +13545,7 @@
     "76095874": {
         "nombre": "Quispe Flores Yanesa",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13129,6 +13578,7 @@
     "71591676": {
         "nombre": "Quispe Quispe Yovana",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13161,6 +13611,7 @@
     "74854658": {
         "nombre": "Pauccar Huanca Frank Bernert",
         "telefono": "904114516",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13190,6 +13641,7 @@
     "78886888": {
         "nombre": "Quispicusi Huamani Ruth Mery",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13222,6 +13674,7 @@
     "71196648": {
         "nombre": "Papel Pila Elexito Arquimedes",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13254,6 +13707,7 @@
     "72401933": {
         "nombre": "Papel Ojeda Alex",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13286,6 +13740,7 @@
     "75072811": {
         "nombre": "Qqenta Perez Veronica Estefany",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13318,6 +13773,7 @@
     "73451376": {
         "nombre": "Jaimes Cusihuaman Margot",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13350,6 +13806,7 @@
     "73479653": {
         "nombre": "Medina Gomez Rosa Magalli",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13382,6 +13839,7 @@
     "77325761": {
         "nombre": "Pauccar Quispe Willian",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13414,6 +13872,7 @@
     "76747078": {
         "nombre": "Mesicano Quispe Zunilda",
         "telefono": "921409158",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13446,6 +13905,7 @@
     "74363910": {
         "nombre": "Roman Huaman Yordi",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13478,6 +13938,7 @@
     "76724737": {
         "nombre": "Sallo Huanca Flor Rosmery",
         "telefono": "901915300",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13510,6 +13971,7 @@
     "43649119": {
         "nombre": "Barrientos Alvarez Saida",
         "telefono": "974547970984",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13542,6 +14004,7 @@
     "23975073": {
         "nombre": "Enriquez Castro Karina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13574,6 +14037,7 @@
     "24991710": {
         "nombre": "Florez Costillas Lourdes",
         "telefono": "959752826",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13606,6 +14070,7 @@
     "76413269": {
         "nombre": "Fuentes Luna Mary Isabel",
         "telefono": "960940767",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13638,6 +14103,7 @@
     "71209674": {
         "nombre": "Huillca Achahui Casandra",
         "telefono": "950427063953",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13670,6 +14136,7 @@
     "77693026": {
         "nombre": "Pumayalli Sihuin Fabiola",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13702,6 +14169,7 @@
     "76187133": {
         "nombre": "Oviedo Quillca Yuber",
         "telefono": "935014387",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -13734,6 +14202,7 @@
     "41325652": {
         "nombre": "Aguirre Ochoa Mariela",
         "telefono": "957769054",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -13766,6 +14235,7 @@
     "71077100": {
         "nombre": "Rondan Holguin Magaly",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13798,6 +14268,7 @@
     "76763154": {
         "nombre": "Umeres Alatrista Ruth Katherine",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13830,6 +14301,7 @@
     "74546611": {
         "nombre": "Ulloa Zuñiga Vilma Yesica",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13862,6 +14334,7 @@
     "72582343": {
         "nombre": "Turpo Huaman Judit",
         "telefono": "9420676069",
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13894,6 +14367,7 @@
     "71901905": {
         "nombre": "Sivincha Zuñiga Cindia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13926,6 +14400,7 @@
     "72963400": {
         "nombre": "Uñunco Muñoz Ely Shakira",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13958,6 +14433,7 @@
     "77339649": {
         "nombre": "Ugarte Gomez Mariely",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -13990,6 +14466,7 @@
     "77486440": {
         "nombre": "Ttito Huaman Elfi Juanita",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2017-II al 2023-I",
         "grupo_id": null,
         "pti": {
@@ -14022,6 +14499,7 @@
     "47848752": {
         "nombre": "Alarcon Daza Ruth Meri",
         "telefono": "966655270927",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14051,6 +14529,7 @@
     "76019804": {
         "nombre": "Roque Mallma Maribel",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14080,6 +14559,7 @@
     "71711248": {
         "nombre": "Cordova Olivera Angelaluiza",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14112,6 +14592,7 @@
     "41771455": {
         "nombre": "Nishiyama Saavedra Ran Aydee",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14144,6 +14625,7 @@
     "70371240": {
         "nombre": "Velasquez Mamani Mishelin Shaony",
         "telefono": "997081980931",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14176,6 +14658,7 @@
     "70031809": {
         "nombre": "Diaz Aranibar Marianela",
         "telefono": "942458801964",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14208,6 +14691,7 @@
     "72420339": {
         "nombre": "Palomino Baños Paola Pamela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14240,6 +14724,7 @@
     "75428447": {
         "nombre": "Quispe Canqueri Jennifer Laura Cristina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14272,6 +14757,7 @@
     "46458690": {
         "nombre": "Farfan Soria Mariela",
         "telefono": "980734372",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14304,6 +14790,7 @@
     "23999512": {
         "nombre": "Mejia Dueñas Shirley",
         "telefono": "973119201984",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14336,6 +14823,7 @@
     "45268104": {
         "nombre": "Paredes Jihuaña Indira Mariela",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14368,6 +14856,7 @@
     "44813171": {
         "nombre": "Puma Nina Miriam",
         "telefono": "993776826983",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14400,6 +14889,7 @@
     "72603784": {
         "nombre": "Ttupa Huaman Marcia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14432,6 +14922,7 @@
     "41824912": {
         "nombre": "Quispe Quispe Antonia",
         "telefono": "910081873",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14464,6 +14955,7 @@
     "73217075": {
         "nombre": "Rozas Guillen Roseli",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14496,6 +14988,7 @@
     "76404134": {
         "nombre": "Saldivar Huaman Sara Danitza",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14528,6 +15021,7 @@
     "70377116": {
         "nombre": "Solorzano Mendoza Sheyla Shomara",
         "telefono": "991768796",
+        "es_retirado": false,
         "periodo_estudios": "2018-I al 2023-II",
         "grupo_id": null,
         "pti": {
@@ -14557,6 +15051,7 @@
     "07636911": {
         "nombre": "Paredes Fonseca Jessika",
         "telefono": "984113734",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -14586,6 +15081,7 @@
     "70464561": {
         "nombre": "Sanchez Florez Lucia",
         "telefono": "982046520",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -14615,6 +15111,7 @@
     "43443873": {
         "nombre": "Espinoza Cañari Jaime Williams",
         "telefono": "923003318",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -14644,6 +15141,7 @@
     "23965208": {
         "nombre": "Torres Araujo Luis Alberto",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -14673,6 +15171,7 @@
     "75419621": {
         "nombre": "Aviles Mamani Viany",
         "telefono": "990280806902",
+        "es_retirado": false,
         "periodo_estudios": "2017-I al 2022-II",
         "grupo_id": null,
         "pti": {
@@ -14705,6 +15204,7 @@
     "76354680": {
         "nombre": "Carazas Velaysosa Sharon Sthepanie",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -14734,6 +15234,7 @@
     "23928125": {
         "nombre": "Canazas Ayerbe Ceni",
         "telefono": "984857995",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -14763,6 +15264,7 @@
     "72223895": {
         "nombre": "Cruz Del Carpio Carla Daniela",
         "telefono": "993387673",
+        "es_retirado": false,
         "periodo_estudios": "2023",
         "grupo_id": null,
         "pti": {
@@ -14792,6 +15294,7 @@
     "76050231": {
         "nombre": "Quispe Usca Yomira Yenifher",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2019-I al 2024-I",
         "grupo_id": null,
         "pti": {
@@ -14821,6 +15324,7 @@
     "70996080": {
         "nombre": "Ramos Chosec Patrick Anderson",
         "telefono": "921632110 983077537",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -14853,6 +15357,7 @@
     "23975787": {
         "nombre": "Enriquez Meza Rocio",
         "telefono": "984334673",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -14882,6 +15387,7 @@
     "23992622": {
         "nombre": "Sullca Tito Hernán",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -14911,6 +15417,7 @@
     "23992126": {
         "nombre": "Kancha Latorre Sofia Juana",
         "telefono": "953716740951",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": {
@@ -14940,6 +15447,7 @@
     "23978276": {
         "nombre": "MAZA PEÑA LUZ MARINA",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -14948,6 +15456,7 @@
     "42142407": {
         "nombre": "Oros Vengoa Javier Ilich",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": null,
@@ -14956,6 +15465,7 @@
     "00933808": {
         "nombre": "Gut Fabienne Martha",
         "telefono": "979759844",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -14988,6 +15498,7 @@
     "24711713": {
         "nombre": "Araoz Dueñas Paulina",
         "telefono": "966697490",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -15017,6 +15528,7 @@
     "45984991": {
         "nombre": "Arevalo Quispe Milagros Arely",
         "telefono": "978856824",
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -15046,6 +15558,7 @@
     "24696678": {
         "nombre": "Chuquitapa Paz Teresa Mercedes",
         "telefono": "940804268",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15054,6 +15567,7 @@
     "25214464": {
         "nombre": "Huaman Zamalloa Alicia",
         "telefono": "951144220",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15062,6 +15576,7 @@
     "40161754": {
         "nombre": "Ochoa Carhuarupay Monica",
         "telefono": "934369626",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15070,6 +15585,7 @@
     "41845793": {
         "nombre": "Pacheco Ccana Ruth",
         "telefono": "921125612",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15078,6 +15594,7 @@
     "41405266": {
         "nombre": "Quispe Huillcanina Lourdes",
         "telefono": "955723625",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15086,6 +15603,7 @@
     "25196843": {
         "nombre": "Rocca Lima Pilar",
         "telefono": "993679388",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15094,6 +15612,7 @@
     "42567710": {
         "nombre": "Zamalloa Aguirre Juvenal",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15102,6 +15621,7 @@
     "48064450": {
         "nombre": "Choquejahua Mollinedo Gricia Gisela",
         "telefono": "939425841",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15110,6 +15630,7 @@
     "46696830": {
         "nombre": "Gutierrez Marroquin Gladys Elvira",
         "telefono": "987888403",
+        "es_retirado": false,
         "periodo_estudios": "2025",
         "grupo_id": null,
         "pti": null,
@@ -15118,6 +15639,7 @@
     "23992941": {
         "nombre": "Alarcón Aragón Gloria Luz",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": null,
         "grupo_id": 478,
         "pti": null,
@@ -15126,6 +15648,7 @@
     "43298005": {
         "nombre": "Arqque Montesinos Ofelia",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -15134,6 +15657,7 @@
     "74632277": {
         "nombre": "Chacon Chile María Zenayda",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": 476,
         "pti": null,
@@ -15142,6 +15666,7 @@
     "30427850": {
         "nombre": "Quispe Sacsi Celestina",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2026",
         "grupo_id": null,
         "pti": null,
@@ -15150,6 +15675,7 @@
     "42000256": {
         "nombre": "Olivera  Flores De Carrillo Elena",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2027",
         "grupo_id": null,
         "pti": null,
@@ -15158,6 +15684,7 @@
     "24715614": {
         "nombre": "Huaylla Vargas Edelmira",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": "2024",
         "grupo_id": null,
         "pti": {
@@ -15187,6 +15714,7 @@
     "46501136": {
         "nombre": "Soto Mayta Nanci",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -15195,6 +15723,7 @@
     "40986781": {
         "nombre": "Asarpay Huaman Vilma",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -15203,6 +15732,7 @@
     "42140072": {
         "nombre": "Huaylla Enriquez Karina",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -15211,6 +15741,7 @@
     "70662830": {
         "nombre": "Osorio Tello Rusnely",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": null,
@@ -15219,6 +15750,7 @@
     "44881739": {
         "nombre": "Quino Jara Devora Katia",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": null,
         "grupo_id": 479,
         "pti": null,
@@ -15227,6 +15759,7 @@
     "74996909": {
         "nombre": "Llamacponcca Huaman Katherin Vanesa",
         "telefono": null,
+        "es_retirado": true,
         "periodo_estudios": "2027",
         "grupo_id": null,
         "pti": null,
@@ -15235,6 +15768,7 @@
     "75254017": {
         "nombre": "Quispe Quispe Yuliana Alejandra",
         "telefono": null,
+        "es_retirado": false,
         "periodo_estudios": null,
         "grupo_id": null,
         "pti": {

@@ -1098,9 +1098,11 @@ class MineduReportesService
                     $tituloTi = $tituloTesis;
                 }
 
+                $situacionCol = trim((string) ($esPpd ? ($row[2] ?? '') : ($row[3] ?? '')));
                 $datos = [
                     'telefono' => $this->limpiarTelefono((string) ($esPpd ? ($row[4] ?? '') : ($row[5] ?? ''))),
                     'periodo_estudios' => $periodo,
+                    'es_retirado' => str_contains(mb_strtolower($situacionCol, 'UTF-8'), 'retirad'),
                     'titulo_pti' => $tituloTi,
                     'titulo_tesis' => $tituloTesis,
                     'asesor_txt' => trim((string) ($esPpd ? ($row[6] ?? '') : ($row[7] ?? ''))),
@@ -1246,6 +1248,25 @@ class MineduReportesService
             ]);
             $esNuevo = true;
             $resumen['creados'][$seg->id] = true;
+        }
+
+        if (! empty($datos['es_retirado']) && ! $seg->tesis?->licenciatura_escuela && blank($seg->tesis?->bachiller_sunedu) && blank($seg->tesis?->titulo_sunedu)) {
+            $userUpd = [];
+            if ($user->perfil !== 'Retirado') {
+                $userUpd['perfil'] = 'Retirado';
+            }
+            if ($user->condicion === 'Egresado') {
+                $userUpd['condicion'] = 'Regular';
+            }
+            if ($userUpd) {
+                $user->update($userUpd);
+                $huboCambio = true;
+                $contar('retirado');
+            }
+            if (blank($seg->observaciones)) {
+                $seg->update(['observaciones' => 'Retirado(a) según Archivo Investigaciones']);
+                $huboCambio = true;
+            }
         }
 
         if (! empty($datos['periodo_estudios']) && blank($seg->periodo_estudios)) {
@@ -1550,7 +1571,7 @@ class MineduReportesService
             }
             if (str_contains($p, ',')) {
                 $sub = array_map('trim', explode(',', $p));
-                $todosMulti = count($sub) > 1 && collect($sub)->every(fn ($s) => str_word_count($s) >= 2);
+                $todosMulti = count($sub) > 1 && collect($sub)->every(fn ($s) => str_word_count($s) >= 3);
                 if ($todosMulti) {
                     foreach ($sub as $s) {
                         $resultado[] = $s;
