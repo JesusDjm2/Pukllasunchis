@@ -170,6 +170,8 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
 /* ── Pasos de una campaña: 1 Datos · 2 Formulario · 3 Asignar · 4 Avance · 5 Resultados ── */
 .seg-campana-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-bottom: .75rem; }
 .seg-campana-cab h2 { margin: 0; font-size: 1.1rem; }
+.seg-campana-excel { min-height: 40px; }
+@media (min-width: 768px) { .seg-campana-excel { margin-left: auto; } }
 .seg-pasos { display: flex; gap: .4rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: .15rem .1rem .5rem; margin: 0 0 1rem; list-style: none; }
 .seg-pasos li { flex: 1 0 auto; scroll-snap-align: start; }
 .seg-paso { display: flex; align-items: center; gap: .5rem; min-height: 48px; padding: .45rem .8rem; border: 1px solid var(--al-borde); border-radius: 12px;
@@ -540,3 +542,14 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
 .seg-cruce tr.is-oculto th, .seg-cruce tr.is-oculto td { color: var(--al-suave); }
 .seg-cruce-nota { font-size: .78rem; font-style: italic; white-space: normal !important; }
 .seg-cruce-pie { margin: 0; padding: .75rem 1.25rem 1rem; font-size: .78rem; color: var(--al-suave); }
+
+/* ── Avance: avisos a quienes no respondieron ─────────────────────────────── */
+.seg-avisos-linea { margin: 0 0 .75rem; font-size: .9rem; }
+.seg-avisos-acciones { display: grid; gap: .75rem; }
+.seg-avisos-form { display: flex; flex-direction: column; gap: .25rem; margin: 0; }
+.seg-avisos-form .al-btn { justify-content: center; }
+.seg-avisos-form small { color: var(--al-suave); }
+@media (min-width: 640px) {
+    .seg-avisos-acciones { grid-template-columns: repeat(2, minmax(0, 16rem)); }
+}
+@media (pointer: coarse) { .seg-avisos-form .al-btn { min-height: 44px; } }

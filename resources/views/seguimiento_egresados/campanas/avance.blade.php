@@ -44,6 +44,40 @@
     </div>
 </div>
 
+{{-- Avisos a los egresados que aún no respondieron (campanita + correo, por tandas) --}}
+<div class="al-card" id="avisos">
+    <div class="al-card-cab"><span class="al-card-cab-icono"><i class="fas fa-bell"></i></span>
+        <div><h2>Avisar a quienes no respondieron</h2>
+            <p>Llega a su campanita y, si tienen correo, también por correo con el enlace a la encuesta con DNI. Nadie recibe el mismo aviso dos veces.</p></div></div>
+    <div class="al-card-cuerpo">
+        <p class="seg-avisos-linea">
+            <strong>{{ $avisos['pendientes'] }}</strong> {{ $avisos['pendientes'] === 1 ? 'pendiente' : 'pendientes' }}
+            @if ($avisos['sin_correo']) · {{ $avisos['sin_correo'] }} sin correo válido (solo campanita) @endif
+            · {{ $avisos['avisados'] }} {{ $avisos['avisados'] === 1 ? 'persona avisada' : 'personas avisadas' }}
+            @if ($avisos['ultimo']) · último aviso {{ \Carbon\Carbon::parse($avisos['ultimo'])->diffForHumans() }} @endif
+        </p>
+        @if (! $avisos['puede'])
+            <div class="al-aviso is-info mb-0" role="note"><i class="fas fa-info-circle"></i><div>{{ $avisos['motivo'] }}</div></div>
+        @else
+            <div class="seg-avisos-acciones">
+                @foreach (\App\Services\SeguimientoEgresado\CampanaAvisosService::TIPOS as $tipo => $etiqueta)
+                    @php $n = $avisos['por_avisar'][$tipo]; @endphp
+                    <form method="POST" action="{{ route('seguimiento.campanas.avisar', $campana) }}" class="seg-avisos-form"
+                          onsubmit="return confirm('¿Enviar «{{ $etiqueta }}» a {{ min($n, \App\Services\SeguimientoEgresado\CampanaAvisosService::TANDA) }} {{ $n === 1 ? 'persona' : 'personas' }}? Se envía por tandas de {{ \App\Services\SeguimientoEgresado\CampanaAvisosService::TANDA }}.');">
+                        @csrf
+                        <input type="hidden" name="tipo" value="{{ $tipo }}">
+                        <button type="submit" class="al-btn {{ $tipo === $avisos['sugerido'] ? 'al-btn-oro' : 'al-btn-borde' }}" @disabled($n === 0)>
+                            <i class="fas {{ $tipo === 'apertura' ? 'fa-paper-plane' : 'fa-redo' }}"></i> {{ $etiqueta }}
+                        </button>
+                        <small>{{ $n === 0 ? 'Nadie por avisar' : ($n > \App\Services\SeguimientoEgresado\CampanaAvisosService::TANDA ? $n . ' por avisar · ' . \App\Services\SeguimientoEgresado\CampanaAvisosService::TANDA . ' por clic' : $n . ' por avisar') }}</small>
+                    </form>
+                @endforeach
+            </div>
+            <p class="small text-muted mb-0 mt-2">El recordatorio no se envía a quien recibió un aviso de esta campaña en los últimos {{ \App\Services\SeguimientoEgresado\CampanaAvisosService::DIAS_ENTRE }} días.</p>
+        @endif
+    </div>
+</div>
+
 {{-- Por docente --}}
 <div class="al-card">
     <div class="al-card-cab"><span class="al-card-cab-icono"><i class="fas fa-user-tie"></i></span>

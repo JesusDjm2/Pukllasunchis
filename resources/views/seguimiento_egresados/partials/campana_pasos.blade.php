@@ -20,6 +20,9 @@
     <span class="al-badge is-muted">{{ $campana->periodo() }}</span>
     @if ($campana->es_ensayo)<span class="al-badge is-warn">Ensayo</span>@endif
     <span class="small text-muted">{{ \Carbon\Carbon::parse($campana->fecha_inicio)->format('d/m/Y') }} – {{ \Carbon\Carbon::parse($campana->fecha_fin)->format('d/m/Y') }}</span>
+    @if (in_array($paso, ['avance', 'resultados'], true))
+        <a href="{{ route('seguimiento.campanas.exportar', $campana) }}" class="al-btn al-btn-borde al-btn-sm seg-campana-excel" title="Resumen, respuestas por persona y avance por docente. Contiene datos personales."><i class="fas fa-file-excel"></i> Descargar Excel</a>
+    @endif
 </div>
 <nav aria-label="Pasos de la campaña">
     <ol class="seg-pasos">
@@ -35,6 +38,9 @@
 </nav>
 @if (session('success'))
     <div class="al-aviso is-ok" role="status"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>
+@endif
+@if (session('error'))
+    <div class="al-aviso is-mal" role="alert"><i class="fas fa-exclamation-triangle"></i><div>{{ session('error') }}</div></div>
 @endif
 @if ($errors->any())
     <div class="al-aviso is-mal" role="alert"><i class="fas fa-exclamation-triangle"></i><div>@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div></div>

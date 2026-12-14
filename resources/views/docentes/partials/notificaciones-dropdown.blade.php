@@ -216,6 +216,10 @@
                         'observada' => ['Ampliación de PTI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud fue observada: '.($n->data['observacion'] ?? 'revísala y envíala de nuevo')],
                         default => ['Ampliación de PTI', 'fa-info-circle', 'bg-info', 'Tu solicitud de ampliación de PTI fue actualizada'],
                     },
+                    \App\Notifications\SeguimientoCampanaAviso::class => [
+                        'Seguimiento de egresados', 'fa-clipboard-check', 'bg-warning',
+                        (($n->data['tipo'] ?? '') === 'recordatorio' ? 'Recordatorio: aún' : 'Tienes').' pendiente el formulario «'.($n->data['campana'] ?? '').'»'.(! empty($n->data['fecha_fin']) ? ' (hasta el '.\Carbon\Carbon::parse($n->data['fecha_fin'])->format('d/m').')' : ''),
+                    ],
                     default => ['Notificación', 'fa-bell', 'bg-secondary', $n->data['alumno_nombre'] ?? ''],
                 };
                 [$notiLabel, $notiIcono, $notiColor, $notiTexto] = $notiTipo;

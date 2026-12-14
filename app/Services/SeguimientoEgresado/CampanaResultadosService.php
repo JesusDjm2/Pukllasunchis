@@ -32,6 +32,12 @@ class CampanaResultadosService
             'bienestar' => 'Bienestar', 'otro' => 'Otro', 'privado' => 'Prefiere conversarlo en privado'],
     ];
 
+    /** Etiquetas legibles de los valores del perfil (para el Excel de la campaña). */
+    public static function etiquetas(): array
+    {
+        return self::ETIQUETAS;
+    }
+
     /** Variables de la ficha de matrícula que no aportan en egresados (todos son «Egresado», sin ciclo actual). */
     private const FICHA_OMITIR = ['situacion', 'ciclo'];
 

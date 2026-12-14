@@ -236,6 +236,8 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
     Route::get('/campanas/{campana}/asignar', [App\Http\Controllers\CampanasSeguimientoController::class, 'asignar'])->whereNumber('campana')->name('seguimiento.campanas.asignar');
     Route::post('/campanas/{campana}/asignar', [App\Http\Controllers\CampanasSeguimientoController::class, 'asignarGuardar'])->whereNumber('campana')->middleware('throttle:60,1')->name('seguimiento.campanas.asignar.guardar');
     Route::get('/campanas/{campana}/avance', [App\Http\Controllers\CampanasSeguimientoController::class, 'avance'])->whereNumber('campana')->name('seguimiento.campanas.avance');
+    Route::post('/campanas/{campana}/avisar', [App\Http\Controllers\CampanasSeguimientoController::class, 'avisar'])->whereNumber('campana')->middleware('throttle:10,1')->name('seguimiento.campanas.avisar');
+    Route::get('/campanas/{campana}/exportar', [App\Http\Controllers\CampanasSeguimientoController::class, 'exportar'])->whereNumber('campana')->middleware('throttle:10,1')->name('seguimiento.campanas.exportar');
     Route::get('/campanas/{campana}/resultados', [App\Http\Controllers\CampanasSeguimientoController::class, 'resultados'])->whereNumber('campana')->name('seguimiento.campanas.resultados');
     // Docente: «No se pudo contactar» (o quitar esa marca) sobre una asignación propia.
     Route::post('/asignaciones/{asignacion}/no-contacto', [App\Http\Controllers\CampanasSeguimientoController::class, 'noContacto'])->whereNumber('asignacion')->middleware('throttle:60,1')->name('seguimiento.asignaciones.no-contacto');

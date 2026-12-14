@@ -6,6 +6,7 @@ use App\Models\SeguimientoEgresado\AsignacionCampana;
 use App\Models\SeguimientoEgresado\Campana;
 use App\Models\SeguimientoEgresado\Llamada;
 use App\Services\SeguimientoEgresado\CampanaAsignacionService;
+use App\Services\SeguimientoEgresado\CampanaAvisosService;
 use App\Services\SeguimientoEgresado\CampanaFlujoService;
 use App\Services\SeguimientoEgresado\CampanaResultadosService;
 use App\Services\SeguimientoEgresado\FormularioSeguimientoService;
@@ -187,7 +188,40 @@ class CampanasSeguimientoController extends Controller
         return view('seguimiento_egresados.campanas.avance', $this->comun($campana, $filas) + [
             'filas' => $filas,
             'porDocente' => $this->flujo->porDocente($filas),
+            'avisos' => app(CampanaAvisosService::class)->estado($campana, $filas),
         ]);
+    }
+
+    /** Excel de la campaña (resumen, respuestas por persona y avance por docente). Solo Coordinación. */
+    public function exportar(Campana $campana)
+    {
+        $this->soloCoordinacion();
+        $export = new \App\Exports\SeguimientoCampanaExport($campana, $this->flujo, app(CampanaResultadosService::class), $this->formularios,
+            trim(auth()->user()->name . ' ' . auth()->user()->apellidos));
+        $libro = $export->libro();
+
+        return response()->streamDownload(function () use ($libro) {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($libro))->save('php://output');
+        }, $export->nombreArchivo(), ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
+    }
+
+    /** Avisa (campanita + correo) a una tanda de egresados que aún no respondieron. */
+    public function avisar(Request $request, Campana $campana)
+    {
+        $this->soloCoordinacion();
+        $tipo = $request->validate(['tipo' => ['required', Rule::in(array_keys(CampanaAvisosService::TIPOS))]])['tipo'];
+        $servicio = app(CampanaAvisosService::class);
+        if ($motivo = $servicio->motivoBloqueo($campana)) {
+            return back()->with('error', $motivo);
+        }
+        $r = $servicio->enviar($campana, $tipo);
+        $msg = $r['enviados'] === 0
+            ? 'No había a quién avisar: todos los pendientes ya recibieron este aviso.'
+            : "Aviso enviado a {$r['enviados']} " . ($r['enviados'] === 1 ? 'persona' : 'personas') . " ({$r['correos']} también por correo)."
+                . ($r['quedan'] ? " Quedan {$r['quedan']}: vuelve a pulsar el botón para la siguiente tanda." : '')
+                . ($r['fallidos'] ? " No se pudo avisar a {$r['fallidos']} (ver registro)." : '');
+
+        return redirect()->to(route('seguimiento.campanas.avance', $campana) . '#avisos')->with($r['fallidos'] ? 'error' : 'success', $msg);
     }
 
     // ── 5 · Resultados ───────────────────────────────────────────────────────────────────
