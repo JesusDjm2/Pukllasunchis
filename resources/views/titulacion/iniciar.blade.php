@@ -54,7 +54,7 @@
         <div class="alert alert-danger"><ul class="mb-0">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div>
     @endif
 
-    <form method="POST" action="{{ route('titulacion.inicio.guardar', $persona->id) }}" id="iniForm"
+    <form method="POST" action="{{ route('titulacion.inicio.guardar', $persona->id) }}" id="iniForm" enctype="multipart/form-data"
           data-confirm="Se registrará el PTI y se asignarán los números de expediente." data-confirm-titulo="¿Iniciar el proceso?" data-confirm-boton="Sí, iniciar">
         @csrf
         @if (! empty($solicitud))
@@ -120,10 +120,55 @@
             </div>
         </div>
 
+        @if (\App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA))
+            @php $rdAccionOld = old('rd_accion', 'ninguna'); @endphp
+            {{-- 3. RD de aprobación del PTI (opcional · solo Secretaría) --}}
+            <div class="rdg-card">
+                <div class="rdg-h"><span class="n">3</span> RD de aprobación del PTI <small class="text-muted font-weight-normal ml-1">(opcional · solo Secretaría)</small></div>
+                <div class="d-flex flex-wrap" style="gap: 1rem;">
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="rdAccNinguna" name="rd_accion" value="ninguna" class="custom-control-input js-ini-rd" @checked($rdAccionOld === 'ninguna')>
+                        <label class="custom-control-label" for="rdAccNinguna">Sin RD por ahora</label>
+                    </div>
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="rdAccSubir" name="rd_accion" value="subir" class="custom-control-input js-ini-rd" @checked($rdAccionOld === 'subir')>
+                        <label class="custom-control-label" for="rdAccSubir">Subir RD existente (PDF o enlace)</label>
+                    </div>
+                    <div class="custom-control custom-radio">
+                        <input type="radio" id="rdAccCrear" name="rd_accion" value="crear" class="custom-control-input js-ini-rd" @checked($rdAccionOld === 'crear')>
+                        <label class="custom-control-label" for="rdAccCrear">Crear / generar RD ahora (plantilla oficial)</label>
+                    </div>
+                </div>
+
+                <div id="iniRdSubirCampos" class="form-row mt-3" @if ($rdAccionOld !== 'subir') hidden @endif>
+                    <div class="form-group col-sm-6 col-md-4">
+                        <label for="iniNumRd">N° de RD <span class="text-danger">*</span></label>
+                        <input type="text" name="numero_rd" id="iniNumRd" class="form-control" maxlength="255" placeholder="Ej.: 0125-2026-DG-EESPP" value="{{ old('numero_rd') }}">
+                    </div>
+                    <div class="form-group col-sm-6 col-md-3">
+                        <label for="iniFechaRd">Fecha de la RD</label>
+                        <input type="date" name="fecha_rd" id="iniFechaRd" class="form-control" value="{{ old('fecha_rd') }}">
+                        <div class="rdg-ayuda">Si se deja vacío usa la fecha del PTI.</div>
+                    </div>
+                    <div class="form-group col-md-5">
+                        <label for="iniPdfRd">PDF de la RD <small class="text-muted">(opcional, máx. 10 MB)</small></label>
+                        <input type="file" name="pdf_rd" id="iniPdfRd" accept="application/pdf" class="form-control-file">
+                    </div>
+                    <div class="form-group col-12 mb-0">
+                        <label for="iniEnlaceRd">O enlace externo de la RD <small class="text-muted">(Drive / URL, si no subes PDF)</small></label>
+                        <input type="url" name="enlace_rd" id="iniEnlaceRd" class="form-control" maxlength="500" placeholder="https://..." value="{{ old('enlace_rd') }}">
+                    </div>
+                </div>
+                <div id="iniRdCrearNota" class="rdg-ayuda mt-2" @if ($rdAccionOld !== 'crear') hidden @endif>
+                    <i class="fas fa-file-signature mr-1"></i>Al guardar el PTI y el grupo, se abrirá automáticamente el generador oficial de la RD de aprobación del PTI.
+                </div>
+            </div>
+        @endif
+
         <div class="rdg-acciones">
             <span class="rdg-ayuda"><strong id="iniCuenta">1</strong> integrante(s)</span>
             <a href="{{ $volver }}" class="btn btn-light border ml-auto">Cancelar</a>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-play mr-1"></i>Iniciar proceso</button>
+            <button type="submit" class="btn btn-primary" id="iniSubmitBtn"><i class="fas fa-play mr-1"></i>Iniciar proceso</button>
         </div>
     </form>
 </div>
@@ -249,6 +294,26 @@
     });
 
     pintar();
+
+    var radiosRd = document.querySelectorAll('.js-ini-rd');
+    var boxSubir = document.getElementById('iniRdSubirCampos');
+    var notaCrear = document.getElementById('iniRdCrearNota');
+    var btnSubmit = document.getElementById('iniSubmitBtn');
+    var numRdInput = document.getElementById('iniNumRd');
+    function actualizarRdUi() {
+        var sel = document.querySelector('.js-ini-rd:checked');
+        var val = sel ? sel.value : 'ninguna';
+        if (boxSubir) boxSubir.hidden = val !== 'subir';
+        if (notaCrear) notaCrear.hidden = val !== 'crear';
+        if (numRdInput) numRdInput.required = val === 'subir';
+        if (btnSubmit) {
+            btnSubmit.innerHTML = val === 'subir'
+                ? '<i class="fas fa-upload mr-1"></i>Iniciar y subir RD'
+                : (val === 'crear' ? '<i class="fas fa-file-signature mr-1"></i>Iniciar y generar RD' : '<i class="fas fa-play mr-1"></i>Iniciar proceso');
+        }
+    }
+    radiosRd.forEach(function (r) { r.addEventListener('change', actualizarRdUi); });
+    actualizarRdUi();
 })();
 </script>
 @endpush

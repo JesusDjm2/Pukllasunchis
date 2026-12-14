@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\Ciclo;
 use App\Models\Titulacion\EstadoTitulacion;
 use App\Models\Titulacion\Pti;
+use App\Models\Titulacion\Resolucion;
 use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
 use App\Models\User;
+use App\Services\Titulacion\ArchivosRd;
+use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\Expediente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -188,18 +191,42 @@ class InicioProcesoController extends Controller
 
     public function guardar(Request $request, User $persona)
     {
-        $data = $request->validate([
+        $puedeRd = AreasTitulacion::puede(AreasTitulacion::SECRETARIA);
+        $rules = [
             'titulo' => 'required|string|max:1000',
             'fecha_pti' => 'required|date',
             'fecha_vencimiento' => 'nullable|date|after_or_equal:fecha_pti',
             'integrantes' => 'nullable|array|max:10',
             'integrantes.*' => 'integer|distinct|exists:users,id',
             'solicitud_id' => 'nullable|integer',
-        ], [
+        ];
+        if ($puedeRd) {
+            $rules += [
+                'rd_accion' => 'nullable|in:ninguna,subir,crear',
+                'numero_rd' => 'nullable|string|max:255|required_if:rd_accion,subir',
+                'fecha_rd' => 'nullable|date',
+                'pdf_rd' => 'nullable|file|mimes:pdf|max:10240',
+                'enlace_rd' => 'nullable|url|max:500',
+            ];
+        }
+
+        $data = $request->validate($rules, [
             'titulo.required' => 'Escriba el título del PTI.',
             'fecha_pti.required' => 'Indique la fecha de inscripción del PTI.',
             'fecha_vencimiento.after_or_equal' => 'El vencimiento no puede ser anterior a la fecha del PTI.',
+            'numero_rd.required_if' => 'Indique el N° de la Resolución Directoral.',
+            'pdf_rd.mimes' => 'La RD debe ser un archivo PDF.',
+            'pdf_rd.max' => 'El PDF de la RD no debe pesar más de 10 MB.',
+            'enlace_rd.url' => 'El enlace de la RD debe ser una URL válida.',
         ]);
+
+        $rdAccion = $puedeRd ? ($data['rd_accion'] ?? 'ninguna') : 'ninguna';
+        $archivoRd = null;
+        if ($rdAccion === 'subir') {
+            $archivoRd = $request->hasFile('pdf_rd')
+                ? ArchivosRd::guardarSubido($request->file('pdf_rd'))
+                : (filled($data['enlace_rd'] ?? null) ? trim($data['enlace_rd']) : null);
+        }
 
         $miembros = collect([$persona->id])->merge($data['integrantes'] ?? [])->unique()->values()
             ->map(fn ($id) => User::with(['ciclo.programa', 'programa', 'roles', 'seguimientoTitulacion.pti'])->find($id));
@@ -217,9 +244,12 @@ class InicioProcesoController extends Controller
         $data['fecha_vencimiento'] = $data['fecha_vencimiento'] ?? \Carbon\Carbon::parse($data['fecha_pti'])->addYears(2)->toDateString();
 
         $solicitud = self::solicitudPendiente($data['solicitud_id'] ?? null);
-        $asignados = DB::transaction(function () use ($miembros, $data, $persona, $solicitud, $request) {
+        $asignados = DB::transaction(function () use ($miembros, $data, $persona, $solicitud, $request, $rdAccion, $archivoRd) {
             $asignados = [];
             $grupoId = null;
+            $numeroRd = $rdAccion === 'subir' ? trim((string) ($data['numero_rd'] ?? '')) : null;
+            $fechaRd = $rdAccion === 'subir' ? ($data['fecha_rd'] ?? $data['fecha_pti']) : null;
+
             foreach ($miembros as $i => $m) {
                 $seguimiento = SeguimientoTitulacion::firstOrCreate(
                     ['user_id' => $m->id],
@@ -248,8 +278,21 @@ class InicioProcesoController extends Controller
                     'titulo' => $data['titulo'],
                     'fecha_pti' => $data['fecha_pti'],
                     'fecha_vencimiento' => $data['fecha_vencimiento'] ?? null,
+                    'rd_pti' => $numeroRd,
                     'estado' => 'pendiente',
                 ]);
+
+                if ($rdAccion === 'subir' && filled($numeroRd)) {
+                    Resolucion::create([
+                        'seguimiento_id' => $seguimiento->id,
+                        'tipo' => 'PTI',
+                        'numero_rd' => $numeroRd,
+                        'fecha' => $fechaRd,
+                        'archivo' => $archivoRd,
+                        'agrupa' => $miembros->count() > 1,
+                    ]);
+                }
+
                 $asignados[] = trim($m->apellidos.', '.$m->name).' (N° '.$seguimiento->numero_expediente.')';
             }
 
@@ -266,20 +309,30 @@ class InicioProcesoController extends Controller
             return $asignados;
         });
 
+        $texto = count($asignados) > 1
+            ? 'Proceso iniciado para el grupo: '.implode('; ', $asignados).'.'
+            : 'Proceso iniciado: '.$asignados[0].'.';
+
+        if ($rdAccion === 'crear') {
+            return redirect()->route('titulacion.rd.crear', [$persona->id, 'aprobacion_pti'])
+                ->with('success', $texto.' Complete los datos para generar la RD de aprobación del PTI.');
+        }
+
+        if ($rdAccion === 'subir') {
+            return redirect()->route('titulacion.index', ['ver' => $persona->id, 'tab' => 'proceso'])
+                ->with('success', $texto.' RD de aprobación registrada para todo el grupo.');
+        }
+
         // A Secretaría le toca ahora la RD de aprobación del PTI: aviso en su campanita (un solo aviso por grupo).
         try {
             \Illuminate\Support\Facades\Notification::send(
                 // Quien inició el proceso (Secretaría puede hacerlo) no necesita avisarse a sí mismo.
-                \App\Services\Titulacion\AreasTitulacion::destinatarios()->reject(fn ($u) => $u->id === $request->user()->id),
+                AreasTitulacion::destinatarios()->reject(fn ($u) => $u->id === $request->user()->id),
                 new \App\Notifications\TitulacionPtiParaRd($persona, $data['titulo'], $asignados)
             );
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('No se pudo avisar a Secretaría del PTI por emitir', ['persona' => $persona->id, 'error' => $e->getMessage()]);
         }
-
-        $texto = count($asignados) > 1
-            ? 'Proceso iniciado para el grupo: '.implode('; ', $asignados).'.'
-            : 'Proceso iniciado: '.$asignados[0].'.';
 
         return redirect()->route('titulacion.index', ['ver' => $persona->id, 'tab' => 'proceso'])->with('success', $texto);
     }

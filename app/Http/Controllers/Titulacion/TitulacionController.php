@@ -1792,35 +1792,71 @@ class TitulacionController extends Controller
         ]);
     }
 
-    /** Elimina una resolución (exclusivo de Secretaría / Super Admin) y limpia el campo enlazado si coincide. */
+    /** Elimina una resolución (exclusivo de Secretaría / Super Admin) y limpia el campo enlazado en el grupo si coincide. */
     public function resolucionEliminar(Resolucion $resolucion)
     {
         if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
             abort(403, 'Solo Secretaría puede eliminar resoluciones.');
         }
 
-        $seg = $resolucion->seguimiento()->with(['pti', 'tesis'])->first();
+        $seg = $resolucion->seguimiento()->with(['pti', 'tesis', 'actas', 'resoluciones'])->first();
         $userId = $seg?->user_id ?? $resolucion->seguimiento->user_id;
         $clave = \App\Services\Titulacion\GrupoTitulacion::claveRd($resolucion->numero_rd);
 
-        if ($seg && $clave !== '') {
-            if ($seg->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->pti->rd_pti) === $clave) {
-                $seg->pti->update(['rd_pti' => null]);
+        $limpiarCampos = function (SeguimientoTitulacion $s) use ($clave): void {
+            if ($clave === '') {
+                return;
             }
-            if ($seg->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->pti->rd_ampliacion) === $clave) {
-                $seg->pti->update(['rd_ampliacion' => null]);
+            if ($s->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_pti) === $clave) {
+                $s->pti->update(['rd_pti' => null]);
             }
-            if ($seg->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->tesis->rd_ti) === $clave) {
-                $seg->tesis->update(['rd_ti' => null]);
+            if ($s->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_ampliacion) === $clave) {
+                $s->pti->update(['rd_ampliacion' => null]);
             }
-            if ($seg->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($seg->tesis->rd_tesis) === $clave) {
-                $seg->tesis->update(['rd_tesis' => null]);
+            if ($s->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_ti) === $clave) {
+                $s->tesis->update(['rd_ti' => null]);
+            }
+            if ($s->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_tesis) === $clave) {
+                $s->tesis->update(['rd_tesis' => null]);
+            }
+        };
+
+        $eliminadas = 0;
+        if ($seg) {
+            $limpiarCampos($seg);
+
+            // Si es una RD grupal, eliminar también la copia de los compañeros del grupo con el mismo tipo y número.
+            if ($clave !== '' && in_array($resolucion->tipo, \App\Services\Titulacion\GrupoTitulacion::TIPOS_RD_GRUPALES, true)) {
+                $compSegIds = \App\Services\Titulacion\GrupoTitulacion::companeros($seg)
+                    ->map(fn ($u) => $u->seguimientoTitulacion?->id)
+                    ->filter()
+                    ->unique();
+
+                if ($compSegIds->isNotEmpty()) {
+                    $seguimientosComp = SeguimientoTitulacion::with(['pti', 'tesis', 'resoluciones'])
+                        ->whereIn('id', $compSegIds)
+                        ->get();
+                    foreach ($seguimientosComp as $compSeg) {
+                        $limpiarCampos($compSeg);
+                        foreach ($compSeg->resoluciones->where('tipo', $resolucion->tipo) as $otraRd) {
+                            if (\App\Services\Titulacion\GrupoTitulacion::claveRd($otraRd->numero_rd) === $clave) {
+                                $otraRd->delete();
+                                $eliminadas++;
+                            }
+                        }
+                    }
+                }
             }
         }
 
         $resolucion->delete();
+        $eliminadas++;
 
-        return $this->volverAlAcordeon($userId, 'Resolución eliminada.', 'resoluciones');
+        $msg = $eliminadas > 1
+            ? "Resolución eliminada para todo el grupo ({$eliminadas} registros). Ya puede subir o generar una nueva."
+            : 'Resolución eliminada. Ya puede subir o generar una nueva.';
+
+        return $this->volverAlAcordeon($userId, $msg, 'resoluciones');
     }
 
     /** Elimina el registro de PTI de todo el grupo (exclusivo de Secretaría / Super Admin). */
