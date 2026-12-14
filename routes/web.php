@@ -275,6 +275,15 @@ Route::middleware(['auth'])->prefix('seguimiento-egresados')->group(function () 
     Route::get('/mis-asignaciones-alias', [App\Http\Controllers\CampanasSeguimientoController::class, 'misEgresados'])
         ->name('seguimiento.docente.mis-asignaciones');
 
+    // Datos reunidos fuera del sistema (Excel): importar con vista previa, y Servicio al Perú (Coordinación).
+    Route::get('/importar', [App\Http\Controllers\SeguimientoHistoricosController::class, 'index'])->name('seguimiento.historicos');
+    Route::post('/importar/previa', [App\Http\Controllers\SeguimientoHistoricosController::class, 'previsualizar'])->middleware('throttle:20,1')->name('seguimiento.historicos.previa');
+    Route::post('/importar/aplicar', [App\Http\Controllers\SeguimientoHistoricosController::class, 'aplicar'])->middleware('throttle:10,1')->name('seguimiento.historicos.aplicar');
+    Route::post('/importar/cancelar', [App\Http\Controllers\SeguimientoHistoricosController::class, 'cancelar'])->name('seguimiento.historicos.cancelar');
+    Route::get('/servicio-peru', [App\Http\Controllers\SeguimientoHistoricosController::class, 'servicioPeru'])->name('seguimiento.servicio-peru');
+    Route::put('/servicio-peru/{registro}', [App\Http\Controllers\SeguimientoHistoricosController::class, 'servicioPeruGuardar'])
+        ->whereNumber('registro')->middleware('throttle:60,1')->name('seguimiento.servicio-peru.guardar');
+
     // Bandeja de respuestas de la encuesta (Coordinación): por verificar (sin sesión) y registradas en perfiles.
     Route::get('/respuestas', [App\Http\Controllers\SeguimientoRespuestasController::class, 'index'])->name('seguimiento.respuestas');
     Route::post('/respuestas/{respuesta}/validar', [App\Http\Controllers\SeguimientoRespuestasController::class, 'validar'])

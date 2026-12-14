@@ -117,7 +117,7 @@ class SeguimientoRespuestasController extends Controller
     private function metricas($idsGrupo): array
     {
         $ids = $idsGrupo->all() ?: [0];
-        $ultimas = DB::table('egresado_perfil_versiones')->whereIn('user_id', $ids)->groupBy('user_id')->selectRaw('MAX(id) as id')->pluck('id');
+        $ultimas = \App\Services\SeguimientoEgresado\PerfilTerritorialService::idsVigentes($ids);
         $perfiles = DB::table('egresado_perfil_versiones')->whereIn('id', $ultimas->all() ?: [0])->pluck('datos')
             ->map(fn ($d) => json_decode($d, true) ?: []);
         $conFicha = $perfiles->count();

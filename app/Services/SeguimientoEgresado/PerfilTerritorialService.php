@@ -110,8 +110,30 @@ class PerfilTerritorialService
 
     public function actual(int $userId): array
     {
-        $row = DB::table('egresado_perfil_versiones')->where('user_id', $userId)->latest('id')->first();
+        $row = self::masReciente(DB::table('egresado_perfil_versiones')->where('user_id', $userId))->first();
         return $row ? json_decode($row->datos, true) : [];
+    }
+
+    /**
+     * Orden de la versión vigente: la más reciente por FECHA y, a igual fecha, por id. Las versiones importadas de
+     * encuestas anteriores (canal «historico») llevan su fecha original, así no tapan una respuesta más nueva
+     * aunque se importen después.
+     */
+    public static function masReciente($query)
+    {
+        return $query->orderByRaw("COALESCE(created_at, '1970-01-01') DESC")->orderByDesc('id');
+    }
+
+    /** Id de la versión vigente de cada persona (mismo criterio que masReciente). */
+    public static function idsVigentes(?array $userIds = null): \Illuminate\Support\Collection
+    {
+        $f = fn ($t) => "COALESCE($t.created_at, '1970-01-01')";
+
+        return DB::table('egresado_perfil_versiones as v')
+            ->when($userIds !== null, fn ($q) => $q->whereIn('v.user_id', $userIds ?: [0]))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('egresado_perfil_versiones as w')->whereColumn('w.user_id', 'v.user_id')
+                ->whereRaw("({$f('w')} > {$f('v')} OR ({$f('w')} = {$f('v')} AND w.id > v.id))"))
+            ->pluck('v.id');
     }
 
     public function lugar(array $place): array

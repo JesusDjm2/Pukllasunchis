@@ -4,7 +4,7 @@
     para moverse entre ellas sin perderse. Las acciones propias de cada pantalla van en el slot (botones .al-btn).
 
     Uso: <x-seguimiento.encabezado seccion="laboratorio" titulo="…" subtitulo="…"> …acciones… </x-seguimiento.encabezado>
-    seccion: campanas | respuestas | panel | entrevistas | laboratorio | observatorio | conciliacion (formulario = campanas)
+    seccion: campanas | respuestas | panel | servicio | historicos | entrevistas | laboratorio | observatorio | conciliacion (formulario = campanas)
     (La Bolsa de trabajo no va en estas pestañas: está en el menú lateral de admin y de Coordinación.)
 --}}
 @props(['seccion', 'titulo', 'subtitulo' => null])
@@ -25,6 +25,8 @@
         'campanas' => $gestionEnc ? ['Campañas', 'fa-bullhorn', route('seguimiento.campanas.index')] : null,
         'respuestas' => $gestionEnc ? ['Respuestas', 'fa-clipboard-list', route('seguimiento.respuestas', $filtroEnc)] : null,
         'panel' => $gestionEnc ? ['Egresados y apoyos', 'fa-hands-helping', route('seguimiento.panel.coordinacion', $filtroEnc)] : null,
+        'servicio' => $gestionEnc ? ['Servicio al Perú', 'fa-flag', route('seguimiento.servicio-peru')] : null,
+        'historicos' => $gestionEnc ? ['Importar datos', 'fa-file-import', route('seguimiento.historicos')] : null,
         'entrevistas' => $entrevistaEnc ? ['Mis egresados', 'fa-user-graduate', route('seguimiento-egresados.mis-asignaciones')] : null,
         'laboratorio' => $labEnc ? ['Cruces y exportaciones', 'fa-chart-bar', route('seguimiento.laboratorio', $filtroEnc)] : null,
         'observatorio' => $labEnc ? ['Visor territorial', 'fa-map-marked-alt', route('seguimiento.observatorio-conectado', $filtroEnc)] : null,

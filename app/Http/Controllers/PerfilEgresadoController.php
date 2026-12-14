@@ -173,7 +173,7 @@ class PerfilEgresadoController extends Controller
         }
         $draft = DB::table('egresado_perfil_borradores')->where('user_id', $id)->first();
         $borrador = !$esEntrevista && $draft ? json_decode($draft->datos, true) : null;
-        $ultimaRow = DB::table('egresado_perfil_versiones')->where('user_id', $id)->latest('id')->first(['id','confirmado_at']);
+        $ultimaRow = \App\Services\SeguimientoEgresado\PerfilTerritorialService::masReciente(DB::table('egresado_perfil_versiones')->where('user_id', $id))->first(['id','confirmado_at']);
         $ultima = $ultimaRow?->confirmado_at;
         $versionActualId = $ultimaRow?->id;
         $campana = $campanaId ? \App\Models\SeguimientoEgresado\Campana::find($campanaId) : null;
@@ -477,9 +477,7 @@ class PerfilEgresadoController extends Controller
 
         $rows = DB::table('egresado_perfil_versiones')
             ->whereIn('user_id', $userIds)
-            ->whereIn('id', function ($q) {
-                $q->selectRaw('MAX(id)')->from('egresado_perfil_versiones')->groupBy('user_id');
-            })
+            ->whereIn('id', \App\Services\SeguimientoEgresado\PerfilTerritorialService::idsVigentes($userIds)->all() ?: [0])
             ->get();
 
         $active = EpisodioLaboral::where('es_actual', true)

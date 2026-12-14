@@ -576,3 +576,36 @@ body.dim-mode .pk-seg :where(a:not(.al-btn):not(.al-tab):not(.btn)) { color: var
     .seg-pag-tam select { min-height: 44px; font-size: 16px; }
 }
 .seg-mis-filtros { margin-top: .5rem; margin-bottom: .75rem; }
+
+/* ── Importar datos (Excel) ──────────────────────────────────────────────── */
+.seg-imp-grid { display: grid; gap: 1rem; }
+.seg-imp-form { display: grid; gap: .6rem; }
+.seg-imp-form .al-btn { justify-content: center; }
+.seg-imp-stats { margin-bottom: 1rem; }
+.seg-imp-titulo { font-size: 1rem; font-weight: 800; margin: 1rem 0 .25rem; }
+.seg-imp-tabla td, .seg-imp-tabla th { white-space: normal; }
+.seg-imp-tabla td:first-child { color: var(--al-suave); width: 4rem; }
+.seg-imp-lista { margin-top: 1rem; }
+.seg-imp-lista > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.seg-imp-pie { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.seg-imp-pie form { margin: 0; }
+@media (min-width: 992px) { .seg-imp-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ── Servicio al Perú ─────────────────────────────────────────────────────── */
+.seg-sp-obs { margin: .4rem 0 0; font-size: .85rem; color: var(--al-suave); }
+.seg-sp-editar { margin-top: .4rem; }
+.seg-sp-editar > summary { cursor: pointer; font-size: .85rem; font-weight: 700; color: var(--al-oro); min-height: 2rem; display: inline-flex; align-items: center; gap: .35rem; }
+.seg-sp-editar[open] > summary { margin-bottom: .5rem; }
+.seg-sp-grid { display: grid; gap: .6rem; }
+.seg-sp-marcas { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: .6rem 0; }
+.seg-sp-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+@media (min-width: 768px) {
+    .seg-sp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .seg-sp-ancho { grid-column: 1 / -1; }
+}
+@media (pointer: coarse) { .seg-sp-editar > summary { min-height: 44px; } }
+
+/* Tarjetas de cifras del módulo: número sobre la etiqueta y, en el celular, dos por fila (menos desplazamiento). */
+.pk-seg .al-stat-valor, .pk-seg .al-stat-etiqueta { display: block; }
+.pk-seg .al-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+@media (min-width: 640px) { .pk-seg .al-stats { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .85rem; } }

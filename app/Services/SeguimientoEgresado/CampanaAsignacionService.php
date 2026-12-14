@@ -291,7 +291,7 @@ class CampanaAsignacionService
     private function precargarContexto(array $ids, ?int $campanaId): array
     {
         $ids = $ids ?: [0];
-        $ultimasPerfil = DB::table('egresado_perfil_versiones')->whereIn('user_id', $ids)->groupBy('user_id')->selectRaw('MAX(id) as id')->pluck('id');
+        $ultimasPerfil = PerfilTerritorialService::idsVigentes($ids);
         $llamadas = Llamada::whereIn('user_id', $ids);
         $asignaciones = AsignacionCampana::activos()->whereIn('egresado_user_id', $ids)->with('docente')->orderBy('id');
         if ($campanaId) {
