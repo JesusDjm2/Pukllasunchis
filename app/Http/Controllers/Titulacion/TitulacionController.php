@@ -917,7 +917,7 @@ class TitulacionController extends Controller
                 $g->each(fn (Importacion $fila) => $fila->user_id = $userId);
                 continue;
             }
-            if (($destino = $unica($nombre, $gruposIndice, $gruposPalabras)) !== null) {
+            if (($destino = $unica($nombre, $gruposIndice, $gruposPalabras)) !== null && (string) $destino !== (string) $clave && $grupos->has($destino)) {
                 $grupos[$destino] = $grupos[$destino]->merge($g);
                 $grupos->forget($clave);
                 continue;
