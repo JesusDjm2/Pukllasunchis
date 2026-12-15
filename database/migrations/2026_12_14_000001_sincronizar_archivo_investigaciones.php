@@ -29,6 +29,7 @@ return new class extends Migration
                 $docentesPorDni[$dni] = $u->id;
             }
         }
+        $asesoresExternosIds = \App\Models\Titulacion\Asesor::pluck('id')->flip()->all();
 
         foreach ($datos as $dni => $info) {
             $user = $usersPorDni[$dni] ?? null;
@@ -93,7 +94,7 @@ return new class extends Migration
                 if (blank($pti->asesor_id) && blank($pti->asesor_externo_id)) {
                     if (! empty($pInfo['asesor_dni']) && isset($docentesPorDni[$pInfo['asesor_dni']])) {
                         $ptiUpd['asesor_id'] = $docentesPorDni[$pInfo['asesor_dni']];
-                    } elseif (! empty($pInfo['asesor_externo_id'])) {
+                    } elseif (! empty($pInfo['asesor_externo_id']) && isset($asesoresExternosIds[$pInfo['asesor_externo_id']])) {
                         $ptiUpd['asesor_externo_id'] = $pInfo['asesor_externo_id'];
                     }
                 }
@@ -125,7 +126,7 @@ return new class extends Migration
                 if (blank($tesis->asesor_id) && blank($tesis->asesor_externo_id)) {
                     if (! empty($tInfo['asesor_dni']) && isset($docentesPorDni[$tInfo['asesor_dni']])) {
                         $tUpd['asesor_id'] = $docentesPorDni[$tInfo['asesor_dni']];
-                    } elseif (! empty($tInfo['asesor_externo_id'])) {
+                    } elseif (! empty($tInfo['asesor_externo_id']) && isset($asesoresExternosIds[$tInfo['asesor_externo_id']])) {
                         $tUpd['asesor_externo_id'] = $tInfo['asesor_externo_id'];
                     }
                 }
