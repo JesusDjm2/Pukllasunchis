@@ -20,69 +20,115 @@
             margin-top: 2px;
         }
     </style>
-    <div class="container-fluid bg-white">
-        <!-- Header simplificado -->
-        <div class="container-fluid mb-4">
-            <div class="row align-items-center gy-3 border-bottom pb-3">
-                <!-- Título con icono -->
-                <div class="col-12 col-md">
-                    <div class="d-flex align-items-center gap-3">
-                        <!-- Icono -->
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mr-2"
-                            style="width: 48px; height: 48px;">
-                            <i class="fas fa-fw fa-users text-white"></i>
-                        </div>
-                        <!-- Texto -->
-                        <div>
-                            <h4 class="mb-1 font-weight-bold text-primary">
-                                {{ $admision->nombre ?? ($periodoSeleccionado === 'sin_periodo' ? 'Postulantes PPD sin periodo asignado' : 'Postulantes PPD') }}
-                            </h4>
-                            <small class="text-muted">
-                                Gestión de postulantes PPD
-                            </small>
-                        </div>
-                    </div>
-                </div>
+    <div class="container-fluid py-3 al-ui">
+        @php
+            $totalAptosPpd = $postulantes->filter(fn($p) => $p->apto && $p->apto2)->count();
+            $totalEnviadosPpd = $postulantes->filter(fn($p) => $p->enviado)->count();
+            $totalConvertidosPpd = $postulantes->filter(fn($p) => $p->convertido)->count();
+        @endphp
 
-                <div class="col-12 col-md-auto d-flex flex-wrap align-items-center">
-                    <form action="{{ route('postulantes.ppd.index') }}" method="GET" class="d-inline-flex align-items-center mr-2">
-                        <select name="periodo_id" class="form-control form-control-sm" onchange="this.form.submit()" title="Filtrar por convocatoria PPD">
-                            @foreach ($periodos as $per)
-                                <option value="{{ $per->id }}" {{ (string) $periodoSeleccionado === (string) $per->id ? 'selected' : '' }}>
-                                    {{ $per->nombre }} ({{ $per->postulantes_count }}){{ $per->estado ? ' ★ Activo' : '' }}
-                                </option>
-                            @endforeach
-                            @if ($sinPeriodoCount > 0)
-                                <option value="sin_periodo" {{ $periodoSeleccionado === 'sin_periodo' ? 'selected' : '' }}>
-                                    Sin periodo asignado ({{ $sinPeriodoCount }})
-                                </option>
-                            @endif
-                        </select>
-                    </form>
+        @include('alumnos.postulantes.partials.admision-hero', [
+            'seccion' => 'ppd',
+            'kicker' => 'Módulo de Admisión · PPD',
+            'titulo' => $admision->nombre ?? ($periodoSeleccionado === 'sin_periodo' ? 'Postulantes PPD sin periodo asignado' : 'Admisión PPD'),
+            'subtitulo' => 'Gestión integral de postulantes de Profesionalización Docente, verificación de requisitos y conversión masiva.',
+            'chips' => array_filter([
+                $admision ? [
+                    'icono' => $admision->estado ? 'fa-check-circle' : 'fa-pause-circle',
+                    'texto' => $admision->estado ? 'Convocatoria activa' : 'Convocatoria cerrada',
+                    'clase' => $admision->estado ? 'is-ok' : 'is-warn',
+                ] : null,
+                [
+                    'icono' => 'fa-users',
+                    'texto' => $totalPostulantes . ' postulantes',
+                ],
+            ]),
+        ])
 
-                    <a href="{{ route('postulantes.ppd.seleccion-masiva', $admision ? ['periodo_id' => $admision->id] : []) }}" class="btn btn-success btn-sm mr-2">
+        {{-- Barra de contexto de periodo y acciones rápidas --}}
+        <div class="al-card">
+            <div class="al-card-cuerpo d-flex flex-wrap align-items-center justify-content-between" style="gap:.75rem;">
+                <form action="{{ route('postulantes.ppd.index') }}" method="GET" class="d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                    <label class="mb-0 font-weight-bold small text-muted"><i class="fas fa-calendar-alt mr-1"></i>Periodo:</label>
+                    <select name="periodo_id" class="form-control form-control-sm" style="min-width:230px;" onchange="this.form.submit()">
+                        @foreach ($periodos as $per)
+                            <option value="{{ $per->id }}" {{ (string) $periodoSeleccionado === (string) $per->id ? 'selected' : '' }}>
+                                {{ $per->nombre }} ({{ $per->postulantes_count }}){{ $per->estado ? ' ★ Activo' : '' }}
+                            </option>
+                        @endforeach
+                        @if ($sinPeriodoCount > 0)
+                            <option value="sin_periodo" {{ $periodoSeleccionado === 'sin_periodo' ? 'selected' : '' }}>
+                                Sin periodo asignado ({{ $sinPeriodoCount }})
+                            </option>
+                        @endif
+                    </select>
+                </form>
+
+                <div class="d-flex flex-wrap align-items-center" style="gap:.45rem;">
+                    <a href="{{ route('postulantes.ppd.seleccion-masiva', $admision ? ['periodo_id' => $admision->id] : []) }}" class="al-btn al-btn-verde al-btn-sm">
                         <i class="fas fa-users-cog"></i> Conversión Masiva
                     </a>
-                    <a href="{{ route('admin-fids.index') }}" class="btn btn-outline-secondary btn-sm mr-2">
-                        <i class="fas fa-calendar-alt"></i> Convocatorias
-                    </a>
-                    <a href="{{ url()->previous() }}" class="btn btn-danger btn-sm">
-                        Volver
+                    <a href="{{ route('admin.ppd.create') }}" class="al-btn al-btn-borde al-btn-sm">
+                        <i class="fas fa-plus"></i> Nuevo periodo PPD
                     </a>
                 </div>
-
             </div>
         </div>
 
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show">
+                {{ session('success') }}
+                <button class="close" data-dismiss="alert">&times;</button>
+            </div>
+        @endif
 
-        <!-- Tabla mejorada visualmente -->
-        <div class="card shadow-sm border-0">
+        {{-- KPIs --}}
+        <div class="al-stats">
+            <div class="al-stat">
+                <div class="al-stat-icono is-oro"><i class="fas fa-users"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalPostulantes }}</div>
+                    <div class="al-stat-etiqueta">Total Postulantes</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono is-ok"><i class="fas fa-check-double"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalAptosPpd }}</div>
+                    <div class="al-stat-etiqueta">Verificados (Aptos)</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono is-info"><i class="fas fa-envelope-open-text"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalEnviadosPpd }}</div>
+                    <div class="al-stat-etiqueta">Constancia Enviada</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono is-ok"><i class="fas fa-user-check"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalConvertidosPpd }}</div>
+                    <div class="al-stat-etiqueta">Convertidos a Alumnos</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de resumen por programa -->
+        <div class="al-card">
+            <div class="al-card-cab">
+                <div class="al-card-cab-icono"><i class="fas fa-chart-pie"></i></div>
+                <div>
+                    <h2>Resumen por Programas PPD</h2>
+                    <p>Distribución de postulantes según programa en el periodo seleccionado.</p>
+                </div>
+            </div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0">
-                    <thead class="table-light bg-dark text-white">
+                    <thead class="bg-light text-dark">
                         <tr>
-                            <th class="px-4 py-3">Programa</th>
-                            <th class="px-4 py-3 text-center">Cantidad</th>
+                            <th class="px-4 py-3 border-0">Programa</th>
+                            <th class="px-4 py-3 text-center border-0">Cantidad</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -90,50 +136,32 @@
                             <tr>
                                 <td class="px-4 py-3">
                                     <div class="d-flex align-items-center">
-                                        <span class="badge bg-info bg-opacity-10 text-info rounded-circle p-2 me-2 mr-2">
-                                            <i class="bi bi-mortarboard-fill"></i>
+                                        <span class="badge bg-info bg-opacity-10 text-info rounded-circle p-2 mr-2">
+                                            <i class="fas fa-graduation-cap"></i>
                                         </span>
-                                        {{ $item->programa }}
+                                        <strong>{{ $item->programa }}</strong>
                                     </div>
                                 </td>
-                                <td class="px-4 py-3 text-center text-white">
-                                    <span class="badge bg-info rounded-pill px-3 py-2">
+                                <td class="px-4 py-3 text-center">
+                                    <span class="badge bg-info text-white rounded-pill px-3 py-2">
                                         {{ $item->total }}
                                     </span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="2" class="text-center py-5 text-muted">
-                                    <i class="bi bi-inbox d-block mb-2" style="font-size: 2rem;"></i>
-                                    No hay postulantes registrados
+                                <td colspan="2" class="text-center py-4 text-muted">
+                                    No hay postulantes registrados en este periodo
                                 </td>
                             </tr>
                         @endforelse
                     </tbody>
-                    <tfoot class="table-light">
-                        <tr>
-                            <td class="px-4 py-3 font-weight-bold">TOTAL</td>
-                            <td class="px-4 py-3 text-center text-white">
-                                <span class="badge bg-primary rounded-pill px-3 py-2">
-                                    {{ $totalPostulantes }}
-                                </span>
-                            </td>
-                        </tr>
-                    </tfoot>
                 </table>
             </div>
         </div>
 
-        @if (session('success'))
-            <div class="alert alert-info alert-dismissible fade show">
-                {{ session('success') }}
-                <button class="close" data-dismiss="alert">&times;</button>
-            </div>
-        @endif
-
-        <div class="card shadow-sm mt-3 border-0 mb-3">
-            <div class="card-body py-3">
+        <div class="al-card">
+            <div class="al-card-cuerpo">
                 <div class="row align-items-center">
                     <div class="col-md-12">
                         <div class="input-group">
@@ -141,31 +169,28 @@
                                 <i class="fas fa-search"></i>
                             </span>
                             <input type="text" id="buscadorPostulantes"
-                                class="form-control form-control border-0 bg-light"
+                                class="form-control border-0 bg-light"
                                 placeholder="Buscar por Nombre, Apellidos, DNI, Email o Teléfono..." autocomplete="off">
                             <button class="btn btn-outline-secondary" type="button" id="limpiarBusqueda">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
-                        <div
-                            class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between mt-2">
-
+                        <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between mt-2">
                             <small class="text-muted mb-2 mb-md-0">
-                                <i class="fas fa-info-circle me-1"></i>
+                                <i class="fas fa-info-circle mr-1"></i>
                                 Escribe para filtrar en tiempo real. Mínimo 2 caracteres.
                             </small>
-
-                            <span id="contadorResultados" class="badge bg-info text-white">
+                            <span id="contadorResultados" class="badge bg-info text-white px-3 py-2">
                             </span>
-
                         </div>
                     </div>
                 </div>
             </div>
         </div>
 
+        <div class="al-card">
         <div class="table-responsive">
-            <table class="table table-bordered table-sm table-striped">
+            <table class="table table-bordered table-sm table-striped mb-0" id="tablaPostulantesPpd">
                 <thead class="thead-dark">
                     <tr>
                         <th>#</th>
@@ -405,14 +430,15 @@
                 </tbody>
             </table>
         </div>
+        </div>
     </div>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const buscador = document.getElementById('buscadorPostulantes');
             const limpiarBtn = document.getElementById('limpiarBusqueda');
 
-            // Seleccionar SOLO la tabla de postulantes (la segunda tabla)
-            const tablaPostulantes = document.querySelectorAll('.table-responsive table')[1];
+            // Seleccionar SOLO la tabla de postulantes
+            const tablaPostulantes = document.getElementById('tablaPostulantesPpd');
             if (!tablaPostulantes) return;
 
             const tbody = tablaPostulantes.querySelector('tbody');
@@ -544,8 +570,8 @@
             const buscador = document.getElementById('buscadorPostulantes');
             const limpiarBtn = document.getElementById('limpiarBusqueda');
 
-            // Seleccionar SOLO la tabla de postulantes (la segunda tabla)
-            const tablaPostulantes = document.querySelectorAll('.table-responsive table')[1];
+            // Seleccionar SOLO la tabla de postulantes
+            const tablaPostulantes = document.getElementById('tablaPostulantesPpd');
             if (!tablaPostulantes) return;
 
             const tbody = tablaPostulantes.querySelector('tbody');

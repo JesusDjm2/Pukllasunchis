@@ -160,207 +160,212 @@
         }
     </style>
 
-    <div class="container-fluid bg-white pt-2">
-        <!-- Header mejorado (inspirado en tu otra vista) -->
-        <div class="container-fluid mb-4 p-0">
-            <div class="row align-items-center gy-3 border-bottom pb-3">
-                <div class="col-12 col-md">
-                    <div class="d-flex align-items-center gap-3">
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mr-2"
-                            style="width: 48px; height: 48px; background-color: rgba(0,123,255,0.1);">
-                            <i class="fas fa-fw fa-user-graduate text-white"></i>
-                        </div>
-                        <div>
-                            <h4 class="mb-1 font-weight-bold text-primary">
-                                {{ $admision->nombre ?? ($periodoSeleccionado === 'sin_periodo' ? 'Postulantes FID sin periodo asignado' : 'Sin admisión activa') }}
-                            </h4>
-                            <small class="text-muted">
-                                Gestión de postulantes y verificación de documentos FID
-                            </small>
-                        </div>
-                    </div>
-                </div>
+    <div class="container-fluid py-3 al-ui">
+        @php
+            $conteoProgramas = $postulantes->groupBy('programa')->map->count();
+            $totalSinBeca = $postulantes->reject(fn($postulante) => $postulante->estudio_beca)->count();
+            $conteoBecas = $postulantes->filter(fn($postulante) => $postulante->estudio_beca)->count();
+            $postulantesSinBeca = $postulantes->reject(fn($postulante) => $postulante->estudio_beca);
+            $conteoFiltrado = $postulantesSinBeca->groupBy('programa')->map->count();
+            $totalAptos = $postulantes->filter(fn($p) => $p->apto && $p->apto2)->count();
+            $totalEnviados = $postulantes->filter(fn($p) => $p->observaciones)->count();
+        @endphp
 
-                <div class="col-12 col-md-auto d-flex flex-wrap align-items-center gap-2">
-                    <form action="{{ route('regulares.index') }}" method="GET" class="d-inline-flex align-items-center mr-2">
-                        <select name="periodo_id" class="form-control form-control-sm" onchange="this.form.submit()" title="Filtrar por convocatoria FID">
-                            @foreach ($periodos as $per)
-                                <option value="{{ $per->id }}" {{ (string) $periodoSeleccionado === (string) $per->id ? 'selected' : '' }}>
-                                    {{ $per->nombre }} ({{ $per->postulantes_count }}){{ $per->estado ? ' ★ Activo' : '' }}
-                                </option>
-                            @endforeach
-                            @if ($sinPeriodoCount > 0)
-                                <option value="sin_periodo" {{ $periodoSeleccionado === 'sin_periodo' ? 'selected' : '' }}>
-                                    Sin periodo asignado ({{ $sinPeriodoCount }})
-                                </option>
-                            @endif
-                        </select>
-                    </form>
+        @include('alumnos.postulantes.partials.admision-hero', [
+            'seccion' => 'fid',
+            'kicker' => 'Módulo de Admisión · FID',
+            'titulo' => $admision->nombre ?? ($periodoSeleccionado === 'sin_periodo' ? 'Postulantes FID sin periodo asignado' : 'Admisión FID'),
+            'subtitulo' => 'Gestión integral de postulantes, verificación de documentos, envío de constancias y conversión a ingresantes.',
+            'chips' => array_filter([
+                $admision ? [
+                    'icono' => $admision->estado ? 'fa-check-circle' : 'fa-pause-circle',
+                    'texto' => $admision->estado ? 'Convocatoria activa' : 'Convocatoria cerrada',
+                    'clase' => $admision->estado ? 'is-ok' : 'is-warn',
+                ] : null,
+                [
+                    'icono' => 'fa-users',
+                    'texto' => $postulantes->count() . ' postulantes',
+                ],
+            ]),
+        ])
 
+        {{-- Barra de contexto de periodo y acciones rápidas --}}
+        <div class="al-card">
+            <div class="al-card-cuerpo d-flex flex-wrap align-items-center justify-content-between" style="gap:.75rem;">
+                <form action="{{ route('regulares.index') }}" method="GET" class="d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                    <label class="mb-0 font-weight-bold small text-muted"><i class="fas fa-calendar-alt mr-1"></i>Periodo:</label>
+                    <select name="periodo_id" class="form-control form-control-sm" style="min-width:230px;" onchange="this.form.submit()">
+                        @foreach ($periodos as $per)
+                            <option value="{{ $per->id }}" {{ (string) $periodoSeleccionado === (string) $per->id ? 'selected' : '' }}>
+                                {{ $per->nombre }} ({{ $per->postulantes_count }}){{ $per->estado ? ' ★ Activo' : '' }}
+                            </option>
+                        @endforeach
+                        @if ($sinPeriodoCount > 0)
+                            <option value="sin_periodo" {{ $periodoSeleccionado === 'sin_periodo' ? 'selected' : '' }}>
+                                Sin periodo asignado ({{ $sinPeriodoCount }})
+                            </option>
+                        @endif
+                    </select>
+                </form>
+
+                <div class="d-flex flex-wrap align-items-center" style="gap:.45rem;">
                     @if ($postulantes->isNotEmpty())
-                        <a href="{{ route('postulantes.ingresantes', $admision ? ['periodo_id' => $admision->id] : []) }}" class="btn btn-sm btn-primary mr-2">
+                        <a href="{{ route('postulantes.ingresantes', $admision ? ['periodo_id' => $admision->id] : []) }}" class="al-btn al-btn-petroleo al-btn-sm">
                             <i class="fas fa-user-plus"></i> Crear ingresantes
                         </a>
-                        <form action="{{ route('postulantes.exportar') }}" method="GET" class="d-inline mr-2">
-                            <button type="submit" class="btn btn-success btn-sm">
+                        <form action="{{ route('postulantes.exportar') }}" method="GET" class="d-inline">
+                            <button type="submit" class="al-btn al-btn-verde al-btn-sm">
                                 <i class="fas fa-file-csv"></i> Exportar CSV
                             </button>
                         </form>
                     @endif
-                    <a href="{{ route('admin-fids.index') }}" class="btn btn-outline-secondary btn-sm mr-2">
-                        <i class="fas fa-calendar-alt"></i> Convocatorias
-                    </a>
-                    <a href="{{ url()->previous() }}" class="btn btn-danger btn-sm">
-                        Volver
+                    @if ($admision)
+                        <a href="{{ route('admin-fids.ver-postulantes', $admision) }}" class="al-btn al-btn-azul al-btn-sm">
+                            <i class="fas fa-chart-bar"></i> Estadísticas
+                        </a>
+                    @endif
+                    <a href="{{ route('admin-fids.create') }}" class="al-btn al-btn-borde al-btn-sm">
+                        <i class="fas fa-plus"></i> Nuevo periodo FID
                     </a>
                 </div>
             </div>
         </div>
 
-        <!-- Mensaje de éxito -->
-        <div class="row">
-            <div class="col-lg-12">
-                @if (session('success'))
-                    <div class="alert alert-warning alert-dismissible fade show text-center" role="alert">
-                        {{ session('success') }}
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
-                    </div>
-                @endif
+        {{-- Alertas --}}
+        @if (session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                {{ session('success') }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+        @if (session('error'))
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                {{ session('error') }}
+                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+        @endif
+
+        {{-- KPIs --}}
+        <div class="al-stats">
+            <div class="al-stat">
+                <div class="al-stat-icono is-oro"><i class="fas fa-users"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $postulantes->count() }}</div>
+                    <div class="al-stat-etiqueta">Total Postulantes</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono is-info"><i class="fas fa-file-alt"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalSinBeca }}</div>
+                    <div class="al-stat-etiqueta">Regulares (Sin Beca)</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono is-ok"><i class="fas fa-award"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $conteoBecas }}</div>
+                    <div class="al-stat-etiqueta">Con Beca</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono is-ok"><i class="fas fa-check-double"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalAptos }}</div>
+                    <div class="al-stat-etiqueta">Verificados (Aptos)</div>
+                </div>
+            </div>
+            <div class="al-stat">
+                <div class="al-stat-icono"><i class="fas fa-envelope-open-text"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalEnviados }}</div>
+                    <div class="al-stat-etiqueta">Constancia Enviada</div>
+                </div>
             </div>
         </div>
 
         <!-- Tabla de resumen (Programas) -->
-        <div class="row">
-            <div class="col-lg-12 mt-2">
-                @php
-                    $conteoProgramas = $postulantes->groupBy('programa')->map->count();
-                    $totalSinBeca = $postulantes->reject(fn($postulante) => $postulante->estudio_beca)->count();
-                    $conteoBecas = $postulantes->filter(fn($postulante) => $postulante->estudio_beca)->count();
-                    $postulantesSinBeca = $postulantes->reject(fn($postulante) => $postulante->estudio_beca);
-                    $conteoFiltrado = $postulantesSinBeca->groupBy('programa')->map->count();
-                @endphp
-
-                <div class="card shadow-sm border-0 mb-4">
-                    <div class="table-responsive">
-                        <table class="table table-hover mb-0">
-                            <thead class="bg-light text-dark">
-                                <tr>
-                                    <th class="border-0"><i class="fas fa-chart-pie mr-2"></i>Resumen por Programas</th>
-                                    <th class="text-center border-0">Total</th>
-                                    <th class="text-center border-0">Sin Beca</th>
-                                    <th class="text-center border-0">Becas</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($conteoProgramas as $programa => $cantidad)
-                                    @php
-                                        $becas = $cantidad - ($conteoFiltrado[$programa] ?? 0);
-                                        $porcentajeBecas = $cantidad > 0 ? round(($becas / $cantidad) * 100) : 0;
-                                    @endphp
-                                    <tr>
-                                        <td class="align-middle">
-                                            <div class="d-flex align-items-center">
-                                                <div class="mr-2 text-primary">
-                                                    <i class="fas fa-graduation-cap"></i>
-                                                </div>
-                                                <strong>{{ $programa }}</strong>
-                                            </div>
-                                        </td>
-                                        <td class="text-center align-middle">
-                                            <span class="font-weight-bold">{{ $cantidad }}</span>
-                                        </td>
-                                        <td class="text-center align-middle">
-                                            <span class="px-3 py-2">
-                                                {{ $conteoFiltrado[$programa] ?? 0 }}
-                                            </span>
-                                        </td>
-                                        <td class="text-center align-middle">
-                                            <span class="px-3 py-2">
-                                                {{ $becas }}
-                                            </span>
-                                        </td>
-
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot class="bg-light">
-                                <tr>
-                                    <td class="align-middle">
-                                        <i class="fas fa-chart-pie mr-1 text-primary"></i><strong>Totales</strong>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <span
-                                            class="badge bg-primary text-white px-3 py-2">{{ $postulantes->count() }}</span>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <span class="badge bg-secondary text-white px-3 py-2">{{ $totalSinBeca }}</span>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <span class="badge bg-success text-white px-3 py-2">{{ $conteoBecas }}</span>
-                                    </td>
-
-                                </tr>
-                            </tfoot>
-                        </table>
-                    </div>
+        <div class="al-card">
+            <div class="al-card-cab">
+                <div class="al-card-cab-icono"><i class="fas fa-chart-pie"></i></div>
+                <div>
+                    <h2>Resumen por Programas</h2>
+                    <p>Distribución de postulantes regulares y con beca en el periodo seleccionado.</p>
                 </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead class="bg-light text-dark">
+                        <tr>
+                            <th class="border-0">Programa</th>
+                            <th class="text-center border-0">Total</th>
+                            <th class="text-center border-0">Sin Beca</th>
+                            <th class="text-center border-0">Becas</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($conteoProgramas as $programa => $cantidad)
+                            @php $becas = $cantidad - ($conteoFiltrado[$programa] ?? 0); @endphp
+                            <tr>
+                                <td class="align-middle">
+                                    <div class="d-flex align-items-center">
+                                        <div class="mr-2 text-primary"><i class="fas fa-graduation-cap"></i></div>
+                                        <strong>{{ $programa }}</strong>
+                                    </div>
+                                </td>
+                                <td class="text-center align-middle"><span class="font-weight-bold">{{ $cantidad }}</span></td>
+                                <td class="text-center align-middle">{{ $conteoFiltrado[$programa] ?? 0 }}</td>
+                                <td class="text-center align-middle">{{ $becas }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">No hay postulantes registrados en este periodo.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
 
-
-        <!-- BUSCADOR MEJORADO (integrado de tu otra vista) -->
         <!-- BUSCADOR MEJORADO con filtro de becas integrado -->
         @if ($postulantes->isNotEmpty())
-            <div class="card shadow-sm border-0 mb-3 card-filter">
-                <div class="card-body py-3">
-                    <div class="row">
-                        <div class="col-md-12">
-                            <!-- Barra de búsqueda principal -->
-                            <div class="input-group">
-                                <span class="input-group-text bg-primary text-white border-0">
-                                    <i class="fas fa-search"></i>
-                                </span>
-                                <input type="text" id="buscadorPostulantes"
-                                    class="form-control form-control border-0 bg-light"
-                                    placeholder="Buscar por Nombre, Apellidos, DNI, Email o Teléfono..." autocomplete="off">
-                                <button class="btn btn-outline-secondary" type="button" id="limpiarBusqueda">
-                                    <i class="fas fa-times"></i>
-                                </button>
-                            </div>
+            <div class="al-card card-filter">
+                <div class="al-card-cuerpo">
+                    <div class="input-group">
+                        <span class="input-group-text bg-primary text-white border-0">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" id="buscadorPostulantes"
+                            class="form-control border-0 bg-light"
+                            placeholder="Buscar por Nombre, Apellidos, DNI, Email o Teléfono..." autocomplete="off">
+                        <button class="btn btn-outline-secondary" type="button" id="limpiarBusqueda">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
 
-                            <!-- Fila con filtros e información (mejor alineado) -->
-                            <div class="d-flex flex-wrap align-items-center justify-content-between mt-3">
-                                <div class="d-flex align-items-center">
-                                    <small class="text-muted me-2 d-none d-md-inline mr-2">
-                                        <i class="fas fa-info-circle me-1 text-primary"></i>
-                                        Mínimo 2 caracteres
-                                    </small>
-                                    <span id="contadorResultados" class="badge bg-info text-white px-3 py-2">
-                                        {{ $postulantes->count() }} de {{ $postulantes->count() }}
-                                    </span>
-                                </div>
-                                <div class="d-flex align-items-center mb-2 mb-sm-0">
-                                    <span class="text-muted me-2 small mr-2">
-                                        <i class="fas fa-filter me-1"></i>Filtrar por beca:
-                                    </span>
-                                    <select id="filtroBecas" class="form-control form-control-sm"
-                                        style="width: auto; min-width: 140px;">
-                                        <option value="todos">📋 Todos los postulantes</option>
-                                        <option value="con_beca">🎓 Con beca</option>
-                                        <option value="sin_beca">📝 Sin beca</option>
-                                    </select>
-                                </div>
-
-
-                            </div>
-
-                            <!-- Texto informativo visible solo en móvil -->
-                            <small class="text-muted d-block d-md-none mt-2">
-                                <i class="fas fa-info-circle me-1 text-primary"></i>
-                                Mínimo 2 caracteres para buscar
+                    <div class="d-flex flex-wrap align-items-center justify-content-between mt-3" style="gap:.5rem;">
+                        <div class="d-flex align-items-center">
+                            <small class="text-muted d-none d-md-inline mr-2">
+                                <i class="fas fa-info-circle mr-1 text-primary"></i>
+                                Mínimo 2 caracteres
                             </small>
+                            <span id="contadorResultados" class="badge bg-info text-white px-3 py-2">
+                                {{ $postulantes->count() }} de {{ $postulantes->count() }}
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="text-muted small mr-2">
+                                <i class="fas fa-filter mr-1"></i>Filtrar por beca:
+                            </span>
+                            <select id="filtroBecas" class="form-control form-control-sm" style="width: auto; min-width: 160px;">
+                                <option value="todos">Todos los postulantes</option>
+                                <option value="con_beca">Con beca</option>
+                                <option value="sin_beca">Sin beca</option>
+                            </select>
                         </div>
                     </div>
                 </div>

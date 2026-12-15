@@ -17,7 +17,7 @@
     $grupos = [
         'mgAcademico' => ['programa.*', 'ciclo.*', 'curso.*', 'periodoactual.*', 'periodos.*', 'competencias.*', 'capacidades.*', 'estandares.*', 'enfoques.*', 'proyectos.*'],
         'mgSeguimiento' => ['expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*', 'admin.taqe.*'],
-        'mgAdmision' => ['admin-fids.*', 'regulares.*', 'postulantes.ppd.*'],
+        'mgAdmision' => ['admin-fids.*', 'admin.ppd.*', 'regulares.*', 'postulantes.ppd.*', 'postulantes.ingresantes*'],
         'mgComunicacion' => ['bolsa-trabajo.*', 'admin.comunicados.*', 'admin.minkarikuy.*', 'trabajo.*', 'listaPostulantes', 'bitacora.*', 'admin.reclamos.*'],
     ];
     $abierto = fn (string $id) => request()->routeIs(...$grupos[$id]);
@@ -105,9 +105,8 @@
         </a>
         <div id="mgAdmision" class="collapse {{ $abierto('mgAdmision') ? 'show' : '' }}" data-parent="#accordionSidebar">
             <div class="py-2 collapse-inner rounded">
-                <a class="collapse-item {{ $activo('admin-fids.*') }}" href="{{ route('admin-fids.index') }}" title="Procesos de admisión por año">Convocatorias</a>
-                <a class="collapse-item {{ $activo('regulares.*') }}" href="{{ route('regulares.index') }}">Postulantes FID</a>
-                <a class="collapse-item {{ $activo('postulantes.ppd.*') }}" href="{{ route('postulantes.ppd.index') }}">Postulantes PPD</a>
+                <a class="collapse-item {{ $activo('regulares.*', 'admin-fids.*', 'postulantes.ingresantes*') }}" href="{{ route('regulares.index') }}" title="Postulantes y convocatorias FID">Admisión FID</a>
+                <a class="collapse-item {{ $activo('postulantes.ppd.*', 'admin.ppd.*') }}" href="{{ route('postulantes.ppd.index') }}" title="Postulantes y convocatorias PPD">Admisión PPD</a>
             </div>
         </div>
     </li>
