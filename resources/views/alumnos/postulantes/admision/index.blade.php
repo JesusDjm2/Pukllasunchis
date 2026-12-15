@@ -115,9 +115,13 @@
                                         </button>
                                     </form>
                                 @else
+                                    <a href="{{ route('regulares.index', ['periodo_id' => $fid->id]) }}"
+                                        class="btn btn-primary btn-sm" title="Gestionar postulantes FID de este periodo">
+                                        <i class="fa fa-users fa-sm"></i> Postulantes ({{ $fid->postulantes_count }})
+                                    </a>
                                     <a href="{{ route('admin-fids.ver-postulantes', $fid) }}"
-                                        class="btn btn-primary btn-sm">
-                                        <i class="fa fa-users fa-sm"></i> Ver registros
+                                        class="btn btn-outline-primary btn-sm" title="Estadísticas del periodo">
+                                        <i class="fa fa-chart-bar fa-sm"></i> Estadísticas
                                     </a>
                                 @endif
                             </td>
@@ -160,12 +164,12 @@
                             </td>
                             <td>
                                 <span class="badge {{ $p->estado ? 'bg-success text-white' : 'bg-secondary text-white' }}">
-                                    {{ $fid->estado ? 'Activo' : 'Inactivo' }}
+                                    {{ $p->estado ? 'Activo' : 'Inactivo' }}
                                 </span>
                             </td>
                             <td>
-                                <a href="{{ route('admin.ppd.edit', $p) }}" class="btn btn-sm btn-primary">
-                                    Editar <small><i class="fa fa-pen"></i></small>
+                                <a href="{{ route('admin.ppd.edit', $p) }}" class="btn btn-sm btn-warning">
+                                    <i class="fa fa-pen fa-sm"></i> Editar
                                 </a>
                                 <form action="{{ route('admin.ppd.destroy', $p) }}" method="POST"
                                     style="display:inline-block;">
@@ -173,9 +177,24 @@
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-danger"
                                         onclick="return confirm('¿Seguro que deseas eliminar este período?')">
-                                        Eliminar <small><i class="fa fa-trash"></i></small>
+                                        <i class="fa fa-trash fa-sm"></i> Eliminar
                                     </button>
                                 </form>
+                                @if (($p->postulantes_count ?? 0) == 0)
+                                    <form action="{{ route('admin.ppd.asociar-sin-relacion', $p) }}" method="POST"
+                                        class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-info btn-sm"
+                                            onclick="return confirm('¿Deseas asociar todos los postulantes PPD sin periodo a este periodo?')">
+                                            <i class="fa fa-book fa-sm"></i> Asociar sin periodo
+                                        </button>
+                                    </form>
+                                @else
+                                    <a href="{{ route('postulantes.ppd.index', ['periodo_id' => $p->id]) }}"
+                                        class="btn btn-primary btn-sm">
+                                        <i class="fa fa-users fa-sm"></i> Postulantes ({{ $p->postulantes_count }})
+                                    </a>
+                                @endif
                             </td>
                         </tr>
                     @empty

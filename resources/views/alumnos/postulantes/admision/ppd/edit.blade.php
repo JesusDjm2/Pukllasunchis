@@ -39,9 +39,12 @@
             </div>
 
             <div class="form-group">
-                <label>Fecha fin</label>
-                <input type="date" name="fecha_fin" class="form-control form-control-sm"
-                    value="{{ old('fecha_fin', $admin_ppd->fecha_fin) }}">
+                <label>Fecha de cierre</label>
+                <input type="date" name="fecha_cierre" class="form-control form-control-sm @error('fecha_cierre') is-invalid @enderror"
+                    value="{{ old('fecha_cierre', $admin_ppd->fecha_cierre) }}">
+                @error('fecha_cierre')
+                    <span class="invalid-feedback d-block">{{ $message }}</span>
+                @enderror
             </div>
 
             <div class="form-check mb-3">

@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\AdminPpd;
+use App\Models\PostulantesPpd;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class AdminPpdController extends Controller
-{   
+{
     public function create()
     {
         return view('alumnos.postulantes.admision.ppd.create');
@@ -17,13 +18,21 @@ class AdminPpdController extends Controller
     {
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
-            'anio' => 'required|integer',
+            'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
             'fecha_cierre' => 'nullable|date|after_or_equal:fecha_inicio',
-            'estado' => 'boolean',
+            'estado' => 'nullable|boolean',
         ]);
 
-        AdminPpd::create($data);
+        $data['estado'] = $request->boolean('estado');
+
+        DB::transaction(function () use ($data) {
+            if ($data['estado']) {
+                AdminPpd::where('estado', true)->update(['estado' => false]);
+            }
+
+            AdminPpd::create($data);
+        });
 
         return redirect()
             ->route('admin-fids.index')
@@ -34,21 +43,20 @@ class AdminPpdController extends Controller
     {
         return view('alumnos.postulantes.admision.ppd.edit', compact('admin_ppd'));
     }
+
     public function update(Request $request, AdminPpd $admin_ppd)
     {
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
-            'anio' => 'required|integer',
+            'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
-            'fecha_fin' => 'nullable|date|after_or_equal:fecha_inicio',
-            'estado' => 'boolean',
+            'fecha_cierre' => 'nullable|date|after_or_equal:fecha_inicio',
+            'estado' => 'nullable|boolean',
         ]);
 
         $data['estado'] = $request->boolean('estado');
 
         DB::transaction(function () use ($data, $admin_ppd) {
-
-            // 👉 Si este proceso será el actual, desactiva todos los demás
             if ($data['estado']) {
                 AdminPpd::where('id', '!=', $admin_ppd->id)
                     ->update(['estado' => false]);
@@ -69,5 +77,20 @@ class AdminPpdController extends Controller
         return redirect()
             ->route('admin-fids.index')
             ->with('success', 'Proceso PPD eliminado correctamente.');
+    }
+
+    public function asociarSinRelacion(AdminPpd $admin_ppd)
+    {
+        $sinRelacion = PostulantesPpd::whereNull('admin_ppds_id')->count();
+        if ($sinRelacion === 0) {
+            return redirect()->route('admin-fids.index')
+                ->with('info', 'No hay postulantes PPD sin relación para asociar.');
+        }
+
+        PostulantesPpd::whereNull('admin_ppds_id')
+            ->update(['admin_ppds_id' => $admin_ppd->id]);
+
+        return redirect()->route('admin-fids.index')
+            ->with('success', "Se asociaron {$sinRelacion} postulantes PPD al periodo '{$admin_ppd->nombre}'.");
     }
 }

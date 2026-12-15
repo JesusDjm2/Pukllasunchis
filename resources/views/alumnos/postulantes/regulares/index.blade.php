@@ -172,8 +172,7 @@
                         </div>
                         <div>
                             <h4 class="mb-1 font-weight-bold text-primary">
-                                {{ $admision->nombre ?? 'Sin admisión activa' }}
-                            </h4>
+                                {{ $admision->nombre ?? ($periodoSeleccionado === 'sin_periodo' ? 'Postulantes FID sin periodo asignado' : 'Sin admisión activa') }}
                             </h4>
                             <small class="text-muted">
                                 Gestión de postulantes y verificación de documentos FID
@@ -182,22 +181,39 @@
                     </div>
                 </div>
 
-                @if ($postulantes->isNotEmpty())
-                    <div class="col-12 col-md-auto text-md-end">
-                        <a href="{{ route('postulantes.ingresantes') }}" class="btn btn-sm btn-primary me-2">
+                <div class="col-12 col-md-auto d-flex flex-wrap align-items-center gap-2">
+                    <form action="{{ route('regulares.index') }}" method="GET" class="d-inline-flex align-items-center mr-2">
+                        <select name="periodo_id" class="form-control form-control-sm" onchange="this.form.submit()" title="Filtrar por convocatoria FID">
+                            @foreach ($periodos as $per)
+                                <option value="{{ $per->id }}" {{ (string) $periodoSeleccionado === (string) $per->id ? 'selected' : '' }}>
+                                    {{ $per->nombre }} ({{ $per->postulantes_count }}){{ $per->estado ? ' ★ Activo' : '' }}
+                                </option>
+                            @endforeach
+                            @if ($sinPeriodoCount > 0)
+                                <option value="sin_periodo" {{ $periodoSeleccionado === 'sin_periodo' ? 'selected' : '' }}>
+                                    Sin periodo asignado ({{ $sinPeriodoCount }})
+                                </option>
+                            @endif
+                        </select>
+                    </form>
+
+                    @if ($postulantes->isNotEmpty())
+                        <a href="{{ route('postulantes.ingresantes', $admision ? ['periodo_id' => $admision->id] : []) }}" class="btn btn-sm btn-primary mr-2">
                             <i class="fas fa-user-plus"></i> Crear ingresantes
                         </a>
-                        <form action="{{ route('postulantes.exportar') }}" method="GET" class="d-inline">
-                            @csrf
-                            <button type="submit" class="btn btn-success btn-sm me-2">
+                        <form action="{{ route('postulantes.exportar') }}" method="GET" class="d-inline mr-2">
+                            <button type="submit" class="btn btn-success btn-sm">
                                 <i class="fas fa-file-csv"></i> Exportar CSV
                             </button>
                         </form>
-                        <a href="{{ url()->previous() }}" class="btn btn-danger btn-sm">
-                            Volver
-                        </a>
-                    </div>
-                @endif
+                    @endif
+                    <a href="{{ route('admin-fids.index') }}" class="btn btn-outline-secondary btn-sm mr-2">
+                        <i class="fas fa-calendar-alt"></i> Convocatorias
+                    </a>
+                    <a href="{{ url()->previous() }}" class="btn btn-danger btn-sm">
+                        Volver
+                    </a>
+                </div>
             </div>
         </div>
 

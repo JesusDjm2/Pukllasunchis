@@ -17,6 +17,8 @@ use Hash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PostulantesPpdController extends Controller
 {
@@ -47,22 +49,55 @@ class PostulantesPpdController extends Controller
         return $nombre;
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        /*  $postulantes = PostulantesPpd::orderBy('apellidos')->get(); */
-        $postulantes = PostulantesPpd::masRecientes()->get();
-        $postulantesPorPrograma = PostulantesPpd::selectRaw('programa, COUNT(*) as total')
+        $periodos = AdminPpd::withCount('postulantes')->orderByDesc('anio')->orderByDesc('id')->get();
+        $sinPeriodoCount = PostulantesPpd::whereNull('admin_ppds_id')->count();
+        $periodoParam = $request->input('periodo_id');
+
+        $baseQuery = PostulantesPpd::query();
+        if ($periodoParam === 'sin_periodo') {
+            $admision = null;
+            $periodoSeleccionado = 'sin_periodo';
+            $baseQuery->whereNull('admin_ppds_id');
+        } elseif ($periodoParam && ($encontrado = $periodos->firstWhere('id', (int) $periodoParam))) {
+            $admision = $encontrado;
+            $periodoSeleccionado = (string) $admision->id;
+            $baseQuery->where('admin_ppds_id', $admision->id);
+        } else {
+            $admision = $periodos->firstWhere('estado', true) ?? $periodos->first();
+            if ($admision) {
+                $periodoSeleccionado = (string) $admision->id;
+                $baseQuery->where('admin_ppds_id', $admision->id);
+            } else {
+                $periodoSeleccionado = 'sin_periodo';
+                $baseQuery->whereNull('admin_ppds_id');
+            }
+        }
+
+        $postulantes = (clone $baseQuery)->masRecientes()->get();
+        $postulantesPorPrograma = (clone $baseQuery)
+            ->selectRaw('programa, COUNT(*) as total')
             ->groupBy('programa')
             ->orderBy('programa')
             ->get();
         $totalPostulantes = $postulantesPorPrograma->sum('total');
 
-        return view('alumnos.postulantes.admision.ppd.postulantes.index', compact('postulantes', 'postulantesPorPrograma', 'totalPostulantes'));
+        return view('alumnos.postulantes.admision.ppd.postulantes.index', compact(
+            'postulantes',
+            'postulantesPorPrograma',
+            'totalPostulantes',
+            'admision',
+            'periodos',
+            'periodoSeleccionado',
+            'sinPeriodoCount'
+        ));
     }
 
-    public function create(AdminPpd $admin_ppd)
+    public function create()
     {
-        if ($admin_ppd->estado === false || $admin_ppd->estado == 0) {
+        $admin_ppd = AdminPpd::activos()->first();
+        if (! $admin_ppd) {
             $mensaje = 'Este año hemos terminado con nuestros procesos de Admisión para el programa de Profesionalización Docente, publicaremos nueva fechas por nuestras redes sociales! '.
                       'Facebook: eesp.pukllasunchis | Instagram: eesp.pukllasunchis | TikTok: @eesp.pukllasunchis';
 
@@ -77,12 +112,27 @@ class PostulantesPpdController extends Controller
 
     public function store(Request $request)
     {
+        $admin_ppd = AdminPpd::activos()->first();
+        if (! $admin_ppd) {
+            return redirect()->route('index')
+                ->with('success', 'El proceso de admisión PPD se encuentra cerrado actualmente.');
+        }
+
         $data = $request->validate([
-            'email' => 'required|email|unique:postulantes_ppds,email',
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('postulantes_ppds', 'email')->where('admin_ppds_id', $admin_ppd->id),
+            ],
             'programa' => 'required|string|max:255',
             'apellidos' => 'required|string|max:255',
             'nombres' => 'required|string|max:255',
-            'dni' => 'required|string|max:15|unique:postulantes_ppds,dni',
+            'dni' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('postulantes_ppds', 'dni')->where('admin_ppds_id', $admin_ppd->id),
+            ],
             'genero' => 'nullable|string',
 
             'estadoCivil' => 'required|string',
@@ -140,16 +190,19 @@ class PostulantesPpdController extends Controller
             'voucher',
         ];
 
+        $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $data['dni'] ?? 'sin_dni');
+
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-
-                $filename = time().'_'.$field.'.'.$file->getClientOriginalExtension();
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+                $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
                 $file->move($uploadPath, $filename);
 
                 $data[$field] = 'img/admin/ppd/'.$filename;
             }
         }
+        $data['admin_ppds_id'] = $admin_ppd->id;
         PostulantesPpd::create($data);
 
         return redirect()->route('index')->with('success', 'Inscripcion creada con éxito, pronto recibirás un correo de respuesta hacia el correo registrado.');
@@ -162,8 +215,9 @@ class PostulantesPpdController extends Controller
         return view('alumnos.postulantes.admision.ppd.postulantes.show', compact('postulante'));
     }
 
-    public function edit(AdminPpd $admin_ppd, PostulantesPpd $postulante)
+    public function edit(PostulantesPpd $postulante)
     {
+        $admin_ppd = $postulante->adminPpd ?? AdminPpd::activos()->first();
         $departamentos = Departamento::all();
 
         return view(
@@ -172,14 +226,27 @@ class PostulantesPpdController extends Controller
         );
     }
 
-    public function update(Request $request, AdminPpd $admin_ppd, PostulantesPpd $postulante)
+    public function update(Request $request, PostulantesPpd $postulante)
     {
         $data = $request->validate([
-            'email' => 'required|email|unique:postulantes_ppds,email,'.$postulante->id,
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('postulantes_ppds', 'email')
+                    ->where('admin_ppds_id', $postulante->admin_ppds_id)
+                    ->ignore($postulante->id),
+            ],
             'programa' => 'required|string|max:255',
             'apellidos' => 'required|string|max:255',
             'nombres' => 'required|string|max:255',
-            'dni' => 'required|string|max:15|unique:postulantes_ppds,dni,'.$postulante->id,
+            'dni' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('postulantes_ppds', 'dni')
+                    ->where('admin_ppds_id', $postulante->admin_ppds_id)
+                    ->ignore($postulante->id),
+            ],
             'genero' => 'nullable|string',
 
             'estadoCivil' => 'required|string',
@@ -234,15 +301,21 @@ class PostulantesPpdController extends Controller
             'voucher',
         ];
 
+        $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $data['dni'] ?? $postulante->dni ?? 'sin_dni');
+
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
-                // Eliminar archivo anterior si existe
-                if ($postulante->$field && file_exists(public_path($postulante->$field))) {
+                // Eliminar archivo anterior solo si ningún otro postulante lo referencia
+                if ($postulante->$field
+                    && file_exists(public_path($postulante->$field))
+                    && ! PostulantesPpd::where('id', '!=', $postulante->id)->where($field, $postulante->$field)->exists()
+                ) {
                     unlink(public_path($postulante->$field));
                 }
 
                 $file = $request->file($field);
-                $filename = time().'_'.$field.'.'.$file->getClientOriginalExtension();
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+                $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
                 $file->move($uploadPath, $filename);
 
                 $data[$field] = 'img/admin/ppd/'.$filename;
@@ -253,16 +326,17 @@ class PostulantesPpdController extends Controller
         $postulante->update($data);
 
         return redirect()
-            ->route('postulantes.ppd.index', $admin_ppd)
+            ->route('postulantes.ppd.index', ['periodo_id' => $postulante->admin_ppds_id])
             ->with('success', 'Postulante actualizado correctamente.');
     }
 
-    public function destroy(AdminPpd $admin_ppd, PostulantesPpd $postulante)
+    public function destroy(PostulantesPpd $postulante)
     {
+        $periodoId = $postulante->admin_ppds_id;
         $postulante->delete();
 
         return redirect()
-            ->route('postulantes.ppd.index', $admin_ppd)
+            ->route('postulantes.ppd.index', ['periodo_id' => $periodoId])
             ->with('success', 'Postulante eliminado correctamente.');
     }
 
@@ -298,7 +372,19 @@ class PostulantesPpdController extends Controller
     public function enviarCorreo($postulanteId)
     {
         $postulante = PostulantesPpd::findOrFail($postulanteId);
-        $adminPpd = AdminPpd::activos()->firstOrFail();
+        $adminPpd = $postulante->adminPpd
+            ?? AdminPpd::activos()->first()
+            ?? AdminPpd::orderByDesc('anio')->first();
+
+        if (! $adminPpd) {
+            if (request()->ajax() || request()->wantsJson()) {
+                return response()->json([
+                    'error' => 'No hay un periodo de admisión PPD configurado.',
+                ], 400);
+            }
+
+            return back()->with('error', 'No hay un periodo de admisión PPD configurado.');
+        }
 
         // Validar que esté apto
         if (! $postulante->apto || ! $postulante->apto2) {
@@ -346,23 +432,32 @@ class PostulantesPpdController extends Controller
         }
     }
 
-    public function seleccionMasiva()
+    public function seleccionMasiva(Request $request)
     {
-        // Obtener solo postulantes que NO han sido convertidos aún
-        // Asumiendo que agregamos un campo 'convertido' a la tabla
-        $postulantes = PostulantesPpd::where('convertido', false)
-            ->orWhereNull('convertido')
+        $admision = $request->filled('periodo_id')
+            ? AdminPpd::find($request->input('periodo_id'))
+            : (AdminPpd::activos()->first() ?? AdminPpd::orderByDesc('anio')->orderByDesc('id')->first());
+
+        $baseQuery = PostulantesPpd::query()
+            ->when($admision, fn ($q) => $q->where('admin_ppds_id', $admision->id));
+
+        $postulantes = (clone $baseQuery)
+            ->where(function ($q) {
+                $q->where('convertido', false)
+                    ->orWhereNull('convertido');
+            })
             ->orderBy('apellidos')
             ->get();
 
         // Contar por programa para el resumen
-        $postulantesPorPrograma = PostulantesPpd::select('programa', DB::raw('count(*) as total'))
+        $postulantesPorPrograma = (clone $baseQuery)
+            ->select('programa', DB::raw('count(*) as total'))
             ->groupBy('programa')
             ->get();
 
         $totalPostulantes = $postulantes->count();
 
-        return view('alumnos.postulantes.admision.ppd.postulantes.seleccionar', compact('postulantes', 'postulantesPorPrograma', 'totalPostulantes'));
+        return view('alumnos.postulantes.admision.ppd.postulantes.seleccionar', compact('postulantes', 'postulantesPorPrograma', 'totalPostulantes', 'admision'));
     }
 
     public function convertirMasivo(Request $request)

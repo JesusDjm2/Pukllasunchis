@@ -14,7 +14,7 @@ class AdminFidController extends Controller
     public function index()
     {
         $adminFids = AdminFid::withCount('postulantes')->orderBy('anio', 'desc')->get();
-        $adminsppd = AdminPpd::all();
+        $adminsppd = AdminPpd::withCount('postulantes')->orderBy('anio', 'desc')->get();
         return view('alumnos.postulantes.admision.index', compact('adminFids', 'adminsppd'));
     }
 
@@ -30,7 +30,7 @@ class AdminFidController extends Controller
             'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
             'fecha_fin' => 'nullable|date',
-            'actual' => 'nullable|boolean',
+            'estado' => 'nullable|boolean',
         ]);
 
         // Si se marca como activo, desactivar los demás

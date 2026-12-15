@@ -8,7 +8,7 @@
                 <div class="col-lg-12">
                     <div class="card mt-3 mb-3">
                         <h5 class="text-center mt-3 mb-2">
-                            Formulario de Inscripción – Profesionalización Docente 2026
+                            Formulario de Inscripción – {{ $admin_ppd->nombre ?? 'Profesionalización Docente ' . date('Y') }}
                         </h5>
                         <div class="mx-auto mb-2"
                             style="width: 30px; height: 4px; background-color: #4e73df; border-radius: 5px;"></div>

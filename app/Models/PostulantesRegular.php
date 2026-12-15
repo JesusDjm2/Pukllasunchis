@@ -98,6 +98,6 @@ class PostulantesRegular extends Model
     }
     public function periodoAdmision()
     {
-        return $this->belongsTo(AdminFid::class);
+        return $this->belongsTo(AdminFid::class, 'admin_fids_id');
     }
 }

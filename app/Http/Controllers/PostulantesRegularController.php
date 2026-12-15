@@ -16,6 +16,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class PostulantesRegularController extends Controller
@@ -60,15 +62,42 @@ class PostulantesRegularController extends Controller
         return response()->json($distritos);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $postulantes = PostulantesRegular::whereNull('admin_fids_id')->get();
-        $admision = AdminFid::where('estado', true)->first();
+        $periodos = AdminFid::withCount('postulantes')->orderByDesc('anio')->orderByDesc('id')->get();
+        $sinPeriodoCount = PostulantesRegular::whereNull('admin_fids_id')->count();
+        $periodoParam = $request->input('periodo_id');
+
+        if ($periodoParam === 'sin_periodo') {
+            $admision = null;
+            $periodoSeleccionado = 'sin_periodo';
+            $postulantes = PostulantesRegular::whereNull('admin_fids_id')->orderBy('apellidos')->get();
+        } elseif ($periodoParam && ($encontrado = $periodos->firstWhere('id', (int) $periodoParam))) {
+            $admision = $encontrado;
+            $periodoSeleccionado = (string) $admision->id;
+            $postulantes = PostulantesRegular::where('admin_fids_id', $admision->id)->orderBy('apellidos')->get();
+        } else {
+            $admision = $periodos->firstWhere('estado', true) ?? $periodos->first();
+            if ($admision) {
+                $periodoSeleccionado = (string) $admision->id;
+                $postulantes = PostulantesRegular::where('admin_fids_id', $admision->id)->orderBy('apellidos')->get();
+            } else {
+                $periodoSeleccionado = 'sin_periodo';
+                $postulantes = PostulantesRegular::whereNull('admin_fids_id')->orderBy('apellidos')->get();
+            }
+        }
+
         foreach ($postulantes as $postulante) {
             $postulante->faltantes = $this->calcularCamposFaltantes($postulante);
         }
 
-        return view('alumnos.postulantes.regulares.index', compact('postulantes', 'admision'));
+        return view('alumnos.postulantes.regulares.index', compact(
+            'postulantes',
+            'admision',
+            'periodos',
+            'periodoSeleccionado',
+            'sinPeriodoCount'
+        ));
     }
 
     private function calcularCamposFaltantes($postulante)
@@ -125,13 +154,29 @@ class PostulantesRegularController extends Controller
 
     public function store(Request $request)
     {
+        $admision = AdminFid::where('estado', true)->first();
+        if (! $admision) {
+            return redirect()
+                ->route('index')
+                ->with('success', 'Nuestro proceso de admisión FID ha concluido.');
+        }
+
         $validated = $request->validate([
-            'email' => 'required|email|unique:postulantes_regulars,email',
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('postulantes_regulars', 'email')->where('admin_fids_id', $admision->id),
+            ],
             'programa' => 'required|string',
             'estudio_beca' => 'required|boolean',
             'apellidos' => 'required|string|max:255',
             'nombres' => 'required|string|max:255',
-            'dni' => 'required',
+            'dni' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('postulantes_regulars', 'dni')->where('admin_fids_id', $admision->id),
+            ],
             'genero' => 'required|boolean',
             'direccion' => 'required|string|max:255',
             'numero' => 'required|string',
@@ -190,16 +235,21 @@ class PostulantesRegularController extends Controller
             'voucher_pago',
         ];
 
+        $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $validated['dni'] ?? 'sin_dni');
+
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $filename = $file->getClientOriginalName();
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+                $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
                 $file->move($uploadPath, $filename);
                 $documentPaths[$field] = 'postulantes/regulares/'.$filename;
             }
         }
 
-        $data = array_merge($validated, $documentPaths);
+        $data = array_merge($validated, $documentPaths, [
+            'admin_fids_id' => $admision->id,
+        ]);
 
         PostulantesRegular::create($data);
 
@@ -227,17 +277,30 @@ class PostulantesRegularController extends Controller
 
         // Reglas de validación base
         $rules = [
-            'email' => 'required|email|unique:postulantes_regulars,email,'.$postulante->id,
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('postulantes_regulars', 'email')
+                    ->where('admin_fids_id', $postulante->admin_fids_id)
+                    ->ignore($postulante->id),
+            ],
             'programa' => 'required|string',
             'estudio_beca' => 'required|boolean',
             'apellidos' => 'required|string|max:255',
             'nombres' => 'required|string|max:255',
-            'dni' => 'required|unique:postulantes_regulars,dni,'.$postulante->id,
+            'dni' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('postulantes_regulars', 'dni')
+                    ->where('admin_fids_id', $postulante->admin_fids_id)
+                    ->ignore($postulante->id),
+            ],
             'nivel_quechua_hablado' => 'nullable|string',
             'nivel_quechua_escrito' => 'nullable|string',
             'genero' => 'required|boolean',
             'direccion' => 'required|string|max:255',
-            'numero' => 'required|numeric',
+            'numero' => 'required|string|max:30',
             'fecha_nacimiento' => 'required|date',
             'lugar_nacimiento' => 'nullable|string|max:255',
             'colegio' => 'required|string|max:255',
@@ -313,15 +376,21 @@ class PostulantesRegularController extends Controller
             'voucher_pago',
         ];
 
+        $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $validated['dni'] ?? $postulante->dni ?? 'sin_dni');
+
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $filename = time().'_'.$file->getClientOriginalName();
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+                $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
                 $file->move($uploadPath, $filename);
                 $documentPaths[$field] = 'postulantes/regulares/'.$filename;
 
-                // Eliminar el archivo anterior si existe
-                if (! empty($postulante->$field) && file_exists(public_path($postulante->$field))) {
+                // Eliminar el archivo anterior solo si ningún otro registro lo referencia
+                if (! empty($postulante->$field)
+                    && file_exists(public_path($postulante->$field))
+                    && ! PostulantesRegular::where('id', '!=', $postulante->id)->where($field, $postulante->$field)->exists()
+                ) {
                     unlink(public_path($postulante->$field));
                 }
             } else {
@@ -352,22 +421,26 @@ class PostulantesRegularController extends Controller
         return Excel::download(new PostulantesRegularExport, 'postulantes.csv');
     }
 
-    public function crearIngresantes()
+    public function crearIngresantes(Request $request)
     {
-        $postulantesInicial = $this->obtenerPostulantesFiltrados('Educación Inicial');
-        $postulantesPrimaria = $this->obtenerPostulantesFiltrados('Educación Primaria EIB');
+        $admision = $request->filled('periodo_id')
+            ? AdminFid::find($request->input('periodo_id'))
+            : (AdminFid::where('estado', true)->first() ?? AdminFid::orderByDesc('anio')->orderByDesc('id')->first());
 
-        return view('alumnos.postulantes.ingresantes', compact('postulantesInicial', 'postulantesPrimaria'));
+        $postulantesInicial = $this->obtenerPostulantesFiltrados('Educación Inicial', $admision?->id);
+        $postulantesPrimaria = $this->obtenerPostulantesFiltrados('Educación Primaria EIB', $admision?->id);
+
+        return view('alumnos.postulantes.ingresantes', compact('postulantesInicial', 'postulantesPrimaria', 'admision'));
     }
 
-    private function obtenerPostulantesFiltrados($programa)
+    private function obtenerPostulantesFiltrados($programa, ?int $adminFidId = null)
     {
         return PostulantesRegular::where('programa', $programa)
             ->where(function ($query) {
                 $query->where('estudio_beca', false)
                     ->orWhereNull('estudio_beca');
             })
-            ->whereNull('admin_fids_id')
+            ->when($adminFidId, fn ($q) => $q->where('admin_fids_id', $adminFidId), fn ($q) => $q->whereNull('admin_fids_id'))
             ->where('convertido', false)
             ->orderBy('apellidos', 'asc')
             ->orderBy('nombres', 'asc')
@@ -618,7 +691,13 @@ class PostulantesRegularController extends Controller
         if (! $postulante->apto || ! $postulante->apto2) {
             return redirect()->back()->with('error', 'El postulante aún no está completamente verificado.');
         }
-        $adminFid = AdminFid::where('estado', 'si')->first();
+        $adminFid = AdminFid::where('estado', true)->first()
+            ?? $postulante->periodoAdmision
+            ?? AdminFid::orderByDesc('anio')->first();
+
+        if (! $adminFid) {
+            return redirect()->back()->with('error', 'No hay un periodo de admisión FID configurado para generar la constancia.');
+        }
 
         if (! $postulante->constancia) {
             $postulante->constancia = PostulantesRegular::generarConstancia();

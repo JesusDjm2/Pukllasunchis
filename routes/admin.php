@@ -148,6 +148,7 @@ Route::get('formulario-de-inscrición-regular', [PostulantesRegularController::c
 Route::get('/get-provincias/{departamento}', [PostulantesRegularController::class, 'getProvincias']);
 Route::get('/get-distritos/{provincia}', [PostulantesRegularController::class, 'getDistritos']);
 Route::get('profesionalizacion-docente/inscripcion', [PostulantesPpdController::class, 'create'])->name('postulantes.ppd.create');
+Route::post('profesionalizacion-docente/inscripcion', [PostulantesPpdController::class, 'store'])->name('postulantes.ppd.store');
 Route::resource('inscripcion-regulares', PostulantesRegularController::class)
     ->only(['create', 'store'])->names('regulares');
 
@@ -553,6 +554,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('admin-gestion-ppd', AdminPpdController::class)
             ->names('admin.ppd')
             ->parameters(['admin-gestion-ppd' => 'admin_ppd']);
+        Route::post('/admin-gestion-ppd/{admin_ppd}/crear-registros', [AdminPpdController::class, 'asociarSinRelacion'])
+            ->name('admin.ppd.asociar-sin-relacion');
         Route::resource('periodos-de-ppd', PeriodoActualPpdController::class)->names('periodos.admin.ppd');
         Route::get('admin/periodos/ppd/{id}/export', [PeriodoActualPpdController::class, 'export'])->name('periodos.admin.ppd.export');
         Route::patch('admin/periodo-ppd-registro/{registro}', [PeriodoActualPpdController::class, 'updateRegistro'])->name('periodos.admin.ppd.registro.update');
@@ -585,6 +588,7 @@ Route::middleware('auth')->group(function () {
 
         // Gestión de postulantes PPD (admin)
         Route::resource('postulantes-profesionalizacion-docente', PostulantesPpdController::class)
+            ->only(['index', 'show', 'edit', 'update', 'destroy'])
             ->parameters(['postulantes-profesionalizacion-docente' => 'postulante'])
             ->names('postulantes.ppd');
         Route::post('profesionalizacion-docente-postulantes/{postulanteId}/enviar-correo-ppd', [PostulantesPpdController::class, 'enviarCorreo'])->name('enviarcorreo.ppd');
