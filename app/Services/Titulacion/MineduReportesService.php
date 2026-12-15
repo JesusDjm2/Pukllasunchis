@@ -503,42 +503,12 @@ class MineduReportesService
                 || (bool) $tesis?->licenciatura_escuela;
             // PROCAN obtuvo el Bachiller en otra institución: no se reporta como Bachiller nuestro,
             // solo toma en cuenta su proceso de Licenciatura.
+            // Para alumnos regulares (FID y PPD), si ya realizó Licenciatura también debe figurar su Bachiller.
             $tieneBachiller = ! $esProcan && (
-                $estadoId === 4
+                $tieneTitulo
+                || $estadoId === 4
                 || $this->textoValido($tesis?->bachiller_sunedu)
             );
-
-            $obtuvo = ($tieneTitulo || $tieneBachiller) ? 'SI' : 'NO';
-            $sustento = $esProcan
-                ? (($tieneTitulo
-                    || $tesis?->fecha_sustentacion !== null
-                    || $seg->actas->where('tipo', 'tesis')->isNotEmpty()
-                    || $estadoId === 5) ? 'SI' : 'NO')
-                : (($obtuvo === 'SI'
-                    || $tesis?->fecha_sustentacion !== null
-                    || $tesis?->fecha_exposicion !== null
-                    || $seg->actas->isNotEmpty()
-                    || in_array($estadoId, [4, 5, 6, 7], true)) ? 'SI' : 'NO');
-
-            $gradoObtenido = null;
-            $fechaObtencion = null;
-            $estadoRegistro = null;
-
-            if ($obtuvo === 'SI') {
-                if ($tieneTitulo) {
-                    $gradoObtenido = 'TÍTULO DE LICENCIADO EN EDUCACIÓN';
-                    $fechaObtencion = ($tesis?->fecha_titulo_sunedu ?? $tesis?->fecha_licenciatura_escuela)?->format('d/m/Y');
-                    $estadoRegistro = $this->esRegistradoSunedu($tesis?->titulo_sunedu)
-                        ? 'REGISTRADO EN LA SUNEDU'
-                        : 'EN PROCESO DE REGISTRO';
-                } else {
-                    $gradoObtenido = 'BACHILLER EN EDUCACIÓN';
-                    $fechaObtencion = $tesis?->fecha_bachiller_sunedu?->format('d/m/Y');
-                    $estadoRegistro = $this->esRegistradoSunedu($tesis?->bachiller_sunedu)
-                        ? 'REGISTRADO EN LA SUNEDU'
-                        : 'EN PROCESO DE REGISTRO';
-                }
-            }
 
             $tipoTrabajo = $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo;
             $tipoTrabajoInferido = false;
@@ -547,55 +517,99 @@ class MineduReportesService
                 $tipoTrabajoInferido = true;
             }
 
-            $alertas = [];
-            if ($numDoc === '') {
-                $alertas[] = 'Falta DNI';
+            $gradosAExportar = [];
+            if ($tieneTitulo) {
+                $gradosAExportar[] = 'titulo';
             }
-            if ($periodoMaestro === null) {
-                $alertas[] = 'Falta periodo de egreso';
+            if ($tieneBachiller) {
+                $gradosAExportar[] = 'bachiller';
             }
-            if ($obtuvo === 'SI' && $fechaObtencion === null) {
-                $alertas[] = 'Falta fecha de diploma';
+            if ($gradosAExportar === []) {
+                $gradosAExportar[] = null;
             }
 
-            $filas[] = [
-                'seguimiento_id' => $seg->id,
-                'user_id' => $user->id,
-                'nombre_completo' => trim($user->apellidos.' '.$user->name),
-                'modalidad' => $this->obtenerModalidad($user),
-                'es_procan' => $esProcan,
-                'retirado' => $user->perfil === 'Retirado',
-                'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
-                'tipo_trabajo_inferido' => $tipoTrabajoInferido,
-                'alertas' => $alertas,
-                'raw' => [
-                    'dni' => $numDoc,
-                    'periodo_estudios' => $seg->periodo_estudios,
-                    'obtuvo' => $obtuvo === 'SI',
-                    'fecha_diploma' => ($tieneTitulo
-                        ? ($tesis?->fecha_titulo_sunedu ?? $tesis?->fecha_licenciatura_escuela)
-                        : $tesis?->fecha_bachiller_sunedu)?->format('Y-m-d'),
-                ],
-                'celdas' => [
-                    'A' => $programa,
-                    'B' => $otraCarrera,
-                    'C' => $tipoDoc,
-                    'D' => $numDoc,
-                    'E' => $paterno,
-                    'F' => $materno,
-                    'G' => mb_strtoupper(trim((string) $user->name), 'UTF-8'),
-                    'H' => $periodoMaestro,
-                    'I' => $otroPeriodo,
-                    'J' => $recibioAsesoria,
-                    'K' => $recibioAsesoria === 'SI' ? mb_strtoupper($asesorNombre, 'UTF-8') : null,
-                    'L' => $tipoTrabajo,
-                    'M' => $sustento,
-                    'N' => $obtuvo,
-                    'O' => $gradoObtenido,
-                    'P' => $fechaObtencion,
-                    'Q' => $estadoRegistro,
-                ],
-            ];
+            foreach ($gradosAExportar as $tipoDiploma) {
+                $obtuvo = $tipoDiploma !== null ? 'SI' : 'NO';
+                $sustento = $obtuvo === 'SI'
+                    ? 'SI'
+                    : ($esProcan
+                        ? (($tesis?->fecha_sustentacion !== null
+                            || $seg->actas->where('tipo', 'tesis')->isNotEmpty()
+                            || $estadoId === 5) ? 'SI' : 'NO')
+                        : (($tesis?->fecha_sustentacion !== null
+                            || $tesis?->fecha_exposicion !== null
+                            || $seg->actas->isNotEmpty()
+                            || in_array($estadoId, [4, 5, 6, 7], true)) ? 'SI' : 'NO'));
+
+                $gradoObtenido = null;
+                $fechaCarbon = null;
+                $estadoRegistro = null;
+
+                if ($tipoDiploma === 'titulo') {
+                    $gradoObtenido = 'TÍTULO DE LICENCIADO EN EDUCACIÓN';
+                    $fechaCarbon = $tesis?->fecha_titulo_sunedu ?? $tesis?->fecha_licenciatura_escuela;
+                    $estadoRegistro = $this->esRegistradoSunedu($tesis?->titulo_sunedu)
+                        ? 'REGISTRADO EN LA SUNEDU'
+                        : 'EN PROCESO DE REGISTRO';
+                } elseif ($tipoDiploma === 'bachiller') {
+                    $gradoObtenido = 'BACHILLER EN EDUCACIÓN';
+                    $fechaCarbon = $tesis?->fecha_bachiller_sunedu;
+                    $estadoRegistro = $this->esRegistradoSunedu($tesis?->bachiller_sunedu)
+                        ? 'REGISTRADO EN LA SUNEDU'
+                        : 'EN PROCESO DE REGISTRO';
+                }
+
+                $fechaObtencion = $fechaCarbon?->format('d/m/Y');
+
+                $alertas = [];
+                if ($numDoc === '') {
+                    $alertas[] = 'Falta DNI';
+                }
+                if ($periodoMaestro === null) {
+                    $alertas[] = 'Falta periodo de egreso';
+                }
+                if ($obtuvo === 'SI' && $fechaObtencion === null) {
+                    $alertas[] = 'Falta fecha de diploma';
+                }
+
+                $filas[] = [
+                    'seguimiento_id' => $seg->id,
+                    'user_id' => $user->id,
+                    'nombre_completo' => trim($user->apellidos.' '.$user->name),
+                    'modalidad' => $this->obtenerModalidad($user),
+                    'es_procan' => $esProcan,
+                    'retirado' => $user->perfil === 'Retirado',
+                    'tipo_trabajo_guardado' => $tesis?->tipo_trabajo ?: $pti?->tipo_trabajo,
+                    'tipo_trabajo_inferido' => $tipoTrabajoInferido,
+                    'alertas' => $alertas,
+                    'raw' => [
+                        'dni' => $numDoc,
+                        'periodo_estudios' => $seg->periodo_estudios,
+                        'obtuvo' => $obtuvo === 'SI',
+                        'tipo_diploma' => $tipoDiploma,
+                        'fecha_diploma' => $fechaCarbon?->format('Y-m-d'),
+                    ],
+                    'celdas' => [
+                        'A' => $programa,
+                        'B' => $otraCarrera,
+                        'C' => $tipoDoc,
+                        'D' => $numDoc,
+                        'E' => $paterno,
+                        'F' => $materno,
+                        'G' => mb_strtoupper(trim((string) $user->name), 'UTF-8'),
+                        'H' => $periodoMaestro,
+                        'I' => $otroPeriodo,
+                        'J' => $recibioAsesoria,
+                        'K' => $recibioAsesoria === 'SI' ? mb_strtoupper($asesorNombre, 'UTF-8') : null,
+                        'L' => $tipoTrabajo,
+                        'M' => $sustento,
+                        'N' => $obtuvo,
+                        'O' => $gradoObtenido,
+                        'P' => $fechaObtencion,
+                        'Q' => $estadoRegistro,
+                    ],
+                ];
+            }
         }
 
         return $filas;

@@ -847,6 +847,7 @@
         <form method="POST" id="rmFormCompletar" class="modal-content">
             @csrf
             <input type="hidden" name="plantilla" id="rmCompPlantilla" value="1">
+            <input type="hidden" name="tipo_diploma" id="rmCompTipoDiploma" value="">
             <div class="modal-header">
                 <h5 class="modal-title" id="rmModalCompletarLabel">Completar datos — <span id="rmCompNombre"></span></h5>
                 <button type="button" class="close btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Cerrar"></button>
@@ -969,12 +970,14 @@ document.addEventListener('DOMContentLoaded', function () {
             const p2 = document.getElementById('rmCompCamposP2');
             if (p === '1') {
                 p1.style.display = ''; p2.style.display = 'none';
+                document.getElementById('rmCompTipoDiploma').value = '';
                 document.getElementById('rmCompTitulo').value = raw.titulo || '';
                 document.getElementById('rmCompRdPti').value = raw.rd_pti || '';
                 document.getElementById('rmCompFechaPti').value = raw.fecha_pti || '';
                 document.getElementById('rmCompFechaVenc').value = raw.fecha_vencimiento || '';
             } else {
                 p1.style.display = 'none'; p2.style.display = '';
+                document.getElementById('rmCompTipoDiploma').value = raw.tipo_diploma || '';
                 document.getElementById('rmCompPeriodo').value = raw.periodo_estudios || '';
                 document.getElementById('rmCompFechaDip').value = raw.fecha_diploma || '';
             }

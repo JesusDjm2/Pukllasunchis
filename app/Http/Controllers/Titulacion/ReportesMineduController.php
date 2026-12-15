@@ -108,6 +108,7 @@ class ReportesMineduController extends Controller
             'fecha_pti' => 'nullable|date',
             'fecha_vencimiento' => 'nullable|date',
             'periodo_estudios' => 'nullable|string|max:30',
+            'tipo_diploma' => 'nullable|in:bachiller,titulo',
             'fecha_diploma' => 'nullable|date',
         ]);
 
@@ -157,9 +158,13 @@ class ReportesMineduController extends Controller
             }
             if (! empty($data['fecha_diploma'])) {
                 $tesis = $seguimiento->tesis ?: \App\Models\Titulacion\Tesis::firstOrCreate(['seguimiento_id' => $seguimiento->id]);
-                $esTitulo = (int) $seguimiento->estado_titulacion_id === 6
-                    || filled($tesis->titulo_sunedu)
-                    || (bool) $tesis->licenciatura_escuela;
+                $esTitulo = match ($data['tipo_diploma'] ?? null) {
+                    'titulo' => true,
+                    'bachiller' => false,
+                    default => (int) $seguimiento->estado_titulacion_id === 6
+                        || filled($tesis->titulo_sunedu)
+                        || (bool) $tesis->licenciatura_escuela,
+                };
                 $tesis->update([
                     $esTitulo ? 'fecha_titulo_sunedu' : 'fecha_bachiller_sunedu' => $data['fecha_diploma'],
                 ]);
