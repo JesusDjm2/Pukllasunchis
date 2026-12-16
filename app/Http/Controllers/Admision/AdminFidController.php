@@ -1,9 +1,11 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admision;
 
+use App\Http\Controllers\Controller;
 use App\Models\AdminFid;
 use App\Models\AdminPpd;
+use App\Models\PostulantesPpd;
 use App\Models\PostulantesRegular;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +17,15 @@ class AdminFidController extends Controller
     {
         $adminFids = AdminFid::withCount('postulantes')->orderBy('anio', 'desc')->get();
         $adminsppd = AdminPpd::withCount('postulantes')->orderBy('anio', 'desc')->get();
-        return view('alumnos.postulantes.admision.index', compact('adminFids', 'adminsppd'));
+        $sinPeriodoFidCount = PostulantesRegular::whereNull('admin_fids_id')->count();
+        $sinPeriodoPpdCount = PostulantesPpd::whereNull('admin_ppds_id')->count();
+
+        return view('alumnos.postulantes.admision.index', compact(
+            'adminFids',
+            'adminsppd',
+            'sinPeriodoFidCount',
+            'sinPeriodoPpdCount'
+        ));
     }
 
     public function create()

@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AdminFidController;
+use App\Http\Controllers\Admision\AdminFidController;
 use App\Http\Controllers\CursosEspeciales\CeAlumnoController;
 use App\Http\Controllers\CursosEspeciales\CeContenidoController;
 use App\Http\Controllers\CursosEspeciales\CeDocenteController;
 use App\Http\Controllers\CursosEspeciales\CeProgresoController;
 use App\Http\Controllers\CursosEspeciales\CursoEspecialController;
-use App\Http\Controllers\AdminPpdController;
+use App\Http\Controllers\Admision\AdminPpdController;
 use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\AlumnoCursoController;
 use App\Http\Controllers\BolsaController;
@@ -25,8 +25,8 @@ use App\Http\Controllers\PeriodoActualController;
 use App\Http\Controllers\PeriodoActualPpdController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\PostulanteController;
-use App\Http\Controllers\PostulantesPpdController;
-use App\Http\Controllers\PostulantesRegularController;
+use App\Http\Controllers\Admision\PostulantesPpdController;
+use App\Http\Controllers\Admision\PostulantesRegularController;
 use App\Http\Controllers\PpdController;
 use App\Http\Controllers\ProgramaController;
 use App\Http\Controllers\ProyectoController;
@@ -584,6 +584,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/postulantes-regular/{id}/apto2', [PostulantesRegularController::class, 'updateApto2'])->name('postulantes.apto2');
         Route::post('/postulantes-regular/{id}/apto-status', [PostulantesRegularController::class, 'updateAptoStatus'])->name('postulantes.apto-status');
         Route::get('/postulante/{id}/toggle-observacion', [PostulantesRegularController::class, 'toggleObservacion'])->name('postulante.toggleObservacion');
+        Route::post('/postulantes-regular/{id}/observar', [PostulantesRegularController::class, 'observar'])->name('regulares.observar');
+        Route::get('/admision/fid/archivo/{postulante}/{campo}', [PostulantesRegularController::class, 'archivo'])->name('admision.archivo.fid');
         Route::get('/postulantes/exportar', [PostulantesRegularController::class, 'exportarCSV'])->name('postulantes.exportar');
 
         // Gestión de postulantes PPD (admin)
@@ -595,6 +597,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/postulantes-ppd/seleccion-masiva', [PostulantesPpdController::class, 'seleccionMasiva'])->name('postulantes.ppd.seleccion-masiva');
         Route::post('/postulantes-ppd/convertir-masivo', [PostulantesPpdController::class, 'convertirMasivo'])->name('postulantes.ppd.convertir-masivo');
         Route::post('/postulantes/{id}/apto', [PostulantesPpdController::class, 'updateApto']);
+        Route::post('/postulantes-ppd/{id}/observar', [PostulantesPpdController::class, 'observar'])->name('postulantes.ppd.observar');
+        Route::get('/admision/ppd/archivo/{postulante}/{campo}', [PostulantesPpdController::class, 'archivo'])->name('admision.archivo.ppd');
 
     }); // fin role:admin
 

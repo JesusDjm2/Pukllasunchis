@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admision;
 
+use App\Http\Controllers\Controller;
 use App\Models\AdminPpd;
 use App\Models\PostulantesPpd;
 use Illuminate\Http\Request;

@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admision;
 
+use App\Http\Controllers\Controller;
 use App\Enums\NivelPrograma;
 use App\Exports\PostulantesRegularExport;
 use App\Mail\ConfirmacionInscripcionMail;
@@ -16,6 +17,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -25,7 +27,7 @@ class PostulantesRegularController extends Controller
     public function form()
     {
         $departamentos = Departamento::orderBy('nombre')->get();
-        $admision = AdminFid::where('estado', true)->first();
+        $admision = AdminFid::abiertos()->first();
         if (! $admision) {
             return redirect()
                 ->route('index')
@@ -154,7 +156,7 @@ class PostulantesRegularController extends Controller
 
     public function store(Request $request)
     {
-        $admision = AdminFid::where('estado', true)->first();
+        $admision = AdminFid::abiertos()->first();
         if (! $admision) {
             return redirect()
                 ->route('index')
@@ -220,20 +222,8 @@ class PostulantesRegularController extends Controller
             'observaciones' => 'nullable|string|max:1000',
         ]);
 
-        $uploadPath = public_path('postulantes/regulares/');
-
-        if (! file_exists($uploadPath)) {
-            mkdir($uploadPath, 0777, true);
-        }
-
         $documentPaths = [];
-        $fileFields = [
-            'dni_pdf',
-            'partida_nacimiento_pdf',
-            'certificado_secundaria_pdf',
-            'foto',
-            'voucher_pago',
-        ];
+        $fileFields = PostulantesRegular::CAMPOS_ARCHIVO;
 
         $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $validated['dni'] ?? 'sin_dni');
 
@@ -242,8 +232,8 @@ class PostulantesRegularController extends Controller
                 $file = $request->file($field);
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
                 $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
-                $file->move($uploadPath, $filename);
-                $documentPaths[$field] = 'postulantes/regulares/'.$filename;
+                Storage::disk('local')->putFileAs('admision/fid', $file, $filename);
+                $documentPaths[$field] = 'local:admision/fid/'.$filename;
             }
         }
 
@@ -360,21 +350,9 @@ class PostulantesRegularController extends Controller
             unset($data['departamento_colegio'], $data['provincia_colegio'], $data['distrito_colegio']);
         }
 
-        // Procesar archivos
-        $uploadPath = public_path('postulantes/regulares/');
-
-        if (! file_exists($uploadPath)) {
-            mkdir($uploadPath, 0777, true);
-        }
-
+        // Procesar archivos en disco privado
         $documentPaths = [];
-        $fileFields = [
-            'dni_pdf',
-            'partida_nacimiento_pdf',
-            'certificado_secundaria_pdf',
-            'foto',
-            'voucher_pago',
-        ];
+        $fileFields = PostulantesRegular::CAMPOS_ARCHIVO;
 
         $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $validated['dni'] ?? $postulante->dni ?? 'sin_dni');
 
@@ -383,15 +361,19 @@ class PostulantesRegularController extends Controller
                 $file = $request->file($field);
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
                 $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
-                $file->move($uploadPath, $filename);
-                $documentPaths[$field] = 'postulantes/regulares/'.$filename;
+                Storage::disk('local')->putFileAs('admision/fid', $file, $filename);
+                $documentPaths[$field] = 'local:admision/fid/'.$filename;
 
                 // Eliminar el archivo anterior solo si ningún otro registro lo referencia
-                if (! empty($postulante->$field)
-                    && file_exists(public_path($postulante->$field))
-                    && ! PostulantesRegular::where('id', '!=', $postulante->id)->where($field, $postulante->$field)->exists()
+                $anterior = $postulante->$field;
+                if (! empty($anterior)
+                    && ! PostulantesRegular::where('id', '!=', $postulante->id)->where($field, $anterior)->exists()
                 ) {
-                    unlink(public_path($postulante->$field));
+                    if (str_starts_with($anterior, 'local:')) {
+                        Storage::disk('local')->delete(substr($anterior, 6));
+                    } elseif (file_exists(public_path($anterior))) {
+                        unlink(public_path($anterior));
+                    }
                 }
             } else {
                 // Mantener el archivo anterior si no se subió uno nuevo
@@ -560,7 +542,7 @@ class PostulantesRegularController extends Controller
             'beca' => false,
             'email' => $email,
             'password' => Hash::make($postulante->dni),
-            'foto' => null,
+            'foto' => $this->moverFotoAEstudiantes($postulante->foto),
             'estadoCivil' => $postulante->estado_civil,
             'fecha_nacimiento' => $postulante->fecha_nacimiento,
             'edad' => $postulante->edad,
@@ -712,5 +694,82 @@ class PostulantesRegularController extends Controller
         $postulante->save();
 
         return back()->with('success', 'Correo enviado correctamente a '.$postulante->email);
+    }
+
+    public function archivo(PostulantesRegular $postulante, string $campo)
+    {
+        abort_unless(in_array($campo, PostulantesRegular::CAMPOS_ARCHIVO, true), 404);
+        $valor = $postulante->$campo;
+        abort_if(empty($valor), 404);
+
+        if (str_starts_with($valor, 'local:')) {
+            $rel = substr($valor, 6);
+            abort_unless(Storage::disk('local')->exists($rel), 404);
+
+            return Storage::disk('local')->response($rel);
+        }
+
+        $rutaPublica = public_path($valor);
+        abort_unless(file_exists($rutaPublica), 404);
+
+        return response()->file($rutaPublica);
+    }
+
+    public function observar(Request $request, $id)
+    {
+        $request->validate([
+            'motivo_observacion' => 'required|string|max:1000',
+            'notificar' => 'nullable|boolean',
+        ]);
+
+        $postulante = PostulantesRegular::findOrFail($id);
+        $postulante->observaciones = true;
+        $postulante->motivo_observacion = $request->motivo_observacion;
+        $postulante->observado_at = now();
+        $postulante->save();
+
+        if ($request->boolean('notificar') && $postulante->email) {
+            try {
+                $nombreCompleto = trim("{$postulante->nombres} {$postulante->apellidos}");
+                $motivo = e($request->motivo_observacion);
+                Mail::html(
+                    "<p>Estimado/a <strong>{$nombreCompleto}</strong>,</p>".
+                    "<p>Tu inscripción al proceso de Admisión FID presenta una observación que requiere atención:</p>".
+                    "<blockquote style='border-left:4px solid #cd9244;padding:8px 12px;background:#f8f9fa;'>{$motivo}</blockquote>".
+                    "<p>Por favor responde o regulariza la documentación a la brevedad.</p>".
+                    "<p>Atentamente,<br>Área de Admisión — EESP Pukllasunchis</p>",
+                    fn ($m) => $m->to($postulante->email)->subject('Observación en tu inscripción — Admisión FID')
+                );
+            } catch (\Throwable $e) {
+                \Log::warning("No se pudo enviar correo de observación FID #{$postulante->id}: {$e->getMessage()}");
+            }
+        }
+
+        return back()->with('success', "Observación registrada para {$postulante->nombres} {$postulante->apellidos}.");
+    }
+
+    private function moverFotoAEstudiantes(?string $rutaRelativa): ?string
+    {
+        if (! $rutaRelativa) {
+            return null;
+        }
+
+        $origen = str_starts_with($rutaRelativa, 'local:')
+            ? Storage::disk('local')->path(substr($rutaRelativa, 6))
+            : public_path($rutaRelativa);
+
+        if (! file_exists($origen)) {
+            return null;
+        }
+
+        $destinoDir = public_path('img/estudiantes');
+        if (! file_exists($destinoDir)) {
+            mkdir($destinoDir, 0755, true);
+        }
+
+        $nombre = basename($origen);
+        copy($origen, $destinoDir.DIRECTORY_SEPARATOR.$nombre);
+
+        return $nombre;
     }
 }

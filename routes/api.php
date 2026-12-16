@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\AdminFidController;
+use App\Http\Controllers\Admision\AdminFidController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 

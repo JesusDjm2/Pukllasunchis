@@ -260,7 +260,7 @@
                                     @if ($p->dni_adjunto)
                                         <li class="text-success">
                                             DNI
-                                            <a class="text-primary" href="{{ asset($p->dni_adjunto) }}" target="_blank">
+                                            <a class="text-primary" href="{{ $p->urlArchivo('dni_adjunto') }}" target="_blank">
                                                 (Ver)
                                             </a>
                                         </li>
@@ -272,7 +272,7 @@
                                     @if ($p->certificado)
                                         <li class="text-success">
                                             Certificado
-                                            <a href="{{ asset($p->certificado) }}" target="_blank">
+                                            <a href="{{ $p->urlArchivo('certificado') }}" target="_blank">
                                                 (ver)
                                             </a>
                                         </li>
@@ -283,7 +283,7 @@
                                     @if ($p->foto)
                                         <li class="text-success">
                                             Foto
-                                            <a href="{{ asset($p->foto) }}" target="_blank">
+                                            <a href="{{ $p->urlArchivo('foto') }}" target="_blank">
                                                 (ver)
                                             </a>
                                         </li>
@@ -294,7 +294,7 @@
                                     @if ($p->titulo)
                                         <li class="text-success">
                                             Título
-                                            <a href="{{ asset($p->titulo) }}" target="_blank">
+                                            <a href="{{ $p->urlArchivo('titulo') }}" target="_blank">
                                                 (ver)
                                             </a>
                                         </li>
@@ -305,7 +305,7 @@
                                     @if ($p->voucher)
                                         <li class="text-success">
                                             Voucher
-                                            <a href="{{ asset($p->voucher) }}" target="_blank">
+                                            <a href="{{ $p->urlArchivo('voucher') }}" target="_blank">
                                                 (ver)
                                             </a>
                                         </li>
@@ -400,6 +400,14 @@
                                         <i class="fa fa-edit"></i> Editar
                                     </a>
 
+                                    <!-- Botón Observar -->
+                                    <button type="button"
+                                        class="btn btn-sm w-100 mb-2 {{ $p->motivo_observacion ? 'btn-danger' : 'btn-outline-warning' }}"
+                                        onclick="abrirModalObservar('{{ route('postulantes.ppd.observar', $p->id) }}', '{{ addslashes($p->apellidos . ', ' . $p->nombres) }}', {{ json_encode($p->motivo_observacion) }})"
+                                        title="{{ $p->motivo_observacion ? 'Observación: ' . $p->motivo_observacion : 'Registrar observación' }}">
+                                        <i class="fas fa-exclamation-triangle"></i> Observar
+                                    </button>
+
                                     <!-- Formulario de correo -->
                                     <form action="{{ route('enviarcorreo.ppd', $p->id) }}" method="POST"
                                         class="form-envio-correo w-100" data-postulante-id="{{ $p->id }}">
@@ -432,6 +440,7 @@
         </div>
         </div>
     </div>
+    @include('alumnos.postulantes.partials.modal-observar')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const buscador = document.getElementById('buscadorPostulantes');

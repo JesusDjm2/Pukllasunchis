@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admision;
 
+use App\Http\Controllers\Controller;
 use App\Enums\Modalidad;
 use App\Enums\NivelPrograma;
 use App\Mail\ConfirmacionInscripcionPpdMail;
@@ -17,6 +18,7 @@ use Hash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -33,7 +35,9 @@ class PostulantesPpdController extends Controller
             return null;
         }
 
-        $origen = public_path($rutaRelativa);
+        $origen = str_starts_with($rutaRelativa, 'local:')
+            ? Storage::disk('local')->path(substr($rutaRelativa, 6))
+            : public_path($rutaRelativa);
         if (! file_exists($origen)) {
             return null;
         }
@@ -43,7 +47,7 @@ class PostulantesPpdController extends Controller
             mkdir($destinoDir, 0755, true);
         }
 
-        $nombre = basename($rutaRelativa);
+        $nombre = basename($origen);
         copy($origen, $destinoDir.DIRECTORY_SEPARATOR.$nombre);
 
         return $nombre;
@@ -96,7 +100,7 @@ class PostulantesPpdController extends Controller
 
     public function create()
     {
-        $admin_ppd = AdminPpd::activos()->first();
+        $admin_ppd = AdminPpd::abiertos()->first();
         if (! $admin_ppd) {
             $mensaje = 'Este año hemos terminado con nuestros procesos de Admisión para el programa de Profesionalización Docente, publicaremos nueva fechas por nuestras redes sociales! '.
                       'Facebook: eesp.pukllasunchis | Instagram: eesp.pukllasunchis | TikTok: @eesp.pukllasunchis';
@@ -112,7 +116,7 @@ class PostulantesPpdController extends Controller
 
     public function store(Request $request)
     {
-        $admin_ppd = AdminPpd::activos()->first();
+        $admin_ppd = AdminPpd::abiertos()->first();
         if (! $admin_ppd) {
             return redirect()->route('index')
                 ->with('success', 'El proceso de admisión PPD se encuentra cerrado actualmente.');
@@ -175,20 +179,9 @@ class PostulantesPpdController extends Controller
         ]);
 
         // =========================
-        // SUBIDA DE ARCHIVOS
+        // SUBIDA DE ARCHIVOS (PRIVADO)
         // =========================
-        $uploadPath = public_path('img/admin/ppd/');
-        if (! file_exists($uploadPath)) {
-            mkdir($uploadPath, 0755, true);
-        }
-
-        $fileFields = [
-            'dni_adjunto',
-            'certificado',
-            'foto',
-            'titulo',
-            'voucher',
-        ];
+        $fileFields = PostulantesPpd::CAMPOS_ARCHIVO;
 
         $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $data['dni'] ?? 'sin_dni');
 
@@ -197,9 +190,9 @@ class PostulantesPpdController extends Controller
                 $file = $request->file($field);
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
                 $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
-                $file->move($uploadPath, $filename);
+                Storage::disk('local')->putFileAs('admision/ppd', $file, $filename);
 
-                $data[$field] = 'img/admin/ppd/'.$filename;
+                $data[$field] = 'local:admision/ppd/'.$filename;
             }
         }
         $data['admin_ppds_id'] = $admin_ppd->id;
@@ -288,37 +281,30 @@ class PostulantesPpdController extends Controller
             'voucher' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096', // Cambiado a nullable
         ]);
 
-        $uploadPath = public_path('img/admin/ppd/');
-        if (! file_exists($uploadPath)) {
-            mkdir($uploadPath, 0755, true);
-        }
-
-        $fileFields = [
-            'dni_adjunto',
-            'certificado',
-            'foto',
-            'titulo',
-            'voucher',
-        ];
+        $fileFields = PostulantesPpd::CAMPOS_ARCHIVO;
 
         $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $data['dni'] ?? $postulante->dni ?? 'sin_dni');
 
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
                 // Eliminar archivo anterior solo si ningún otro postulante lo referencia
-                if ($postulante->$field
-                    && file_exists(public_path($postulante->$field))
-                    && ! PostulantesPpd::where('id', '!=', $postulante->id)->where($field, $postulante->$field)->exists()
+                $anterior = $postulante->$field;
+                if ($anterior
+                    && ! PostulantesPpd::where('id', '!=', $postulante->id)->where($field, $anterior)->exists()
                 ) {
-                    unlink(public_path($postulante->$field));
+                    if (str_starts_with($anterior, 'local:')) {
+                        Storage::disk('local')->delete(substr($anterior, 6));
+                    } elseif (file_exists(public_path($anterior))) {
+                        unlink(public_path($anterior));
+                    }
                 }
 
                 $file = $request->file($field);
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
                 $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
-                $file->move($uploadPath, $filename);
+                Storage::disk('local')->putFileAs('admision/ppd', $file, $filename);
 
-                $data[$field] = 'img/admin/ppd/'.$filename;
+                $data[$field] = 'local:admision/ppd/'.$filename;
             }
         }
 
@@ -601,6 +587,58 @@ class PostulantesPpdController extends Controller
         $texto = preg_replace('/[^a-z]/', '', $texto);
 
         return $texto;
+    }
+
+    public function archivo(PostulantesPpd $postulante, string $campo)
+    {
+        abort_unless(in_array($campo, PostulantesPpd::CAMPOS_ARCHIVO, true), 404);
+        $valor = $postulante->$campo;
+        abort_if(empty($valor), 404);
+
+        if (str_starts_with($valor, 'local:')) {
+            $rel = substr($valor, 6);
+            abort_unless(Storage::disk('local')->exists($rel), 404);
+
+            return Storage::disk('local')->response($rel);
+        }
+
+        $rutaPublica = public_path($valor);
+        abort_unless(file_exists($rutaPublica), 404);
+
+        return response()->file($rutaPublica);
+    }
+
+    public function observar(Request $request, $id)
+    {
+        $request->validate([
+            'motivo_observacion' => 'required|string|max:1000',
+            'notificar' => 'nullable|boolean',
+        ]);
+
+        $postulante = PostulantesPpd::findOrFail($id);
+        $postulante->observaciones = true;
+        $postulante->motivo_observacion = $request->motivo_observacion;
+        $postulante->observado_at = now();
+        $postulante->save();
+
+        if ($request->boolean('notificar') && $postulante->email) {
+            try {
+                $nombreCompleto = trim("{$postulante->nombres} {$postulante->apellidos}");
+                $motivo = e($request->motivo_observacion);
+                Mail::html(
+                    "<p>Estimado/a <strong>{$nombreCompleto}</strong>,</p>".
+                    "<p>Tu inscripción al proceso de Admisión PPD presenta una observación que requiere atención:</p>".
+                    "<blockquote style='border-left:4px solid #cd9244;padding:8px 12px;background:#f8f9fa;'>{$motivo}</blockquote>".
+                    "<p>Por favor responde o regulariza la documentación a la brevedad.</p>".
+                    "<p>Atentamente,<br>Área de Admisión — EESP Pukllasunchis</p>",
+                    fn ($m) => $m->to($postulante->email)->subject('Observación en tu inscripción — Admisión PPD')
+                );
+            } catch (\Throwable $e) {
+                \Log::warning("No se pudo enviar correo de observación PPD #{$postulante->id}: {$e->getMessage()}");
+            }
+        }
+
+        return back()->with('success', "Observación registrada para {$postulante->nombres} {$postulante->apellidos}.");
     }
 
     /* public function convertirMasivo(Request $request)

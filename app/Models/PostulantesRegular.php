@@ -12,6 +12,14 @@ class PostulantesRegular extends Model
     use HasFactory;
     protected $table = 'postulantes_regulars';
 
+    public const CAMPOS_ARCHIVO = [
+        'dni_pdf',
+        'partida_nacimiento_pdf',
+        'certificado_secundaria_pdf',
+        'foto',
+        'voucher_pago',
+    ];
+
     protected $fillable = [
         'email',
         'programa',
@@ -58,9 +66,10 @@ class PostulantesRegular extends Model
         'foto',
         'voucher_pago',
         'observaciones',
+        'motivo_observacion',
+        'observado_at',
         'admin_fids_id',
         'constancia',
-        
     ];
 
     protected $casts = [
@@ -71,7 +80,20 @@ class PostulantesRegular extends Model
         'apto' => 'boolean',
         'apto2' => 'boolean',
         'convertido' => 'boolean',
+        'observado_at' => 'datetime',
     ];
+
+    public function urlArchivo(string $campo): ?string
+    {
+        $valor = $this->$campo ?? null;
+        if (! $valor) {
+            return null;
+        }
+
+        return str_starts_with($valor, 'local:')
+            ? route('admision.archivo.fid', [$this->id, $campo])
+            : asset($valor);
+    }
 
     public function getEdadAttribute()
     {

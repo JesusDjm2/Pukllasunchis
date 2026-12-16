@@ -143,15 +143,7 @@
                                 </span>
                             </td>
                             <td class="text-right text-nowrap">
-                                @if ($fid->postulantes_count == 0)
-                                    <form action="{{ route('admin-fids.asociar-sin-relacion', $fid) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-info btn-sm"
-                                            onclick="return confirm('¿Deseas asociar todos los postulantes FID sin periodo a este periodo?')">
-                                            <i class="fa fa-link fa-sm"></i> Asociar sin periodo
-                                        </button>
-                                    </form>
-                                @else
+                                @if ($fid->postulantes_count > 0)
                                     <a href="{{ route('regulares.index', ['periodo_id' => $fid->id]) }}"
                                         class="btn btn-primary btn-sm" title="Gestionar postulantes FID">
                                         <i class="fa fa-users fa-sm"></i> Postulantes ({{ $fid->postulantes_count }})
@@ -160,6 +152,15 @@
                                         class="btn btn-outline-primary btn-sm" title="Estadísticas del periodo">
                                         <i class="fa fa-chart-bar fa-sm"></i> Estadísticas
                                     </a>
+                                @endif
+                                @if (($sinPeriodoFidCount ?? 0) > 0)
+                                    <form action="{{ route('admin-fids.asociar-sin-relacion', $fid) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-info btn-sm"
+                                            onclick="return confirm('¿Deseas asociar los {{ $sinPeriodoFidCount }} postulantes FID sin periodo a {{ $fid->nombre }}?')">
+                                            <i class="fa fa-link fa-sm"></i> Asociar sin periodo ({{ $sinPeriodoFidCount }})
+                                        </button>
+                                    </form>
                                 @endif
                                 <a href="{{ route('admin-fids.edit', $fid) }}" class="btn btn-warning btn-sm">
                                     <i class="fa fa-pen fa-sm"></i> Editar
@@ -228,19 +229,20 @@
                                 </span>
                             </td>
                             <td class="text-right text-nowrap">
-                                @if (($p->postulantes_count ?? 0) == 0)
-                                    <form action="{{ route('admin.ppd.asociar-sin-relacion', $p) }}" method="POST" class="d-inline">
-                                        @csrf
-                                        <button type="submit" class="btn btn-info btn-sm"
-                                            onclick="return confirm('¿Deseas asociar todos los postulantes PPD sin periodo a este periodo?')">
-                                            <i class="fa fa-link fa-sm"></i> Asociar sin periodo
-                                        </button>
-                                    </form>
-                                @else
+                                @if (($p->postulantes_count ?? 0) > 0)
                                     <a href="{{ route('postulantes.ppd.index', ['periodo_id' => $p->id]) }}"
                                         class="btn btn-primary btn-sm">
                                         <i class="fa fa-users fa-sm"></i> Postulantes ({{ $p->postulantes_count }})
                                     </a>
+                                @endif
+                                @if (($sinPeriodoPpdCount ?? 0) > 0)
+                                    <form action="{{ route('admin.ppd.asociar-sin-relacion', $p) }}" method="POST" class="d-inline">
+                                        @csrf
+                                        <button type="submit" class="btn btn-info btn-sm"
+                                            onclick="return confirm('¿Deseas asociar los {{ $sinPeriodoPpdCount }} postulantes PPD sin periodo a {{ $p->nombre }}?')">
+                                            <i class="fa fa-link fa-sm"></i> Asociar sin periodo ({{ $sinPeriodoPpdCount }})
+                                        </button>
+                                    </form>
                                 @endif
                                 <a href="{{ route('admin.ppd.edit', $p) }}" class="btn btn-sm btn-warning">
                                     <i class="fa fa-pen fa-sm"></i> Editar

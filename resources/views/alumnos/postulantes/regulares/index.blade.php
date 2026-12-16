@@ -485,7 +485,7 @@
                                         <ul class="mb-0" style="list-style: none; padding-left: 0;">
                                             <li class="mb-1">
                                                 @if ($postulante->voucher_pago)
-                                                    <a href="{{ asset($postulante->voucher_pago) }}" target="_blank"
+                                                    <a href="{{ $postulante->urlArchivo('voucher_pago') }}" target="_blank"
                                                         class="text-success">
                                                         <i class="fas fa-check-circle"></i> Voucher
                                                     </a>
@@ -496,7 +496,7 @@
                                             </li>
                                             <li class="mb-1">
                                                 @if ($postulante->foto)
-                                                    <a href="{{ asset($postulante->foto) }}" target="_blank"
+                                                    <a href="{{ $postulante->urlArchivo('foto') }}" target="_blank"
                                                         class="text-success">
                                                         <i class="fas fa-check-circle"></i> Foto
                                                     </a>
@@ -507,7 +507,7 @@
                                             </li>
                                             <li class="mb-1">
                                                 @if ($postulante->dni_pdf)
-                                                    <a href="{{ asset($postulante->dni_pdf) }}" target="_blank"
+                                                    <a href="{{ $postulante->urlArchivo('dni_pdf') }}" target="_blank"
                                                         class="text-success">
                                                         <i class="fas fa-check-circle"></i> DNI
                                                     </a>
@@ -518,7 +518,7 @@
                                             </li>
                                             <li class="mb-1">
                                                 @if ($postulante->partida_nacimiento_pdf)
-                                                    <a href="{{ asset($postulante->partida_nacimiento_pdf) }}"
+                                                    <a href="{{ $postulante->urlArchivo('partida_nacimiento_pdf') }}"
                                                         target="_blank" class="text-success">
                                                         <i class="fas fa-check-circle"></i> Partida
                                                     </a>
@@ -529,7 +529,7 @@
                                             </li>
                                             <li class="mb-1">
                                                 @if ($postulante->certificado_secundaria_pdf)
-                                                    <a href="{{ asset($postulante->certificado_secundaria_pdf) }}"
+                                                    <a href="{{ $postulante->urlArchivo('certificado_secundaria_pdf') }}"
                                                         target="_blank" class="text-success">
                                                         <i class="fas fa-check-circle"></i> Certificado
                                                     </a>
@@ -602,6 +602,12 @@
                                                 class="btn btn-sm btn-warning mb-2">
                                                 <i class="fa fa-edit"></i> Editar
                                             </a>
+                                            <button type="button"
+                                                class="btn btn-sm {{ $postulante->motivo_observacion ? 'btn-danger' : 'btn-outline-warning' }}"
+                                                onclick="abrirModalObservar('{{ route('regulares.observar', $postulante->id) }}', '{{ addslashes($postulante->apellidos . ', ' . $postulante->nombres) }}', {{ json_encode($postulante->motivo_observacion) }})"
+                                                title="{{ $postulante->motivo_observacion ? 'Observación: ' . $postulante->motivo_observacion : 'Registrar observación' }}">
+                                                <i class="fas fa-exclamation-triangle"></i> Observar
+                                            </button>
                                         </div>
                                     </td>
                                 </tr>
@@ -620,6 +626,8 @@
             </div>
         </div>
     </div>
+
+    @include('alumnos.postulantes.partials.modal-observar')
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {
