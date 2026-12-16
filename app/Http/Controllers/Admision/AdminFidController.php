@@ -41,6 +41,7 @@ class AdminFidController extends Controller
             'fecha_inicio' => 'nullable|date',
             'fecha_fin' => 'nullable|date',
             'estado' => 'nullable|boolean',
+            'beca_habilitada' => 'nullable|boolean',
         ]);
 
         // Si se marca como activo, desactivar los demás
@@ -56,6 +57,7 @@ class AdminFidController extends Controller
             'fecha_inicio' => $request->fecha_inicio,
             'fecha_fin' => $request->fecha_fin,
             'estado' => $estado,
+            'beca_habilitada' => $request->boolean('beca_habilitada'),
         ]);
 
         return redirect()->route('admin-fids.index')->with('success', 'Periodo creado correctamente.');
@@ -79,6 +81,7 @@ class AdminFidController extends Controller
             'fecha_inicio' => 'nullable|date',
             'fecha_fin' => 'nullable|date',
             'estado' => 'nullable|boolean',
+            'beca_habilitada' => 'nullable|boolean',
         ]);
 
         $estado = $request->boolean('estado');
@@ -96,6 +99,7 @@ class AdminFidController extends Controller
             'fecha_inicio' => $request->fecha_inicio,
             'fecha_fin' => $request->fecha_fin,
             'estado' => $estado,
+            'beca_habilitada' => $request->boolean('beca_habilitada'),
         ]);
 
         return redirect()->route('admin-fids.index')->with('success', 'Periodo actualizado correctamente.');

@@ -141,6 +141,9 @@
                                 <span class="badge {{ $fid->estado ? 'badge-success' : 'badge-secondary' }} px-2 py-1">
                                     {{ $fid->estado ? 'Activo' : 'Inactivo' }}
                                 </span>
+                                @if ($fid->beca_habilitada)
+                                    <span class="badge badge-info px-2 py-1 ml-1" title="Postulación BECA 18 habilitada">BECA 18</span>
+                                @endif
                             </td>
                             <td class="text-right text-nowrap">
                                 @if ($fid->postulantes_count > 0)

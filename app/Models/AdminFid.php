@@ -15,6 +15,12 @@ class AdminFid extends Model
         'fecha_inicio',
         'fecha_fin',
         'estado',
+        'beca_habilitada',
+    ];
+
+    protected $casts = [
+        'estado' => 'boolean',
+        'beca_habilitada' => 'boolean',
     ];
 
     public function postulantes()

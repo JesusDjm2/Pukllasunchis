@@ -26,12 +26,15 @@
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
     </div>
+    @php $becaHabilitada = (bool) ($admision?->beca_habilitada ?? false); @endphp
     <div class="form-group col-lg-4 mb-2">
         <label for="estudio_beca">¿Eres preseleccionado de BECA 18? <span class="text-danger">*</span></label>
         <select class="form-control form-control-sm @error('estudio_beca') is-invalid @enderror" id="estudio_beca"
             name="estudio_beca" required>
             <option value="" disabled selected>Seleccione una opción</option>
-            <option value="1" disabled {{ old('estudio_beca') == '1' ? 'selected' : '' }}>Sí</option>
+            <option value="1" {{ $becaHabilitada ? '' : 'disabled' }} {{ old('estudio_beca') == '1' ? 'selected' : '' }}>
+                Sí{{ $becaHabilitada ? '' : ' (No habilitado en esta convocatoria)' }}
+            </option>
             <option value="0" {{ old('estudio_beca') == '0' ? 'selected' : '' }}>No</option>
         </select>
         @error('estudio_beca')

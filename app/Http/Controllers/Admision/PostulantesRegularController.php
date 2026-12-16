@@ -222,6 +222,12 @@ class PostulantesRegularController extends Controller
             'observaciones' => 'nullable|string|max:1000',
         ]);
 
+        if ($request->boolean('estudio_beca') && ! $admision->beca_habilitada) {
+            return back()
+                ->withInput()
+                ->withErrors(['estudio_beca' => 'La postulación por BECA 18 no está habilitada para esta convocatoria.']);
+        }
+
         $documentPaths = [];
         $fileFields = PostulantesRegular::CAMPOS_ARCHIVO;
 

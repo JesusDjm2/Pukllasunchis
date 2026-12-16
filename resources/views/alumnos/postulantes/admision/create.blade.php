@@ -75,10 +75,16 @@
                     @enderror
                 </div>
 
-                <div class="form-check mb-3 col-lg-12 ml-3">
+                <div class="form-check mb-2 col-lg-12 ml-3">
                     <input type="checkbox" name="estado" value="1" class="form-check-input" id="estado"
                         {{ old('estado') ? 'checked' : '' }}>
                     <label for="estado" class="form-check-label">Activar este periodo como actual</label>
+                </div>
+
+                <div class="form-check mb-3 col-lg-12 ml-3">
+                    <input type="checkbox" name="beca_habilitada" value="1" class="form-check-input" id="beca_habilitada"
+                        {{ old('beca_habilitada') ? 'checked' : '' }}>
+                    <label for="beca_habilitada" class="form-check-label">Habilitar postulación por BECA 18 en el formulario</label>
                 </div>
             </div>
 
