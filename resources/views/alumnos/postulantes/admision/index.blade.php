@@ -161,6 +161,11 @@
                                             <i class="fa fa-link fa-sm"></i> Asociar sin periodo ({{ $sinPeriodoFidCount }})
                                         </button>
                                     </form>
+                                @else
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled
+                                        title="No hay postulantes FID sin periodo por asociar">
+                                        <i class="fa fa-link fa-sm"></i> Asociar sin periodo (0)
+                                    </button>
                                 @endif
                                 <a href="{{ route('admin-fids.edit', $fid) }}" class="btn btn-warning btn-sm">
                                     <i class="fa fa-pen fa-sm"></i> Editar
@@ -243,6 +248,11 @@
                                             <i class="fa fa-link fa-sm"></i> Asociar sin periodo ({{ $sinPeriodoPpdCount }})
                                         </button>
                                     </form>
+                                @else
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" disabled
+                                        title="No hay postulantes PPD sin periodo por asociar">
+                                        <i class="fa fa-link fa-sm"></i> Asociar sin periodo (0)
+                                    </button>
                                 @endif
                                 <a href="{{ route('admin.ppd.edit', $p) }}" class="btn btn-sm btn-warning">
                                     <i class="fa fa-pen fa-sm"></i> Editar
