@@ -1,7 +1,8 @@
 <style>
     .pk-adm-table-wrap {
-        max-height: 78vh;
-        overflow-y: auto;
+        max-height: 75vh;
+        overflow: auto;
+        position: relative;
     }
     .pk-adm-table {
         width: 100%;

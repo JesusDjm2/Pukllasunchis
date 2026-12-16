@@ -409,27 +409,37 @@
                                 <td>
                                     <div class="pk-doc-grid">
                                         @if ($postulante->voucher_pago)
-                                            <a href="{{ $postulante->urlArchivo('voucher_pago') }}" target="_blank" class="pk-doc-chip is-ok"><i class="fas fa-receipt"></i> Voucher</a>
+                                            <a href="{{ $postulante->urlArchivo('voucher_pago') }}"
+                                                onclick="abrirVisorArchivo(this.href, {{ json_encode('Voucher — ' . $postulante->apellidos . ', ' . $postulante->nombres) }}, {{ json_encode($postulante->voucher_pago) }}); return false;"
+                                                class="pk-doc-chip is-ok"><i class="fas fa-receipt"></i> Voucher</a>
                                         @else
                                             <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Voucher</span>
                                         @endif
                                         @if ($postulante->foto)
-                                            <a href="{{ $postulante->urlArchivo('foto') }}" target="_blank" class="pk-doc-chip is-ok"><i class="fas fa-image"></i> Foto</a>
+                                            <a href="{{ $postulante->urlArchivo('foto') }}"
+                                                onclick="abrirVisorArchivo(this.href, {{ json_encode('Foto — ' . $postulante->apellidos . ', ' . $postulante->nombres) }}, {{ json_encode($postulante->foto) }}); return false;"
+                                                class="pk-doc-chip is-ok"><i class="fas fa-image"></i> Foto</a>
                                         @else
                                             <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Foto</span>
                                         @endif
                                         @if ($postulante->dni_pdf)
-                                            <a href="{{ $postulante->urlArchivo('dni_pdf') }}" target="_blank" class="pk-doc-chip is-ok"><i class="fas fa-id-card"></i> DNI</a>
+                                            <a href="{{ $postulante->urlArchivo('dni_pdf') }}"
+                                                onclick="abrirVisorArchivo(this.href, {{ json_encode('DNI — ' . $postulante->apellidos . ', ' . $postulante->nombres) }}, {{ json_encode($postulante->dni_pdf) }}); return false;"
+                                                class="pk-doc-chip is-ok"><i class="fas fa-id-card"></i> DNI</a>
                                         @else
                                             <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> DNI</span>
                                         @endif
                                         @if ($postulante->partida_nacimiento_pdf)
-                                            <a href="{{ $postulante->urlArchivo('partida_nacimiento_pdf') }}" target="_blank" class="pk-doc-chip is-ok"><i class="fas fa-file-alt"></i> Partida</a>
+                                            <a href="{{ $postulante->urlArchivo('partida_nacimiento_pdf') }}"
+                                                onclick="abrirVisorArchivo(this.href, {{ json_encode('Partida — ' . $postulante->apellidos . ', ' . $postulante->nombres) }}, {{ json_encode($postulante->partida_nacimiento_pdf) }}); return false;"
+                                                class="pk-doc-chip is-ok"><i class="fas fa-file-alt"></i> Partida</a>
                                         @else
                                             <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Partida</span>
                                         @endif
                                         @if ($postulante->certificado_secundaria_pdf)
-                                            <a href="{{ $postulante->urlArchivo('certificado_secundaria_pdf') }}" target="_blank" class="pk-doc-chip is-ok"><i class="fas fa-graduation-cap"></i> Cert.</a>
+                                            <a href="{{ $postulante->urlArchivo('certificado_secundaria_pdf') }}"
+                                                onclick="abrirVisorArchivo(this.href, {{ json_encode('Certificado — ' . $postulante->apellidos . ', ' . $postulante->nombres) }}, {{ json_encode($postulante->certificado_secundaria_pdf) }}); return false;"
+                                                class="pk-doc-chip is-ok"><i class="fas fa-graduation-cap"></i> Cert.</a>
                                         @else
                                             <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Cert.</span>
                                         @endif
@@ -507,6 +517,7 @@
     </div>
 
     @include('alumnos.postulantes.partials.modal-observar')
+    @include('alumnos.postulantes.partials.modal-archivo')
 
     <script>
         document.addEventListener('DOMContentLoaded', function() {

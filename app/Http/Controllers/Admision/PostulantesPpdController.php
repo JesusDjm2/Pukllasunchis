@@ -589,23 +589,29 @@ class PostulantesPpdController extends Controller
         return $texto;
     }
 
-    public function archivo(PostulantesPpd $postulante, string $campo)
+    public function archivo(Request $request, PostulantesPpd $postulante, string $campo)
     {
         abort_unless(in_array($campo, PostulantesPpd::CAMPOS_ARCHIVO, true), 404);
         $valor = $postulante->$campo;
         abort_if(empty($valor), 404);
 
+        $descargar = $request->boolean('download');
+
         if (str_starts_with($valor, 'local:')) {
             $rel = substr($valor, 6);
             abort_unless(Storage::disk('local')->exists($rel), 404);
 
-            return Storage::disk('local')->response($rel);
+            return $descargar
+                ? Storage::disk('local')->download($rel)
+                : Storage::disk('local')->response($rel);
         }
 
         $rutaPublica = public_path($valor);
         abort_unless(file_exists($rutaPublica), 404);
 
-        return response()->file($rutaPublica);
+        return $descargar
+            ? response()->download($rutaPublica)
+            : response()->file($rutaPublica);
     }
 
     public function observar(Request $request, $id)

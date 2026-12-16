@@ -214,7 +214,9 @@
                             <td>
                                 <div class="pk-doc-grid">
                                     @if ($p->dni_adjunto)
-                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('dni_adjunto') }}" target="_blank" title="Ver DNI">
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('dni_adjunto') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('DNI — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->dni_adjunto) }}); return false;"
+                                            title="Ver DNI">
                                             <i class="fas fa-id-card"></i> DNI
                                         </a>
                                     @else
@@ -222,7 +224,9 @@
                                     @endif
 
                                     @if ($p->certificado)
-                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('certificado') }}" target="_blank" title="Ver Certificado">
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('certificado') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Certificado — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->certificado) }}); return false;"
+                                            title="Ver Certificado">
                                             <i class="fas fa-file-alt"></i> Cert.
                                         </a>
                                     @else
@@ -230,7 +234,9 @@
                                     @endif
 
                                     @if ($p->foto)
-                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('foto') }}" target="_blank" title="Ver Foto">
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('foto') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Foto — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->foto) }}); return false;"
+                                            title="Ver Foto">
                                             <i class="fas fa-image"></i> Foto
                                         </a>
                                     @else
@@ -238,7 +244,9 @@
                                     @endif
 
                                     @if ($p->titulo)
-                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('titulo') }}" target="_blank" title="Ver Título">
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('titulo') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Título — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->titulo) }}); return false;"
+                                            title="Ver Título">
                                             <i class="fas fa-award"></i> Título
                                         </a>
                                     @else
@@ -246,7 +254,9 @@
                                     @endif
 
                                     @if ($p->voucher)
-                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('voucher') }}" target="_blank" title="Ver Voucher">
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('voucher') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Voucher — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->voucher) }}); return false;"
+                                            title="Ver Voucher">
                                             <i class="fas fa-receipt"></i> Voucher
                                         </a>
                                     @else
@@ -326,6 +336,7 @@
         </div>
     </div>
     @include('alumnos.postulantes.partials.modal-observar')
+    @include('alumnos.postulantes.partials.modal-archivo')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const buscador = document.getElementById('buscadorPostulantes');
