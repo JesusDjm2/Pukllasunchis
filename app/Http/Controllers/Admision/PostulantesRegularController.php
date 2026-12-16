@@ -38,7 +38,7 @@ class PostulantesRegularController extends Controller
     ');
         }
 
-        return view('alumnos.postulantes.regulares.formulario', compact('departamentos'));
+        return view('alumnos.postulantes.regulares.formulario', compact('departamentos', 'admision'));
     }
     /* public function form()
     {
@@ -47,7 +47,7 @@ class PostulantesRegularController extends Controller
          if (!$admision) {
         return redirect()->route('index');
         }
-        return view('alumnos.postulantes.regulares.formulario', compact('departamentos'));
+        return view('alumnos.postulantes.regulares.formulario', compact('departamentos', 'admision'));
     } */
 
     public function getProvincias($departamentoId)

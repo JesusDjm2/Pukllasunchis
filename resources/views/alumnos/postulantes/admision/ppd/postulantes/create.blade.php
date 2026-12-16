@@ -1,28 +1,41 @@
 @extends('layouts.app')
-@section('titulo', 'Formulario de Inscripción PPD')
+@section('titulo', ($admin_ppd->nombre ?? 'Formulario de Inscripción PPD'))
+@section('sin_navbar', true)
+@push('styles')
+    @include('alumnos.postulantes.partials.form-inscripcion-styles')
+@endpush
 
 @section('content')
-    <main class="d-flex justify-content-center align-items-center py-4 fondoLogin2">
+    <main class="d-flex justify-content-center align-items-center fondoLogin2 pk-form-bg">
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-lg-12">
-                    <div class="card mt-3 mb-3">
-                        <h5 class="text-center mt-3 mb-2">
-                            Formulario de Inscripción – {{ $admin_ppd->nombre ?? 'Profesionalización Docente ' . date('Y') }}
-                        </h5>
-                        <div class="mx-auto mb-2"
-                            style="width: 30px; height: 4px; background-color: #4e73df; border-radius: 5px;"></div>
-                        <p class="text-center">
-                            Los campos con (<span class="text-danger">*</span>) son obligatorios.
-                        </p>
+                    <div class="card pk-form-shell">
+                        <div class="pk-form-banner">
+                            <div class="pk-form-banner-left">
+                                <div class="pk-form-logo-box">
+                                    <img src="{{ asset('img/logo-iesp-pukllasunchis.png') }}" width="120" alt="EESP Pukllasunchis">
+                                </div>
+                                <div>
+                                    <div class="pk-form-kicker">Admisión Institucional · PPD</div>
+                                    <h1 class="pk-form-title">{{ $admin_ppd->nombre ?? 'Profesionalización Docente ' . date('Y') }}</h1>
+                                    <p class="pk-form-sub">Programa de Profesionalización Docente — Completa tus datos personales, procedencia y documentos.</p>
+                                </div>
+                            </div>
+                            <span class="pk-form-req-pill">
+                                <i class="fas fa-asterisk text-warning mr-1"></i> Campos con (*) obligatorios
+                            </span>
+                        </div>
                         {{-- errores --}}
                         @if ($errors->any())
-                            <div class="alert alert-danger">
-                                <ul class="mb-0">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
+                            <div class="px-4 pt-3">
+                                <div class="alert alert-danger mb-0">
+                                    <ul class="mb-0">
+                                        @foreach ($errors->all() as $error)
+                                            <li>{{ $error }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
                             </div>
                         @endif
                         <div class="card-body">
