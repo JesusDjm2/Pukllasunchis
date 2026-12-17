@@ -31,10 +31,12 @@
             border-spacing: 0;
             font-size: .82rem;
         }
-        table.docente-cal-table thead th {
+        table.docente-cal-table thead {
             position: sticky;
             top: 0;
             z-index: 10;
+        }
+        table.docente-cal-table thead th {
             background: #253449 !important;
             color: rgba(255, 255, 255, .94) !important;
             border-color: rgba(255, 255, 255, .12) !important;
