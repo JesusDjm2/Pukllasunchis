@@ -76,9 +76,15 @@ class SolicitudOriginalidadController extends Controller
             });
 
         $base = Solicitud::deTipo(Solicitud::ORIGINALIDAD);
+        $registros = $q->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString();
+        $intentosPorSolicitud = [];
+        foreach ($registros as $r) {
+            $intentosPorSolicitud[$r->id] = self::numeroIntento($r);
+        }
 
         return view('titulacion.solicitudes-originalidad.index', [
-            'registros' => $q->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString(),
+            'registros' => $registros,
+            'intentosPorSolicitud' => $intentosPorSolicitud,
             'conteo' => (clone $base)->selectRaw('estado, COUNT(*) total')->groupBy('estado')->pluck('total', 'estado'),
             'anios' => (clone $base)->selectRaw('DISTINCT YEAR(created_at) a')->orderByDesc('a')->pluck('a'),
             'filtros' => $filtros,
@@ -88,27 +94,62 @@ class SolicitudOriginalidadController extends Controller
         ]);
     }
 
-    /** Investigación sube el reporte de Turnitin y el % de similitud: la solicitud queda atendida y se avisa a los tesistas. */
+    /** Calcula qué número de revisión es esta solicitud (1.ª, 2.ª, 3.ª...) para ese tesista y etapa. */
+    public static function numeroIntento(Solicitud $s): int
+    {
+        $etapa = $s->etapa() ?: 'ti';
+        $q = Solicitud::deTipo(Solicitud::ORIGINALIDAD)
+            ->where('estado', '!=', 'observada')
+            ->where('id', '<=', $s->id);
+
+        if ($s->solicitante_id) {
+            $q->where(fn ($w) => $w->where('solicitante_id', $s->solicitante_id)->orWhereJsonContains('integrantes', ['user_id' => $s->solicitante_id]));
+        } elseif ($s->seguimiento_id) {
+            $q->where('seguimiento_id', $s->seguimiento_id);
+        } else {
+            return 1;
+        }
+
+        $mismaEtapa = $q->get(['id', 'datos'])->filter(fn ($otra) => ($otra->etapa() ?: 'ti') === $etapa)->count();
+
+        return max(1, $mismaEtapa);
+    }
+
+    /** Titulación sube el reporte de originalidad y el reporte de IA: la solicitud queda atendida y se envía correo. */
     public function atender(Request $request, Solicitud $solicitud)
     {
         $data = $request->validate([
             'similitud' => 'required|numeric|min:0|max:100',
+            'similitud_ia' => 'required|numeric|min:0|max:100',
+            'ia_menos_de' => 'nullable|boolean',
             'reporte' => 'required|file|mimes:pdf|max:10240',
-            'mensaje' => 'nullable|string|max:1500',
+            'reporte_ia' => 'required|file|mimes:pdf|max:10240',
+            'mensaje' => 'nullable|string|max:2000',
         ], [
-            'reporte.required' => 'Adjunte el reporte de Turnitin en PDF.',
-            'reporte.mimes' => 'El reporte debe ser PDF.',
-        ], ['similitud' => '% de similitud']);
+            'reporte.required' => 'Adjunte el reporte de originalidad en PDF.',
+            'reporte.mimes' => 'El reporte de originalidad debe ser PDF.',
+            'reporte_ia.required' => 'Adjunte el reporte de escritura con IA en PDF.',
+            'reporte_ia.mimes' => 'El reporte de IA debe ser PDF.',
+        ], ['similitud' => '% de originalidad', 'similitud_ia' => '% de escritura con IA']);
         $volver = redirect()->route('titulacion.solicitudes-originalidad.index', ['resaltar' => $solicitud->id]);
         if ($solicitud->tipo !== Solicitud::ORIGINALIDAD || $solicitud->estado !== 'recibida') {
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
         }
 
-        $nombre = Str::uuid().'.pdf';
-        $request->file('reporte')->storeAs(Solicitud::CARPETA, $nombre, 'local');
+        $nombreOrig = Str::uuid().'.pdf';
+        $request->file('reporte')->storeAs(Solicitud::CARPETA, $nombreOrig, 'local');
+        $nombreIa = Str::uuid().'.pdf';
+        $request->file('reporte_ia')->storeAs(Solicitud::CARPETA, $nombreIa, 'local');
+
         $solicitud->update([
             'estado' => 'atendida',
-            'datos' => array_merge($solicitud->datos ?? [], ['similitud' => round((float) $data['similitud'], 2), 'reporte' => 'local:'.$nombre]),
+            'datos' => array_merge($solicitud->datos ?? [], [
+                'similitud' => round((float) $data['similitud'], 2),
+                'similitud_ia' => round((float) $data['similitud_ia'], 2),
+                'ia_menos_de' => $request->boolean('ia_menos_de'),
+                'reporte' => 'local:'.$nombreOrig,
+                'reporte_ia' => 'local:'.$nombreIa,
+            ]),
             'observacion' => filled($data['mensaje'] ?? null) ? trim($data['mensaje']) : null,
             'atendido_por' => $request->user()->id,
             'atendido_en' => now(),
@@ -120,7 +161,8 @@ class SolicitudOriginalidadController extends Controller
 
         $this->avisarTesistas($solicitud);
 
-        return $volver->with('success', 'Reporte enviado: '.$solicitud->similitud().' % de similitud ('.($solicitud->esApto() ? 'apto' : 'no apto: debe corregir y solicitar otra revisión').'). Los tesistas lo ven en su intranet.');
+        return $volver->with('success', 'Reportes enviados: '.$solicitud->similitud().' % originalidad · '.$solicitud->similitudIa().' % IA ('
+            .($solicitud->esApto() ? 'apto' : 'no apto: debe corregir y solicitar otra revisión').').');
     }
 
     public function observar(Request $request, Solicitud $solicitud)

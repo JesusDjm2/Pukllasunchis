@@ -45,14 +45,32 @@ class OriginalidadAtendidaMail extends Mailable
     public function content(): Content
     {
         $sim = $this->solicitud->similitud();
+        $simIa = $this->solicitud->similitudIa();
+        $intento = \App\Http\Controllers\Titulacion\SolicitudOriginalidadController::numeroIntento($this->solicitud);
+        $ordinal = match ($intento) {
+            1 => 'primera',
+            2 => 'segunda',
+            3 => 'tercera',
+            4 => 'cuarta',
+            default => $intento.'.ª',
+        };
+        $boletas = $this->solicitud->numero_boleta
+            ?: collect($this->solicitud->datos['boletas'] ?? [])->filter()->unique()->implode(' - ')
+            ?: '—';
 
         return new Content(
             markdown: 'mail.titulacion.originalidad-atendida',
             with: [
                 'saludo' => AvisoVencimientoPtiMail::saludo($this->persona),
                 'solicitud' => $this->solicitud,
-                'etapaNombre' => Solicitud::ETAPAS[$this->solicitud->etapa()] ?? 'Documento',
+                'etapa' => $this->solicitud->etapa() ?: 'ti',
+                'etapaNombre' => $this->solicitud->etapa() === 'tesis' ? 'Tesis' : 'Trabajo de Investigación',
                 'similitud' => $sim !== null ? $this->formatoPct($sim) : null,
+                'similitudIa' => $simIa !== null ? $this->formatoPct($simIa) : null,
+                'iaMenosDe' => (bool) ($this->solicitud->datos['ia_menos_de'] ?? false),
+                'boletas' => $boletas,
+                'intento' => $intento,
+                'ordinal' => $ordinal,
                 'apto' => $this->solicitud->esApto(),
                 'maximo' => Solicitud::SIMILITUD_MAXIMA,
                 'enlace' => route('mi-titulacion.originalidad'),
@@ -66,17 +84,22 @@ class OriginalidadAtendidaMail extends Mailable
             return [];
         }
 
-        $locales = Solicitud::locales($this->solicitud->valorArchivo('reporte'));
-        if (empty($locales)) {
-            return [];
+        $adjuntos = [];
+        foreach ([
+            'reporte' => 'Reporte-Originalidad-Turnitin.pdf',
+            'reporte_ia' => 'Reporte-Escritura-IA-Turnitin.pdf',
+        ] as $campo => $nombreDescarga) {
+            $locales = Solicitud::locales($this->solicitud->valorArchivo($campo));
+            if (empty($locales)) {
+                continue;
+            }
+            $ruta = Storage::disk('local')->path(Solicitud::CARPETA.'/'.$locales[0]);
+            if (is_file($ruta)) {
+                $adjuntos[] = Attachment::fromPath($ruta)->as($nombreDescarga);
+            }
         }
 
-        $ruta = Storage::disk('local')->path(Solicitud::CARPETA.'/'.$locales[0]);
-        if (! is_file($ruta)) {
-            return [];
-        }
-
-        return [Attachment::fromPath($ruta)->as('Reporte-Originalidad-Turnitin.pdf')];
+        return $adjuntos;
     }
 
     private function formatoPct(?float $n): string

@@ -189,6 +189,7 @@
                     <div class="al-aviso is-warn mt-2 mb-3 py-2" style="align-items: flex-start;">
                         <i class="fas fa-exclamation-triangle mt-1"></i>
                         <div class="small" style="line-height: 1.45;">
+                            <strong>Tamaño y extensión máxima:</strong> Los archivos adjuntos no deben de pesar más de <strong>10 MB</strong>. La extensión máxima del TI es <strong>30 páginas</strong> y la tesis no debe de superar las <strong>30 mil palabras</strong>. Si supera esta cantidad, deben de dividir el archivo y subir el archivo por separado.<br>
                             <strong>Nota (Tesis):</strong> Si tu tesis es continuidad de un TI con el que obtuviste el grado de bachiller, para la revisión preliminar de originalidad deberás excluir únicamente la sección <strong>«Base Teórica»</strong>. La versión oficial de la tesis deberá presentarse íntegra en las etapas posteriores, conforme al <strong>artículo 94 del Reglamento de Investigación</strong>.<br>
                             <strong>Limpieza del archivo:</strong> Verifique que el documento esté limpio, sin observaciones, sin comentarios, sin secciones resaltadas ni otro tipo de observaciones; este tipo de características impide que el documento se pueda subir al sistema.
                         </div>
@@ -207,6 +208,19 @@
                     </div>
                     @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-2 mb-2'])
                     @error('enlace_drive')<div class="cr-error mb-3">{{ $message }}</div>@enderror
+
+                    <div class="cr-subtitulo mt-2"><strong>N° de boleta electrónica por cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">No se pueden repetir boletas ya usadas en revisiones anteriores.</span></div>
+                    <div class="al-form-grid mb-2">
+                        @foreach ($tesistas as $t)
+                            <label>
+                                Boleta de {{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }} <span class="cr-req">*</span>
+                                <input type="text" name="boletas[{{ $t->id }}]" class="al-campo @error('boletas.'.$t->id) is-invalid @enderror"
+                                       value="{{ old('boletas.'.$t->id, $ultima?->estado === 'observada' ? ($ultima->datos['boletas'][$t->id] ?? '') : '') }}"
+                                       placeholder="Ej.: BB04-003400" required maxlength="60">
+                                @error('boletas.'.$t->id)<span class="cr-error">{{ $message }}</span>@enderror
+                            </label>
+                        @endforeach
+                    </div>
 
                     <label class="cr-archivo js-so-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">
                         <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>

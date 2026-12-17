@@ -170,9 +170,22 @@ class Solicitud extends Model
         return isset($this->datos['similitud']) ? (float) $this->datos['similitud'] : null;
     }
 
+    public function similitudIa(): ?float
+    {
+        $v = $this->datos['similitud_ia'] ?? null;
+
+        return $v === null || $v === '' ? null : (float) $v;
+    }
+
     public function esApto(): ?bool
     {
-        return $this->similitud() === null ? null : $this->similitud() <= self::SIMILITUD_MAXIMA;
+        $s = $this->similitud();
+        if ($s === null) {
+            return null;
+        }
+        $ia = $this->similitudIa();
+
+        return $s <= self::SIMILITUD_MAXIMA && ($ia === null || $ia <= self::SIMILITUD_MAXIMA);
     }
 
     /** Fecha límite de la respuesta, en días hábiles desde que se recibió (null si el tipo no tiene plazo). */

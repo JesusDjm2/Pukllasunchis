@@ -89,6 +89,8 @@ class MiSolicitudOriginalidadController extends Controller
             'documentos' => 'required|array|min:1|max:5',
             'documentos.*' => 'file|mimes:doc,docx|max:10240',
             'enlace_drive' => 'required|url|max:1000',
+            'boletas' => 'required|array|min:1',
+            'boletas.*' => 'required|string|min:4|max:60',
             'comprobantes' => 'required|array|min:1|max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
@@ -100,13 +102,37 @@ class MiSolicitudOriginalidadController extends Controller
             'enlace_drive.required' => 'Ingresa el enlace a Google Drive editable de tu documento.',
             'enlace_drive.url' => 'El enlace a Google Drive debe ser una URL válida (con acceso habilitado para editar o comentar).',
             'enlace_drive.max' => 'El enlace a Google Drive es demasiado largo.',
+            'boletas.required' => 'Ingresa el número de boleta electrónica de cada integrante.',
+            'boletas.*.required' => 'Ingresa el número de boleta electrónica de cada integrante.',
+            'boletas.*.min' => 'El número de boleta debe tener al menos 4 caracteres.',
             'comprobantes.required' => 'Adjunta el comprobante de pago emitido por el Área de Cobranzas EESPP.',
             'comprobantes.*.mimes' => 'El comprobante debe ser PDF o imagen (JPG o PNG).',
             'fecha_pago.before_or_equal' => 'La fecha de pago no puede ser posterior a hoy.',
             'declaracion.accepted' => 'Debes aceptar la declaración de veracidad.',
-        ], ['etapa' => 'documento a revisar', 'titulo' => 'título del documento', 'celulares' => 'número de celular', 'fecha_pago' => 'fecha de pago']);
+        ], ['etapa' => 'documento a revisar', 'titulo' => 'título del documento', 'celulares' => 'número de celular', 'fecha_pago' => 'fecha de pago', 'boletas.*' => 'número de boleta']);
 
         $tesistas = $this->tesistas($user, $seguimiento);
+        $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
+        $boletasNorm = [];
+        foreach ($tesistas as $t) {
+            $norm = Solicitud::normalizarBoleta($data['boletas'][$t->id] ?? null);
+            if (! $norm) {
+                return back()->withInput()->withErrors(['boletas.'.$t->id => 'Ingresa el número de boleta electrónica de '.MiSolicitudPtiController::nombre($t).'.']);
+            }
+            $usada = Solicitud::boletaYaUsada($norm, $ignorarId)
+                || Solicitud::where('estado', '!=', 'observada')
+                    ->when($ignorarId, fn ($q) => $q->where('id', '!=', $ignorarId))
+                    ->where('datos->boletas', 'like', '%'.$norm.'%')
+                    ->exists();
+            if ($usada) {
+                return back()->withInput()->withErrors([
+                    'boletas.'.$t->id => 'La boleta '.$norm.' ya fue utilizada en una solicitud anterior. Para una nueva revisión deben usar boletas nuevas.',
+                ]);
+            }
+            $boletasNorm[$t->id] = $norm;
+        }
+        $numeroBoletaResumen = implode(' - ', array_unique(array_values($boletasNorm)));
+
         $guardar = function (UploadedFile $f) {
             $ext = strtolower($f->getClientOriginalExtension() ?: 'pdf');
             $nombre = Str::uuid().'.'.($ext === 'jpeg' ? 'jpg' : $ext);
@@ -123,12 +149,14 @@ class MiSolicitudOriginalidadController extends Controller
             'celulares' => trim($data['celulares']), 'programa_estudios' => (string) $programa,
             'ciclo' => InicioProcesoController::esPpd($user) ? 'PPD' : ($user->condicion === 'Egresado' ? 'Egresado' : (string) $user->ciclo?->nombre),
             'titulo' => trim($data['titulo'], " \"“”"),
+            'numero_boleta' => $numeroBoletaResumen,
             'datos' => array_filter([
                 'etapa' => $data['etapa'],
                 'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
                 'domicilio' => filled($data['domicilio'] ?? null) ? trim($data['domicilio']) : null,
                 'fecha_pago' => $data['fecha_pago'],
                 'enlace_drive' => trim($data['enlace_drive']),
+                'boletas' => $boletasNorm,
             ]),
             'archivo' => collect($request->file('documentos'))->map($guardar)->implode(','),
             'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),

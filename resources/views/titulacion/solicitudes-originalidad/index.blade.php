@@ -106,7 +106,10 @@
                                 $documentos = $r->urls('archivo');
                                 $comprobantes = $r->urls('comprobante');
                                 $reportes = $r->urls('reporte');
+                                $reportesIa = $r->urls('reporte_ia');
                                 $sim = $r->similitud();
+                                $simIa = $r->similitudIa();
+                                $intento = $intentosPorSolicitud[$r->id] ?? 1;
                                 $fichaDe = $r->seguimiento?->user_id;
                             @endphp
                             <tr class="ca-fila {{ $resaltada ? 'is-resaltada' : '' }}" id="{{ $idFila }}">
@@ -126,14 +129,25 @@
                                 </td>
                                 <td>
                                     <div class="ca-persona">
-                                        <span><span class="ca-chip">{{ $r->etapa() === 'tesis' ? 'Tesis' : 'TI' }}</span></span>
-                                        <strong>{{ Str::limit($r->titulo, 130) ?: '—' }}</strong>
+                                        <span>
+                                            <span class="ca-chip">{{ $r->etapa() === 'tesis' ? 'Tesis' : 'TI' }}</span>
+                                            <span class="ca-chip">{{ $intento }}.ª revisión</span>
+                                        </span>
+                                        @if ($r->numero_boleta)
+                                            <small class="d-block mt-1"><i class="fas fa-receipt mr-1"></i>{{ $r->numero_boleta }}</small>
+                                        @else
+                                            <small class="text-muted d-block mt-1">Sin boleta anotada</small>
+                                        @endif
                                     </div>
                                 </td>
                                 <td>
                                     <span class="ca-estado ca-estado--{{ ['recibida' => 'enviada', 'atendida' => 'emitida', 'observada' => 'observada'][$r->estado] ?? $r->estado }}">{{ Solicitud::ESTADOS[$r->estado] ?? $r->estado }}</span>
                                     @if ($sim !== null)
-                                        <small class="d-block mt-1 font-weight-bold {{ $r->esApto() ? 'text-success' : 'text-danger' }}">{{ rtrim(rtrim(number_format($sim, 2), '0'), '.') }} % · {{ $r->esApto() ? 'apto' : 'no apto' }}</small>
+                                        <small class="d-block mt-1 font-weight-bold {{ $r->esApto() ? 'text-success' : 'text-danger' }}">
+                                            {{ rtrim(rtrim(number_format($sim, 2), '0'), '.') }} % orig.
+                                            @if ($simIa !== null) · {{ rtrim(rtrim(number_format($simIa, 2), '0'), '.') }} % IA @endif
+                                            · {{ $r->esApto() ? 'apto' : 'no apto' }}
+                                        </small>
                                     @elseif ($r->estado === 'atendida')
                                         <small class="d-block text-muted mt-1">Fuera del sistema</small>
                                     @endif
@@ -168,25 +182,30 @@
                                         </dl>
                                         <div class="ca-comprobante">
                                             <span class="tp-label d-block">Anexos</span>
-                                            @forelse ($documentos as $n => $e)
-                                                <a href="{{ $e }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fas fa-file-word"></i><span>Versión final en Word{{ count($documentos) > 1 ? ' ('.($n + 1).')' : '' }}</span><i class="fas fa-external-link-alt"></i></a>
-                                            @empty
-                                                <small class="text-muted d-block mb-2">Sin el documento.</small>
-                                            @endforelse
-                                            @if ($r->datos['enlace_drive'] ?? null)
-                                                <a href="{{ $r->datos['enlace_drive'] }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fab fa-google-drive"></i><span>Enlace Drive editable</span><i class="fas fa-external-link-alt"></i></a>
-                                            @endif
-                                            @foreach ($comprobantes as $n => $e)
-                                                <a href="{{ $e }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fas fa-file-invoice-dollar"></i><span>Comprobante de pago{{ count($comprobantes) > 1 ? ' ('.($n + 1).')' : '' }}</span><i class="fas fa-external-link-alt"></i></a>
-                                            @endforeach
-                                            @foreach (Solicitud::enlaces($r->datos['informe_ti'] ?? null) as $e)
-                                                <a href="{{ $e }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fas fa-file-pdf"></i><span>Informe de TI apto</span><i class="fas fa-external-link-alt"></i></a>
-                                            @endforeach
-                                            @foreach ($reportes as $e)
-                                                <a href="{{ $e }}" target="_blank" rel="noopener" class="tp-enlace mb-2"><i class="fas fa-file-pdf"></i><span>Reporte de originalidad</span><i class="fas fa-external-link-alt"></i></a>
-                                            @endforeach
+                                            <div class="ca-anexos">
+                                                @forelse ($documentos as $n => $e)
+                                                    <a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-word"></i><span>Versión final Word{{ count($documentos) > 1 ? ' ('.($n + 1).')' : '' }}</span></a>
+                                                @empty
+                                                    <small class="text-muted d-block mb-2">Sin el documento.</small>
+                                                @endforelse
+                                                @if ($r->datos['enlace_drive'] ?? null)
+                                                    <a href="{{ $r->datos['enlace_drive'] }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fab fa-google-drive"></i><span>Enlace Drive editable</span></a>
+                                                @endif
+                                                @foreach ($comprobantes as $n => $e)
+                                                    <a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i><span>Comprobante{{ count($comprobantes) > 1 ? ' ('.($n + 1).')' : '' }}</span></a>
+                                                @endforeach
+                                                @foreach (Solicitud::enlaces($r->datos['informe_ti'] ?? null) as $e)
+                                                    <a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-pdf"></i><span>Informe de TI apto</span></a>
+                                                @endforeach
+                                                @foreach ($reportes as $e)
+                                                    <a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-file-pdf"></i><span>Reporte originalidad</span></a>
+                                                @endforeach
+                                                @foreach ($reportesIa as $e)
+                                                    <a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-robot"></i><span>Reporte IA</span></a>
+                                                @endforeach
+                                            </div>
                                             @if ($fichaDe)
-                                                <a href="{{ route('titulacion.index', ['ver' => $fichaDe, 'tab' => 'proceso']) }}" class="ca-ficha"><i class="fas fa-user-graduate mr-1"></i>Abrir la ficha de titulación</a>
+                                                <a href="{{ route('titulacion.index', ['ver' => $fichaDe, 'tab' => 'proceso']) }}" class="ca-ficha mt-2"><i class="fas fa-user-graduate mr-1"></i>Abrir la ficha de titulación</a>
                                             @endif
                                             @if ($puedeEditar)
                                                 <a href="{{ route('titulacion.solicitudes.editar', $r->id) }}" class="ca-ficha"><i class="fas fa-pen mr-1"></i>Editar la solicitud</a>
@@ -197,14 +216,22 @@
                                     @if ($r->estado === 'recibida' && $puedeAtender)
                                         <form method="POST" action="{{ route('titulacion.solicitudes-originalidad.atender', $r->id) }}" enctype="multipart/form-data" class="tp-form ca-respuesta">
                                             @csrf
-                                            <span class="tp-label d-block mb-1"><i class="fas fa-spell-check mr-1"></i>Resultado de Turnitin</span>
+                                            <span class="tp-label d-block mb-1"><i class="fas fa-spell-check mr-1"></i>Resultado de Turnitin ({{ $intento }}.ª revisión)</span>
                                             <div class="ca-carta-grid">
-                                                <label>% de similitud<input type="number" name="similitud" step="0.01" min="0" max="100" required class="form-control form-control-sm" placeholder="Ej.: 12"></label>
-                                                <label class="ca-ancho">Reporte de Turnitin (PDF, hasta 10 MB)<input type="file" name="reporte" accept=".pdf,application/pdf" required class="form-control-file"></label>
-                                                <label class="ca-total">Mensaje para los tesistas (opcional)<textarea name="mensaje" rows="2" maxlength="1500" class="form-control form-control-sm" placeholder="Ej.: Su documento está apto; puede solicitar la revisión del TI."></textarea></label>
+                                                <label>% de originalidad <span class="text-danger">*</span><input type="number" name="similitud" step="0.01" min="0" max="100" required class="form-control form-control-sm" placeholder="Ej.: 12"></label>
+                                                <label class="ca-ancho">Reporte de originalidad (PDF, máx. 10 MB) <span class="text-danger">*</span><input type="file" name="reporte" accept=".pdf,application/pdf" required class="form-control-file"></label>
+                                                <label>% de escritura con IA <span class="text-danger">*</span>
+                                                    <input type="number" name="similitud_ia" step="0.01" min="0" max="100" required class="form-control form-control-sm" placeholder="Ej.: 20">
+                                                    <span class="custom-control custom-checkbox mt-1">
+                                                        <input type="checkbox" class="custom-control-input" id="ia-menos-{{ $r->id }}" name="ia_menos_de" value="1">
+                                                        <label class="custom-control-label small font-weight-normal" for="ia-menos-{{ $r->id }}">Mostrar como «Menos de X%»</label>
+                                                    </span>
+                                                </label>
+                                                <label class="ca-ancho">Reporte de escritura con IA (PDF, máx. 10 MB) <span class="text-danger">*</span><input type="file" name="reporte_ia" accept=".pdf,application/pdf" required class="form-control-file"></label>
+                                                <label class="ca-total">Observación adicional para el correo <small class="text-muted">(opcional)</small><textarea name="mensaje" rows="2" maxlength="2000" class="form-control form-control-sm" placeholder="Opcional: observación o indicación adicional antes de enviar el correo."></textarea></label>
                                             </div>
-                                            <div class="small text-muted my-2"><i class="fas fa-info-circle mr-1"></i>Apto hasta {{ $max }} %. Cada tesista recibe el resultado en su campanita y lo ve en su intranet con el reporte.</div>
-                                            <button type="submit" class="btn tp-btn"><i class="fas fa-paper-plane mr-1"></i>Enviar reporte</button>
+                                            <div class="small text-muted my-2"><i class="fas fa-info-circle mr-1"></i>Apto si ambos son ≤ {{ $max }} %. Se enviará el correo automático desde <code>titulacion@pukllavirtual.edu.pe</code> con los 2 PDFs adjuntos.</div>
+                                            <button type="submit" class="btn tp-btn"><i class="fas fa-paper-plane mr-1"></i>Enviar reportes por correo</button>
                                         </form>
                                         @if ($r->origen === 'sistema')
                                             <details class="mt-2 px-3 pb-3">
