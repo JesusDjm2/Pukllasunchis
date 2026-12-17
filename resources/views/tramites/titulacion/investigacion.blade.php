@@ -44,6 +44,14 @@
                     Tiene relación con los principales ejes planteados en el plan de estudios, el graduando debe demostrar que domina los aspectos desarrollados en el currículo. El TI supone el desarrollo de aptitudes y habilidades relacionadas con el perfil de egreso y el planteamiento de un tema preciso a analizar relacionado con situaciones detectadas en la realidad educativa. El desarrollo del TI incluye la revisión de la literatura actualizada, una metodología de análisis de la información recolectada y una exposición de resultados. Conduce a la obtención del Grado de Bachiller en Educación. El TI se elabora de forma progresiva y se debe cumplir con la estructura solicitada por la escuela en su guía de investigación.
                 </p>
 
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/tramites-ti.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Trabajo de Investigación (TI) nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa Trabajo de Investigación (TI) nisqa ruwaymanta chaynallataq Bachiller grado tarinamanta Runasimipi willakuymi, runasimipi rimaqkunapaq wakichisqa.',
+                    'descarga' => 'Trabajo-de-Investigacion-TI-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <!-- Hitos Paso a Paso TI -->
                 <h3 class="mt-4 linea-debajo">Requisitos para la Obtención del Grado de Bachiller:</h3>
                 <p>
