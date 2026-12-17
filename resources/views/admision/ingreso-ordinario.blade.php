@@ -147,9 +147,16 @@
                             lugar en el <strong>mes de marzo</strong>.
                         </p>
                     </div>
-
-
                 </div>
+
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/admision-ordinario.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Información sobre Admisión Ordinario en Quechua',
+                    'descripcion' => 'Este es un audio informativo sobre el proceso de Admisión Ordinario en lengua quechua (Runasimi), pensado para nuestros postulantes quechuahablantes.',
+                    'descarga' => 'Admision-Ordinario-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <h3 class="linea-debajo">Requisitos de inscripción:</h3>
                 <p>
                     Para inscribirte y tener derecho al proceso de evaluación (en marzo) debes:
