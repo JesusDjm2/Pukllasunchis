@@ -92,6 +92,8 @@ class AreasTitulacion
         'solicitudes-rd-ti.atender' => self::AMBAS,
         'solicitudes-rd-ti.observar' => self::AMBAS,
         'solicitudes-rd-ti.correo' => self::SECRETARIA,
+        'solicitudes-rd-tesis.atender' => self::SECRETARIA,
+        'solicitudes-rd-tesis.observar' => self::SECRETARIA,
         'solicitudes-repositorio-ti.atender' => self::AMBAS,
         'solicitudes-repositorio-ti.observar' => self::AMBAS,
         'solicitudes-revision-ti.importar' => self::SOLO_SUPER_ADMIN,

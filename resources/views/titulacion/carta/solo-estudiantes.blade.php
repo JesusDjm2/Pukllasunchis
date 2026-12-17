@@ -69,6 +69,17 @@
             'ruta' => route('titulacion.solicitudes-revision-tesis.index'),
             'boton' => 'Ver solicitudes de revisión de Tesis',
         ],
+        'rd-tesis' => [
+            'titulo' => 'R.D. de Sustentación de Tesis',
+            'kicker' => 'Proceso de titulación · Licenciatura',
+            'h1' => 'Solicitud de emisión de R.D. de aprobación de sustentación de Tesis',
+            'sub' => 'Formulario con el que los tesistas, tras sustentar su Tesis, solicitan la Resolución Directoral de aprobación.',
+            'cuando' => 'cuando ya sustentaron su Tesis y cuentan con su Acta de sustentación.',
+            'bandeja' => 'Solicitudes de R.D. de Sustentación de Tesis',
+            'area' => 'Secretaría',
+            'ruta' => route('titulacion.solicitudes-rd-tesis.index'),
+            'boton' => 'Ver solicitudes de R.D. de Tesis',
+        ],
         'rd-ti' => [
             'titulo' => 'R.D. de aprobación de TI',
             'kicker' => 'Proceso de titulación · Trabajo de Investigación',

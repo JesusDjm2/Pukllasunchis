@@ -47,6 +47,11 @@ return [
     'rd_ti_alumnos' => (bool) env('TITULACION_RD_TI_ALUMNOS', true),
 
     /*
+     * Solicitud de R.D. de aprobación de sustentación de Tesis (cód. 33) desde la intranet del alumno.
+     */
+    'rd_tesis_alumnos' => (bool) env('TITULACION_RD_TESIS_ALUMNOS', true),
+
+    /*
      * Solicitud de registro en el Repositorio Institucional Digital (cód. 19) desde la intranet del alumno.
      */
     'repositorio_ti_alumnos' => (bool) env('TITULACION_REPOSITORIO_TI_ALUMNOS', true),
@@ -326,7 +331,9 @@ return [
                 'Tras aprobar tu sustentación, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de solicitud de R.D. adjuntando el acta de sustentación, informe y boleta.',
             ],
-            'formulario' => ['Solicitar R.D. de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSc8k02uEAuRt9OdrGpj1Xe6OIBdXXCZ2j7pNToBxhdktq_smQ/viewform'],
+            'formulario' => env('TITULACION_RD_TESIS_ALUMNOS', true)
+                ? ['Solicitar R.D. de sustentación', 'mi-titulacion.rd-tesis']
+                : ['Solicitar R.D. de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSc8k02uEAuRt9OdrGpj1Xe6OIBdXXCZ2j7pNToBxhdktq_smQ/viewform'],
             'adjuntar' => [
                 'Acta oficial de sustentación firmada por el jurado',
                 'Informe de Tesis Apta',

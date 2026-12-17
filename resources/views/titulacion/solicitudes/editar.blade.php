@@ -19,6 +19,8 @@
             Solicitud::REVISION_TESIS => 'Revisión de Tesis (Dictaminantes)',
             Solicitud::FECHA_EXPOSICION => 'Fecha de exposición de TI',
             Solicitud::FECHA_SUSTENTACION => 'Fecha de sustentación de Tesis',
+            Solicitud::RD_TESIS => 'R.D. de Sustentación de Tesis',
+            Solicitud::RD_TI => 'R.D. de aprobación de TI',
             default => 'Solicitud',
         };
         $ediciones = collect($s->datos['ediciones'] ?? [])->reverse();

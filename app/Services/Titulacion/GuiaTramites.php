@@ -117,6 +117,7 @@ class GuiaTramites
                 'dictamen_tesis' => [\App\Models\Titulacion\Solicitud::REVISION_TESIS, 'tu solicitud de revisión de Tesis', 'Corregir y reenviar solicitud', 'el Área de Investigación'],
                 'fecha_exposicion' => [\App\Models\Titulacion\Solicitud::FECHA_EXPOSICION, 'tu solicitud de fecha de exposición', 'Corregir y reenviar solicitud', 'el Área de Investigación'],
                 'rd_ti' => [\App\Models\Titulacion\Solicitud::RD_TI, 'tu solicitud de R.D. de aprobación de TI', 'Corregir y reenviar solicitud', 'Secretaría'],
+                'rd_tesis' => [\App\Models\Titulacion\Solicitud::RD_TESIS, 'tu solicitud de R.D. de sustentación de Tesis', 'Corregir y reenviar solicitud', 'Secretaría'],
                 'repositorio' => [\App\Models\Titulacion\Solicitud::REPOSITORIO_TI, 'tu solicitud de registro en el Repositorio', 'Corregir y reenviar solicitud', 'el Área de Investigación'],
             ];
             foreach ($mapaSolicitudes as $clave => [$tipoSol, $etiqueta, $btnCorregir, $area]) {

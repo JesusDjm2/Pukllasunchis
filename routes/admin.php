@@ -79,7 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'acta_sustentacion', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
     // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
     Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
         ->name('mi-titulacion.revision-ti');
@@ -99,6 +99,10 @@ Route::middleware('auth')->group(function () {
         ->name('mi-titulacion.rd-ti');
     Route::post('/mi-titulacion/rd-ti', [App\Http\Controllers\Titulacion\MiSolicitudRdTiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.rd-ti.enviar');
+    Route::get('/mi-titulacion/rd-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRdTesisController::class, 'crear'])
+        ->name('mi-titulacion.rd-tesis');
+    Route::post('/mi-titulacion/rd-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRdTesisController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.rd-tesis.enviar');
     // Solicitud de registro en el Repositorio Institucional Digital (cód. 19).
     Route::get('/mi-titulacion/repositorio-ti', [App\Http\Controllers\Titulacion\MiSolicitudRepositorioTiController::class, 'crear'])
         ->name('mi-titulacion.repositorio-ti');
@@ -775,6 +779,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarPrevia'])->name('solicitudes-fecha-exposicion.importar.previa');
             Route::get('/solicitudes-fecha-exposicion/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarVista'])->name('solicitudes-fecha-exposicion.importar.vista');
             Route::post('/solicitudes-fecha-exposicion/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarAplicar'])->name('solicitudes-fecha-exposicion.importar.aplicar');
+            // Solicitudes de R.D. de aprobación de sustentación de Tesis (cód. 33).
+            Route::get('/solicitudes-rd-tesis', [App\Http\Controllers\Titulacion\SolicitudRdTesisController::class, 'index'])->name('solicitudes-rd-tesis.index');
+            Route::post('/solicitudes-rd-tesis/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRdTesisController::class, 'atender'])->name('solicitudes-rd-tesis.atender');
+            Route::post('/solicitudes-rd-tesis/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRdTesisController::class, 'observar'])->name('solicitudes-rd-tesis.observar');
             // Solicitudes de R.D. de aprobación del TI (cód. 17).
             Route::get('/solicitudes-rd-ti', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'index'])->name('solicitudes-rd-ti.index');
             Route::post('/solicitudes-rd-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'atender'])->name('solicitudes-rd-ti.atender');

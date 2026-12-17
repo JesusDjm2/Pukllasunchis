@@ -510,6 +510,33 @@
             </a>
         @endif
 
+        {{-- ── Solicitud de R.D. de aprobación de sustentación de Tesis (cód. 33) ── --}}
+        @php
+            $mostrarRdTesis = ! $ptiVencido
+                && config('titulacion.rd_tesis_alumnos')
+                && ($avance->hitos['tesis_sustentada']['logrado'] || $avance->hitos['tesis_fecha']['logrado'])
+                && ! $avance->hitos['tesis_aprobada']['logrado'];
+            $rdTesisUltima = $mostrarRdTesis ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::RD_TESIS, $persona)->first() : null;
+        @endphp
+        @if ($mostrarRdTesis)
+            @php
+                [$rdtClase, $rdtIcono, $rdtTexto, $rdtBoton] = match ($rdTesisUltima?->estado) {
+                    'recibida' => ['is-info', 'fa-hourglass-half', 'Tu solicitud de R.D. de sustentación de Tesis está por atender.', 'Ver mi solicitud'],
+                    'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de R.D. de sustentación de Tesis fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    'atendida' => ['is-ok', 'fa-gavel', 'Tu solicitud de R.D. de sustentación de Tesis fue atendida por Secretaría.', 'Ver detalles'],
+                    default => ['', 'fa-gavel', 'Tras sustentar tu Tesis, solicita la R.D. de aprobación (cód. 33).', 'Solicitar R.D. de Sustentación'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.rd-tesis') }}" class="mt-carta {{ $rdtClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $rdtIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">R.D. de Sustentación de Tesis · Cód. 33</span>
+                    <span>{{ $rdtTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $rdtBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Solicitud de R.D. de aprobación de TI: con el TI abierto (carta aprobada) y hasta que tenga la RD de aprobación de TI. ── --}}
         @php
             $mostrarRdTi = ! $ptiVencido && config('titulacion.rd_ti_alumnos') && $avance->hitos['pti_carta']['logrado'] && ! $avance->hitos['ti_aprobado']['logrado'];
