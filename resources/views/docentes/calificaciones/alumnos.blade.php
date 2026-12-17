@@ -551,19 +551,23 @@
                                         </td>
                                         @foreach ($competenciasSeleccionadas as $compIndex => $competencia)
                                             @php
-                                                $valoracionActualP2 = old(
+                                                $rawValP2 = old(
                                                     "alumnos.{$alumno->id}.periodo2.valoracion_" . ($compIndex + 1),
                                                     $periodo2Alumno?->{'valoracion_' . ($compIndex + 1)} ?? null,
                                                 );
+                                                $valoracionActualP2 = is_numeric($rawValP2)
+                                                    ? (int) round((float) $rawValP2)
+                                                    : (array_search(mb_strtolower(trim((string) $rawValP2)), array_map('mb_strtolower', $valoracionTextoMap)) ?: 0);
                                             @endphp
                                             <td style="vertical-align: middle; border-bottom: 1px solid #39779b;">
                                                 <select class="form-control form-control-sm select-competencia"
+                                                    autocomplete="off"
                                                     name="alumnos[{{ $alumno->id }}][periodo2][valoracion_{{ $compIndex + 1 }}]"
                                                     {{ ($esInhabilitado || $noMatriculado) ? 'disabled' : '' }}>
-                                                    <option value="0" selected>Seleccionar</option>
+                                                    <option value="0" {{ ! in_array($valoracionActualP2, [1, 2, 3, 4, 5], true) ? 'selected' : '' }}>Seleccionar</option>
                                                     @foreach ($valoracionTextoMap as $valor => $texto)
                                                         <option value="{{ $valor }}"
-                                                            {{ (string) $valoracionActualP2 === (string) $valor ? 'selected' : '' }}>
+                                                            {{ $valoracionActualP2 === (int) $valor ? 'selected' : '' }}>
                                                             {{ $texto }}
                                                         </option>
                                                     @endforeach
@@ -610,19 +614,23 @@
                                         </td>
                                         @foreach ($competenciasSeleccionadas as $compIndex => $competencia)
                                             @php
-                                                $valoracionActualP3 = old(
+                                                $rawValP3 = old(
                                                     "alumnos.{$alumno->id}.periodo3.valoracion_" . ($compIndex + 1),
                                                     $periodo3Alumno?->{'valoracion_' . ($compIndex + 1)} ?? null,
                                                 );
+                                                $valoracionActualP3 = is_numeric($rawValP3)
+                                                    ? (int) round((float) $rawValP3)
+                                                    : (array_search(mb_strtolower(trim((string) $rawValP3)), array_map('mb_strtolower', $valoracionTextoMap)) ?: 0);
                                             @endphp
                                             <td style="border-bottom: 1px solid #39779b">
                                                 <select class="form-control form-control-sm select-competencia"
+                                                    autocomplete="off"
                                                     name="alumnos[{{ $alumno->id }}][periodo3][valoracion_{{ $compIndex + 1 }}]"
                                                     {{ ($esInhabilitado || $noMatriculado) ? 'disabled' : '' }}>
-                                                    <option value="0" selected>Seleccionar</option>
+                                                    <option value="0" {{ ! in_array($valoracionActualP3, [1, 2, 3, 4, 5], true) ? 'selected' : '' }}>Seleccionar</option>
                                                     @foreach ($valoracionTextoMap as $valor => $texto)
                                                         <option value="{{ $valor }}"
-                                                            {{ (string) $valoracionActualP3 === (string) $valor ? 'selected' : '' }}>
+                                                            {{ $valoracionActualP3 === (int) $valor ? 'selected' : '' }}>
                                                             {{ $texto }}
                                                         </option>
                                                     @endforeach
