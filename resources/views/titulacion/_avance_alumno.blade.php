@@ -403,6 +403,33 @@
             </div>
         @endif
 
+        {{-- ── Solicitud de Revisión de Tesis por Dictaminantes (cód. 32) ── --}}
+        @php
+            $mostrarRtes = ! $ptiVencido
+                && config('titulacion.revision_tesis_alumnos')
+                && ($avance->hitos['bachiller']['logrado'] || $avance->hitos['ti_aprobado']['logrado'])
+                && ! $avance->hitos['tesis_sustentada']['logrado'];
+            $rtesUltima = $mostrarRtes ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::REVISION_TESIS, $persona)->first() : null;
+        @endphp
+        @if ($mostrarRtes)
+            @php
+                [$rtesClase, $rtesIcono, $rtesTexto, $rtesBoton] = match ($rtesUltima?->estado) {
+                    'recibida' => ['is-info', 'fa-hourglass-half', 'Tu solicitud de revisión de Tesis por dictaminantes está en curso.', 'Ver mi solicitud'],
+                    'observada' => ['is-warn', 'fa-exclamation-circle', 'Tu solicitud de revisión de Tesis fue observada: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                    'atendida' => ['is-ok', 'fa-user-check', 'Tu revisión de Tesis fue atendida por Investigación.', 'Ver respuesta / nuevo dictamen'],
+                    default => ['', 'fa-user-check', 'Solicita la designación y revisión de tu Tesis por docentes dictaminantes (cód. 32).', 'Solicitar revisión de Tesis'],
+                };
+            @endphp
+            <a href="{{ route('mi-titulacion.revision-tesis') }}" class="mt-carta {{ $rtesClase }}">
+                <span class="mt-carta__icono"><i class="fas {{ $rtesIcono }}"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">Revisión de Tesis (Dictaminantes) · Cód. 32</span>
+                    <span>{{ $rtesTexto }}</span>
+                </span>
+                <span class="mt-carta__boton">{{ $rtesBoton }} <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+
         {{-- ── Solicitud de fecha y hora de sustentación de Tesis (cód. 21) ── --}}
         @php
             $mostrarFs = ! $ptiVencido

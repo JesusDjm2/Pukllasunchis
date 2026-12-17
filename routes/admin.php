@@ -79,12 +79,16 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
     // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
     Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
         ->name('mi-titulacion.revision-ti');
     Route::post('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.revision-ti.enviar');
+    Route::get('/mi-titulacion/revision-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTesisController::class, 'crear'])
+        ->name('mi-titulacion.revision-tesis');
+    Route::post('/mi-titulacion/revision-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTesisController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.revision-tesis.enviar');
     // Solicitud de asignación de fecha de exposición pública del TI (cód. 55).
     Route::get('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'crear'])
         ->name('mi-titulacion.fecha-exposicion');
@@ -751,6 +755,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-revision-ti', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'index'])->name('solicitudes-revision-ti.index');
             Route::post('/solicitudes-revision-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'atender'])->name('solicitudes-revision-ti.atender');
             Route::post('/solicitudes-revision-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'observar'])->name('solicitudes-revision-ti.observar');
+            // Solicitudes de revisión de Tesis por Docentes Dictaminantes (cód. 32).
+            Route::get('/solicitudes-revision-tesis', [App\Http\Controllers\Titulacion\SolicitudRevisionTesisController::class, 'index'])->name('solicitudes-revision-tesis.index');
+            Route::post('/solicitudes-revision-tesis/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTesisController::class, 'atender'])->name('solicitudes-revision-tesis.atender');
+            Route::post('/solicitudes-revision-tesis/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTesisController::class, 'observar'])->name('solicitudes-revision-tesis.observar');
             Route::get('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarForm'])->name('solicitudes-revision-ti.importar');
             Route::post('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarPrevia'])->name('solicitudes-revision-ti.importar.previa');
             Route::get('/solicitudes-revision-ti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarVista'])->name('solicitudes-revision-ti.importar.vista');

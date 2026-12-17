@@ -16,6 +16,7 @@
             Solicitud::ORIGINALIDAD => 'Revisión de originalidad',
             Solicitud::AMPLIACION_PTI => 'Ampliación de plazo de PTI',
             Solicitud::REVISION_TI => 'Revisión del TI por asesor/a',
+            Solicitud::REVISION_TESIS => 'Revisión de Tesis (Dictaminantes)',
             Solicitud::FECHA_EXPOSICION => 'Fecha de exposición de TI',
             Solicitud::FECHA_SUSTENTACION => 'Fecha de sustentación de Tesis',
             default => 'Solicitud',

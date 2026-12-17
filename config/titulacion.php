@@ -25,6 +25,11 @@ return [
     'revision_ti_alumnos' => (bool) env('TITULACION_REVISION_TI_ALUMNOS', true),
 
     /*
+     * Solicitud de revisión de Tesis por Docentes Dictaminantes (cód. 32) desde la intranet del alumno.
+     */
+    'revision_tesis_alumnos' => (bool) env('TITULACION_REVISION_TESIS_ALUMNOS', true),
+
+    /*
      * Solicitud de fecha de exposición pública del TI (cód. 55) desde la intranet del alumno.
      * Para volver al formulario de Google sin subir código: TITULACION_FECHA_EXPOSICION_ALUMNOS=false en el .env.
      */
@@ -284,7 +289,9 @@ return [
                 'Con tu reporte Turnitin aprobado (≤ 20 %), haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de revisión por dictaminantes adjuntando tu tesis, reporte Turnitin y boleta.',
             ],
-            'formulario' => ['Solicitar revisión de dictaminantes', 'https://docs.google.com/forms/d/e/1FAIpQLSfU1nSpAs5WnyxP6rcmsQ8DIZlwetYSLyWRTqJ1srFtVCo5HQ/viewform'],
+            'formulario' => env('TITULACION_REVISION_TESIS_ALUMNOS', true)
+                ? ['Solicitar revisión de dictaminantes', 'mi-titulacion.revision-tesis']
+                : ['Solicitar revisión de dictaminantes', 'https://docs.google.com/forms/d/e/1FAIpQLSfU1nSpAs5WnyxP6rcmsQ8DIZlwetYSLyWRTqJ1srFtVCo5HQ/viewform'],
             'adjuntar' => [
                 'Tesis completa en Word (.docx)',
                 'Reporte de originalidad Turnitin adjunto (≤ 20 % de similitud)',

@@ -195,10 +195,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Como resultado, recibirás en tu correo institucional el <strong>Informe de Tesis Apta</strong> para solicitar fecha de sustentación.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfU1nSpAs5WnyxP6rcmsQ8DIZlwetYSLyWRTqJ1srFtVCo5HQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar Revisión de Dictaminantes
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRevisionTesisController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.revision-tesis') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-user-check"></i> Solicitar Revisión de Dictaminantes
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalRevisionTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -660,6 +666,7 @@
         </div>
     </div>
 @include('tramites.titulacion._modal_originalidad', ['etapa' => 'tesis'])
+@include('tramites.titulacion._modal_revision_tesis')
 @include('tramites.titulacion._modal_fecha_sustentacion')
 @include('tramites.titulacion._modal_repositorio_ti', ['etapa' => 'tesis'])
 @endsection

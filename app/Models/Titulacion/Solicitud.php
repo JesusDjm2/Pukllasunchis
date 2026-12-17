@@ -58,6 +58,21 @@ class Solicitud extends Model
     /** Pago en Caja Cusco de la fecha de exposición del TI: [código, monto, concepto]. */
     public const PAGO_FECHA_EXPOSICION = [55, 50.00, 'FECHA DE EXPOSICIÓN DE TI'];
 
+    /** Revisión de Tesis por Docentes Dictaminantes (designación y dictamen, cód. 32). */
+    public const REVISION_TESIS = 'revision_tesis';
+
+    /** Concepto y monto oficial para Revisión de Tesis [código, monto, concepto]. */
+    public const PAGO_REVISION_TESIS = [32, 100.00, 'REVISIÓN DE TESIS'];
+
+    /** Días hábiles de atención para la revisión de Tesis por dictaminantes. */
+    public const DIAS_REVISION_TESIS = 60;
+
+    /** Dictaminante solicitado en Revisión de Tesis. */
+    public const DICTAMINANTES_SOLICITADOS = [
+        'primero' => 'Primer dictaminante (Asesor)',
+        'segundo' => 'Segundo dictaminante',
+    ];
+
     /** Solicitud de asignación de fecha y hora de sustentación de Tesis (cód. 21). */
     public const FECHA_SUSTENTACION = 'fecha_sustentacion';
 
@@ -264,13 +279,13 @@ class Solicitud extends Model
      * Campos con archivos: 'archivo' y 'comprobante' (columnas); en datos, 'reporte' (Turnitin que sube quien
      * atiende), en la revisión del TI 'originalidad', 'fotos' e 'informe', y en fecha de exposición 'diapositivas'.
      */
-    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta'];
+    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos'];
 
     public function valorArchivo(string $campo): ?string
     {
         return match ($campo) {
             'archivo', 'comprobante' => $this->{$campo},
-            'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta' => $this->datos[$campo] ?? null,
+            'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos' => $this->datos[$campo] ?? null,
             default => null,
         };
     }

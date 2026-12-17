@@ -502,6 +502,14 @@
                         'R.D. de aprobación de TI', 'fa-gavel', 'bg-primary',
                         ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita la R.D. de aprobación de su Trabajo de Investigación',
                     ],
+                    \App\Notifications\TitulacionRevisionTesisSolicitada::class => [
+                        'Revisión de Tesis', 'fa-user-check', 'bg-primary',
+                        ($n->data['alumno_nombre'] ?? 'Un tesista').' solicita revisión de Tesis por dictaminantes',
+                    ],
+                    \App\Notifications\TitulacionRevisionTesisAtendida::class => match ($n->data['estado'] ?? '') {
+                        'observada' => ['Revisión de Tesis', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de revisión de Tesis fue observada: revísala y envíala de nuevo'],
+                        default => ['Revisión de Tesis', 'fa-user-check', ($n->data['resultado'] ?? '') === 'apto' ? 'bg-success' : 'bg-info', ($n->data['resultado'] ?? '') === 'apto' ? 'Tu Tesis fue calificada como Apta' : 'El Área de Investigación respondió tu revisión de Tesis'],
+                    },
                     \App\Notifications\TitulacionRdTiAtendida::class => match ($n->data['estado'] ?? '') {
                         'observada' => ['R.D. de aprobación de TI', 'fa-exclamation-circle', 'bg-warning', 'Tu solicitud de R.D. de aprobación de TI fue observada: revísala y envíala de nuevo'],
                         default => ['R.D. de aprobación de TI', 'fa-gavel', 'bg-success', 'Tu solicitud de R.D. de aprobación de TI fue atendida'.(! empty($n->data['numero_rd']) ? ' (R.D. '.$n->data['numero_rd'].')' : '')],

@@ -58,6 +58,17 @@
             'ruta' => route('titulacion.solicitudes-fecha-sustentacion.index'),
             'boton' => 'Ver solicitudes de fecha de sustentación',
         ],
+        'revision-tesis' => [
+            'titulo' => 'Revisión de Tesis (Dictaminantes)',
+            'kicker' => 'Proceso de titulación · Licenciatura',
+            'h1' => 'Solicitud de Revisión de Tesis por Docentes Dictaminantes',
+            'sub' => 'Formulario con el que los bachilleres solicitan la designación y revisión de su Tesis por docentes dictaminantes.',
+            'cuando' => 'cuando ya tienen el grado de Bachiller o su Tesis lista para dictamen.',
+            'bandeja' => 'Solicitudes de revisión de Tesis',
+            'area' => 'el Área de Investigación',
+            'ruta' => route('titulacion.solicitudes-revision-tesis.index'),
+            'boton' => 'Ver solicitudes de revisión de Tesis',
+        ],
         'rd-ti' => [
             'titulo' => 'R.D. de aprobación de TI',
             'kicker' => 'Proceso de titulación · Trabajo de Investigación',

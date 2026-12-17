@@ -27,6 +27,7 @@ class NotificacionesPorRol
         \App\Notifications\TitulacionFechaExposicionSolicitada::class,
         \App\Notifications\TitulacionFechaSustentacionSolicitada::class,
         \App\Notifications\TitulacionRdTiSolicitada::class,
+        \App\Notifications\TitulacionRevisionTesisSolicitada::class,
         \App\Notifications\TitulacionRepositorioTiSolicitada::class,
     ];
 
