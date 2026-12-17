@@ -152,8 +152,8 @@
                 @include('partials.audio-quechua', [
                     'src' => asset('audio/quechua/admision-ordinario.mp3'),
                     'etiqueta' => 'Runasimipi · Audio en Quechua',
-                    'titulo' => 'Información sobre Admisión Ordinario en Quechua',
-                    'descripcion' => 'Este es un audio informativo sobre el proceso de Admisión Ordinario en lengua quechua (Runasimi), pensado para nuestros postulantes quechuahablantes.',
+                    'titulo' => 'Admisión Ordinario nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa Admisión Ordinario nisqa haykuy puririyninmanta Runasimipi willakuymi, runasimipi rimaq haykuqkunapaq wakichisqa.',
                     'descarga' => 'Admision-Ordinario-Quechua-Pukllasunchis.mp3',
                 ])
 
