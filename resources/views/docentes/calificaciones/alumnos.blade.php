@@ -6,12 +6,77 @@
             pointer-events: none;
         }
 
-        .table thead {
+        .pk-cal-card {
+            background: #fff;
+            border: 1px solid rgba(15, 23, 42, .08);
+            border-radius: 14px;
+            box-shadow: 0 4px 20px rgba(15, 23, 42, .06);
+            padding: 1rem 1.15rem;
+            margin-bottom: 1.5rem;
+        }
+        body.dark-mode .pk-cal-card { background: #161b22; border-color: #30363d; box-shadow: none; }
+        body.dim-mode .pk-cal-card { background: var(--lm-superficie); border-color: var(--lm-borde); box-shadow: none; }
+
+        .pk-cal-table-wrap {
+            max-height: 66vh;
+            overflow: auto;
+            border-radius: 12px;
+            border: 1px solid rgba(15, 23, 42, .08);
+        }
+        body.dark-mode .pk-cal-table-wrap { border-color: #30363d; }
+
+        table.docente-cal-table {
+            margin-bottom: 0;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: .82rem;
+        }
+        table.docente-cal-table thead th {
             position: sticky;
             top: 0;
             z-index: 10;
-            background-color: #343a40;
-            color: white;
+            background: #253449 !important;
+            color: rgba(255, 255, 255, .94) !important;
+            border-color: rgba(255, 255, 255, .12) !important;
+            font-size: .74rem;
+            font-weight: 700;
+            padding: .6rem .55rem;
+        }
+        table.docente-cal-table thead tr:last-child th {
+            border-bottom: 2px solid #cd9244 !important;
+        }
+        table.docente-cal-table tbody td {
+            border-color: rgba(15, 23, 42, .07) !important;
+            padding: .5rem .55rem;
+            vertical-align: middle;
+        }
+        table.docente-cal-table .select-competencia {
+            border-radius: 8px;
+            border-color: #cbd5e1;
+            font-weight: 600;
+            font-size: .8rem;
+            min-width: 118px;
+        }
+        table.docente-cal-table .select-competencia:focus {
+            border-color: #cd9244;
+            box-shadow: 0 0 0 .18rem rgba(205, 146, 68, .2);
+        }
+        table.docente-cal-table .valoracion-curso,
+        table.docente-cal-table .calificacion-curso,
+        table.docente-cal-table .calificacion-sistema {
+            background: #f8fafc !important;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            font-weight: 700;
+            color: #1e293b;
+            font-size: .8rem;
+        }
+        body.dark-mode table.docente-cal-table .valoracion-curso,
+        body.dark-mode table.docente-cal-table .calificacion-curso,
+        body.dark-mode table.docente-cal-table .calificacion-sistema {
+            background: #0d1117 !important;
+            border-color: #30363d;
+            color: #e6e8ef;
         }
 
         .alumno-identidad {
@@ -19,52 +84,59 @@
             align-items: center;
             gap: 0.65rem;
             text-align: left;
+            min-width: 195px;
         }
 
         .alumno-foto-btn {
             border: 0;
             background: transparent;
             padding: 0;
-            border-radius: 999px;
+            border-radius: 10px;
             line-height: 0;
             cursor: pointer;
+            flex-shrink: 0;
+            width: 38px;
+            height: 38px;
+            overflow: hidden;
         }
 
         .alumno-foto-btn:focus {
-            outline: 2px solid #4e73df;
+            outline: 2px solid #cd9244;
             outline-offset: 2px;
         }
 
         .alumno-foto-thumb {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
             object-fit: cover;
-            border: 2px solid #d6dde8;
+            display: block;
+            border: 1px solid #d6dde8;
             transition: transform .2s ease, border-color .2s ease;
         }
 
         .alumno-foto-btn:hover .alumno-foto-thumb {
-            transform: scale(1.07);
-            border-color: #4e73df;
+            transform: scale(1.06);
+            border-color: #cd9244;
         }
 
         .alumno-foto-placeholder {
-            width: 42px;
-            height: 42px;
-            border-radius: 50%;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            border: 2px dashed #c6cfdd;
+            border: 1px dashed #cbd5e1;
             background: #f8fafd;
-            color: #8a96a8;
+            color: #64748b;
             flex-shrink: 0;
         }
 
         .alumno-identidad-nombre {
             font-weight: 700;
-            line-height: 1.2;
+            font-size: .82rem;
+            line-height: 1.25;
         }
 
         .alumno-identidad-badges .badge {
@@ -138,21 +210,24 @@
             }
         }
 
-        /* ── Rediseño premium: leyenda, pestañas, barra de guardado, filas ── */
+        /* ── Rediseño senior: pestañas segmentadas, barra de guardado, filas ── */
         .docente-cal-savebar {
             position: sticky;
-            top: 0.5rem;
+            top: 0.4rem;
             z-index: 30;
             display: flex;
-            justify-content: center;
+            justify-content: flex-end;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .5rem;
             margin-bottom: 0.65rem;
         }
 
         .docente-cal-savebar .btn {
-            border-radius: 999px;
-            padding: 0.5rem 1.5rem;
+            border-radius: 10px;
+            padding: 0.48rem 1.25rem;
             font-weight: 700;
-            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
         }
 
         .docente-cal-savebar .btn.is-guardando {
@@ -161,13 +236,30 @@
         }
 
         table.docente-cal-table tbody tr:hover {
-            background-color: rgba(78, 115, 223, 0.05);
+            background-color: rgba(205, 146, 68, 0.05);
         }
 
+        .docente-cal-periodo-tabs .btn-group {
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 12px;
+            gap: 4px;
+        }
+        body.dark-mode .docente-cal-periodo-tabs .btn-group { background: #0d1117; }
+
         .docente-cal-periodo-tabs .btn {
-            border-radius: 999px;
-            font-weight: 600;
-            padding: 0.4rem 1.15rem;
+            border: 0 !important;
+            border-radius: 9px !important;
+            font-weight: 700;
+            font-size: .84rem;
+            padding: 0.42rem 1.2rem;
+            color: #475569;
+            background: transparent;
+        }
+        .docente-cal-periodo-tabs .btn.active {
+            background: #253449 !important;
+            color: #fff !important;
+            box-shadow: 0 2px 8px rgba(37, 52, 73, .25);
         }
     </style>
     <div class="container-fluid docente-ui-page">
@@ -212,28 +304,26 @@
                 @endif
             </div>
         </div>
-        <div class="row pb-5">
-            <div class="col-lg-12">
-                <div class="text-center mb-3 docente-cal-periodo-tabs">
+        <div class="pk-cal-card">
+            <div class="d-flex flex-wrap align-items-center justify-content-between mb-2" style="gap:.75rem;">
+                <div class="docente-cal-periodo-tabs">
                     <div class="btn-group" role="group" aria-label="Controles de Periodo">
-                        <button type="button" class="btn btn-outline-primary btn-sm active" id="btnPeriodoUno">Parcial
-                            1</button>
-                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPeriodoDos">Parcial 2 /
-                            Desempeño</button>
+                        <button type="button" class="btn btn-sm active" id="btnPeriodoUno">Parcial 1</button>
+                        <button type="button" class="btn btn-sm" id="btnPeriodoDos">Parcial 2 / Desempeño</button>
                     </div>
                 </div>
             </div>
-            <div id="tablaPeriodoUno" class="col-lg-12 table-responsive">
+            <div id="tablaPeriodoUno" class="table-responsive">
                 @include('docentes.calificaciones._aviso-ventana', ['parcial' => 1, 'etiqueta' => 'Parcial 1'])
-                <form action="{{ route('periodouno.storeBloque') }}" method="POST">
+                <form action="{{ route('periodouno.storeBloque') }}" method="POST" autocomplete="off">
                     @csrf
                     <input type="hidden" name="curso_id" value="{{ $curso->id }}">
                     <input type="hidden" name="docente_id" value="{{ $docente->id }}">
                     <div class="docente-cal-savebar">
-                        <button type="submit" class="btn btn-primary btn-sm mb-2" data-loading-text="Guardando…"><i class="fas fa-save mr-1"></i> Guardar/Actualizar Parcial 1</button>
+                        <button type="submit" class="btn btn-primary btn-sm" data-loading-text="Guardando…"><i class="fas fa-save mr-1"></i> Guardar/Actualizar Parcial 1</button>
                     </div>
-                    <div style="max-height: 550px; overflow-y: auto;">
-                        <table class="table table-hover table-bordered text-center docente-cal-table" style="font-size: 13px">
+                    <div class="pk-cal-table-wrap">
+                        <table class="table table-hover table-bordered text-center docente-cal-table">
                             <thead class="thead-dark">
                                 <tr>
                                     <th rowspan="2" class="text-center align-middle sortable">#</th>
@@ -288,9 +378,13 @@
                                                     <button type="button" class="alumno-foto-btn"
                                                         onclick='openAlumnoFotoCalif(@json($fotoAlumnoUrl), @json($nombreAlumno))'
                                                         title="Ver foto de {{ $nombreAlumno }}">
-                                                        <img src="{{ $fotoAlumnoUrl }}" alt="Foto de {{ $nombreAlumno }}"
-                                                            class="alumno-foto-thumb">
+                                                        <img src="{{ $fotoAlumnoUrl }}" alt="{{ $nombreAlumno }}"
+                                                            class="alumno-foto-thumb"
+                                                            onerror="this.style.display='none'; this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='inline-flex';">
                                                     </button>
+                                                    <span class="alumno-foto-placeholder" style="display:none;" title="Sin foto">
+                                                        <i class="fas fa-user"></i>
+                                                    </span>
                                                 @else
                                                     <span class="alumno-foto-placeholder" title="Sin foto">
                                                         <i class="fas fa-user"></i>
@@ -327,23 +421,26 @@
                                                     1 => 'Previo al Inicio',
                                                 ];
 
-                                                $valoracionActual = old(
+                                                $rawValP1 = old(
                                                     "alumnos.{$alumno->id}.valoracion_" . ($index + 1),
                                                     $calificacion->{'valoracion_' . ($index + 1)} ?? null,
                                                 );
+                                                $valoracionActual = is_numeric($rawValP1)
+                                                    ? (int) round((float) $rawValP1)
+                                                    : (array_search(mb_strtolower(trim((string) $rawValP1)), array_map('mb_strtolower', $valoracionTexto)) ?: 0);
                                             @endphp
 
                                             <input type="hidden" name="alumnos[{{ $alumno->id }}][competencias][]"
                                                 value="{{ $competencia->id }}">
                                             <td style="vertical-align: middle; border-bottom: 1px solid #39779b;">
                                                 <select class="form-control form-control-sm select-competencia"
-                                                    style="font-size: 0.95em"
+                                                    autocomplete="off"
                                                     name="alumnos[{{ $alumno->id }}][valoracion_{{ $index + 1 }}]"
                                                     {{ ($esInhabilitado || $noMatriculado) ? 'disabled' : '' }}>
-                                                    <option value="0" selected>Seleccionar</option>
+                                                    <option value="0" {{ ! in_array($valoracionActual, [1, 2, 3, 4, 5], true) ? 'selected' : '' }}>Seleccionar</option>
                                                     @foreach ($valoracionTexto as $valor => $texto)
                                                         <option value="{{ $valor }}"
-                                                            {{ (string) $valoracionActual === (string) $valor ? 'selected' : '' }}>
+                                                            {{ $valoracionActual === (int) $valor ? 'selected' : '' }}>
                                                             {{ $texto }}
                                                         </option>
                                                     @endforeach
@@ -394,17 +491,17 @@
                 </form>
             </div>
 
-            <div id="tablaCalificaciones" class="col-lg-12 table-responsive">
+            <div id="tablaCalificaciones" class="table-responsive">
                 @include('docentes.calificaciones._aviso-ventana', ['parcial' => 2, 'etiqueta' => 'Parcial 2 / Desempeño'])
-                <form action="{{ route('guardarPeriodo2yDesempenoEnBloque') }}" method="POST">
+                <form action="{{ route('guardarPeriodo2yDesempenoEnBloque') }}" method="POST" autocomplete="off">
                     @csrf
                     <input type="hidden" name="curso_id" value="{{ $curso->id }}">
                     <input type="hidden" name="docente_id" value="{{ $docente->id }}">
                     <div class="docente-cal-savebar">
-                        <button type="submit" class="btn btn-success btn-sm mb-2" data-loading-text="Guardando…"><i class="fas fa-save mr-1"></i> Guardar/Actualizar Parcial 2 y Desempeño</button>
+                        <button type="submit" class="btn btn-success btn-sm" data-loading-text="Guardando…"><i class="fas fa-save mr-1"></i> Guardar/Actualizar Parcial 2 y Desempeño</button>
                     </div>
-                    <div style="max-height: 550px; overflow-y: auto;">
-                        <table class="table table-hover table-bordered text-center docente-cal-table" style="font-size: 13px">
+                    <div class="pk-cal-table-wrap">
+                        <table class="table table-hover table-bordered text-center docente-cal-table">
                             <thead class="thead-dark">
                                 <tr>
                                     <th rowspan="2" class="text-center align-middle sortable">#</th>
@@ -479,9 +576,13 @@
                                                     <button type="button" class="alumno-foto-btn"
                                                         onclick='openAlumnoFotoCalif(@json($fotoAlumnoUrl), @json($nombreAlumno))'
                                                         title="Ver foto de {{ $nombreAlumno }}">
-                                                        <img src="{{ $fotoAlumnoUrl }}" alt="Foto de {{ $nombreAlumno }}"
-                                                            class="alumno-foto-thumb">
+                                                        <img src="{{ $fotoAlumnoUrl }}" alt="{{ $nombreAlumno }}"
+                                                            class="alumno-foto-thumb"
+                                                            onerror="this.style.display='none'; this.parentElement.style.display='none'; this.parentElement.nextElementSibling.style.display='inline-flex';">
                                                     </button>
+                                                    <span class="alumno-foto-placeholder" style="display:none;" title="Sin foto">
+                                                        <i class="fas fa-user"></i>
+                                                    </span>
                                                 @else
                                                     <span class="alumno-foto-placeholder" title="Sin foto">
                                                         <i class="fas fa-user"></i>
