@@ -24,7 +24,7 @@ class OriginalidadAtendidaMail extends Mailable
 
     public function envelope(): Envelope
     {
-        $desde = Remitente::direccion('investigacion');
+        $desde = Remitente::direccion('titulacion');
         $sim = $this->solicitud->similitud();
         $apto = $this->solicitud->esApto();
 
@@ -36,8 +36,8 @@ class OriginalidadAtendidaMail extends Mailable
         };
 
         return new Envelope(
-            from: new Address($desde, Remitente::nombre('investigacion')),
-            replyTo: [new Address($desde, Remitente::nombre('investigacion'))],
+            from: new Address($desde, Remitente::nombre('titulacion')),
+            replyTo: [new Address($desde, Remitente::nombre('titulacion'))],
             subject: $asunto,
         );
     }

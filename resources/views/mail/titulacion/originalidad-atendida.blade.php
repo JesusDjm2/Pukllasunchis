@@ -37,6 +37,6 @@ Adjuntamos el reporte de Turnitin en PDF. Deberás levantar las observaciones/si
 
 Atentamente,
 
-**Área de Investigación**<br>
+**Área de Titulación**<br>
 EESP Pukllasunchis
 </x-mail::message>

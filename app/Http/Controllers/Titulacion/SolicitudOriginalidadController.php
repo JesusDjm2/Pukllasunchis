@@ -168,7 +168,7 @@ class SolicitudOriginalidadController extends Controller
     private function avisarTesistas(Solicitud $s): void
     {
         $integrantes = User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get();
-        $mailer = Remitente::mailer('investigacion');
+        $mailer = Remitente::mailer('titulacion');
         $enviados = [];
 
         foreach ($integrantes as $u) {
