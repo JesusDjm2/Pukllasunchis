@@ -262,10 +262,6 @@
                                                         <label class="small font-weight-bold d-block mb-1">% de escritura con IA <span class="text-danger">*</span>
                                                             <input type="number" name="similitud_ia" step="0.01" min="0" max="100" required class="form-control form-control-sm mt-1 js-so-ia" placeholder="Ej.: 20">
                                                         </label>
-                                                        <div class="custom-control custom-checkbox mb-1">
-                                                            <input type="checkbox" class="custom-control-input js-so-iamenos" id="ia-menos-{{ $r->id }}" name="ia_menos_de" value="1">
-                                                            <label class="custom-control-label small" for="ia-menos-{{ $r->id }}">Mostrar como «Menos de X%»</label>
-                                                        </div>
                                                         <label class="small font-weight-bold d-block mb-0">Reporte de escritura con IA (PDF) <span class="text-danger">*</span>
                                                             <input type="file" name="reporte_ia" accept=".pdf,application/pdf" required class="form-control-file form-control-sm mt-1">
                                                         </label>
@@ -273,26 +269,18 @@
                                                 </div>
                                             </div>
 
-                                            <label class="small font-weight-bold d-block mb-2">Observación adicional <small class="text-muted font-weight-normal">(opcional, se incluye en el correo)</small>
-                                                <textarea name="mensaje" rows="2" maxlength="2000" class="form-control form-control-sm mt-1 js-so-obs" placeholder="Opcional: observación o indicación adicional antes de enviar el correo."></textarea>
+                                            <label class="small font-weight-bold d-block mb-2">Observación adicional <small class="text-muted font-weight-normal">(opcional)</small>
+                                                <textarea name="mensaje" rows="2" maxlength="2000" class="form-control form-control-sm mt-1 js-so-obs" placeholder="Opcional: observación adicional antes de enviar el correo."></textarea>
                                             </label>
 
-                                            <details class="mb-2 rounded p-2" style="border:1px solid var(--t-borde); background:var(--t-fondo-2);">
-                                                <summary class="small font-weight-bold" style="cursor:pointer;">
-                                                    <i class="fas fa-eye mr-1"></i>Vista previa del correo a enviarse
-                                                    <span class="badge badge-secondary ml-1 js-so-badge">Completa los %</span>
-                                                </summary>
-                                                <div class="mt-2 small" style="line-height:1.45;">
-                                                    <div><strong>Para:</strong> {{ $listaCorreos }}</div>
-                                                    <div><strong>Asunto:</strong> <span class="js-so-prev-asunto">—</span></div>
-                                                    <div><strong>Adjuntos:</strong> Reporte-Originalidad-Turnitin.pdf, Reporte-Escritura-IA-Turnitin.pdf</div>
-                                                    <hr class="my-2">
-                                                    <pre class="mb-0 js-so-prev-cuerpo" style="white-space:pre-wrap;font-family:inherit;font-size:.8rem;color:inherit;background:transparent;border:0;padding:0;"></pre>
-                                                </div>
-                                            </details>
-
                                             <div class="d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
-                                                <span class="small text-muted"><i class="fas fa-info-circle mr-1"></i>Apto si ambos son ≤ {{ $max }} %.</span>
+                                                <div class="d-flex align-items-center" style="gap:.5rem;">
+                                                    <button type="button" class="btn btn-sm tp-btn tp-btn--claro js-so-abrir-preview">
+                                                        <i class="fas fa-eye mr-1"></i>Vista previa del correo
+                                                        <span class="badge badge-secondary ml-1 js-so-badge">Completa los %</span>
+                                                    </button>
+                                                    <span class="small text-muted d-none d-md-inline"><i class="fas fa-info-circle mr-1"></i>Apto si ambos ≤ {{ $max }} %</span>
+                                                </div>
                                                 <button type="submit" class="btn btn-sm tp-btn"><i class="fas fa-paper-plane mr-1"></i>Enviar reportes por correo</button>
                                             </div>
                                         </form>
@@ -319,6 +307,28 @@
         </section>
     </div>
 
+    <div class="modal fade" id="modalPreviewTurnitin" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-envelope-open-text mr-2"></i>Vista previa del correo <span class="badge badge-secondary ml-1" id="soPrevBadge"></span></h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                </div>
+                <div class="modal-body small" style="line-height:1.5;">
+                    <div><strong>De:</strong> Titulación — EESP Pukllasunchis &lt;titulacion@pukllavirtual.edu.pe&gt;</div>
+                    <div><strong>Para:</strong> <span id="soPrevPara">—</span></div>
+                    <div><strong>Asunto:</strong> <span id="soPrevAsunto">—</span></div>
+                    <div><strong>Adjuntos:</strong> Reporte-Originalidad-Turnitin.pdf, Reporte-Escritura-IA-Turnitin.pdf</div>
+                    <hr class="my-2">
+                    <pre class="mb-0" id="soPrevCuerpo" style="white-space:pre-wrap;font-family:inherit;font-size:.85rem;color:inherit;background:transparent;border:0;padding:0;"></pre>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm tp-btn tp-btn--claro" data-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="{{ asset('js/pk-bandeja.js') }}?v={{ filemtime(public_path('js/pk-bandeja.js')) }}"></script>
     <script>
     document.addEventListener('click', function (e) {
@@ -331,47 +341,36 @@
     var nueva = document.querySelector('.ca-fila.is-resaltada');
     if (nueva) setTimeout(function () { nueva.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 250);
 
-    function actualizarPreviewTurnitin(form) {
+    function construirPreviewTurnitin(form) {
         var origRaw = form.querySelector('.js-so-orig')?.value;
         var iaRaw = form.querySelector('.js-so-ia')?.value;
-        var iaMenos = form.querySelector('.js-so-iamenos')?.checked;
         var obs = (form.querySelector('.js-so-obs')?.value || '').trim();
-        var badge = form.querySelector('.js-so-badge');
-        var asuntoEl = form.querySelector('.js-so-prev-asunto');
-        var cuerpoEl = form.querySelector('.js-so-prev-cuerpo');
-        if (!badge || !asuntoEl || !cuerpoEl) return;
-
         var orig = parseFloat(origRaw);
         var ia = parseFloat(iaRaw);
         var max = parseFloat(form.dataset.max || '20');
         if (isNaN(orig) || isNaN(ia)) {
-            badge.className = 'badge badge-secondary ml-1 js-so-badge';
-            badge.textContent = 'Completa los %';
-            asuntoEl.textContent = '—';
-            cuerpoEl.textContent = 'Ingresa los porcentajes de originalidad e IA para previsualizar el mensaje.';
-            return;
+            return { listo: false, apto: false, asunto: '—', cuerpo: 'Ingresa los porcentajes de originalidad e IA para previsualizar el mensaje.' };
         }
 
         var apto = orig <= max && ia <= max;
         var origTxt = (origRaw || '').trim() + '%';
-        var iaTxt = (apto && iaMenos ? 'Menos de ' : '') + (iaRaw || '').trim() + '%';
+        var iaTxt = (iaRaw || '').trim() + '%';
         var boletas = form.dataset.boletas || '—';
         var fecha = form.dataset.fecha || '';
         var etapa = form.dataset.etapa || 'ti';
         var etapaTxt = form.dataset.etapaTxt || 'Tesis';
         var ordinal = form.dataset.ordinal || 'primera';
 
-        badge.className = 'badge ml-1 js-so-badge ' + (apto ? 'badge-success' : 'badge-danger');
-        badge.textContent = apto ? 'APTO' : 'NO APTO';
-        asuntoEl.textContent = apto
+        var asunto = apto
             ? 'Reporte Turnitin APTO (' + origTxt + ') — Revisión de Originalidad'
             : 'Reporte Turnitin NO APTO (' + origTxt + ') — Repetir revisión';
 
+        var cuerpo;
         if (apto) {
             var sig = etapa === 'tesis'
                 ? 'Siguiente paso:\nSolicitar la revisión de la Tesis (Dictaminantes)\n- Pago en Caja Cusco: S/ 100.00 | Cód. 32 | Revisión de Tesis\n- Llenar el Formulario de Revisión de Tesis desde su intranet.'
                 : 'Siguiente paso:\nSolicitar la revisión del Trabajo de Investigación por su asesor/a (Cód. 15 · S/ 100.00) desde su intranet.';
-            cuerpoEl.textContent =
+            cuerpo =
                 'Les saludamos cordialmente. Adjunto enviamos el reporte de originalidad tramitado para su ' + etapaTxt + '.\n' +
                 'Esta es la revisión correspondiente a las boletas ' + boletas + ', del trámite solicitado el ' + fecha + ', de su ' + etapaTxt + '.\n\n' +
                 'El resultado obtenido es el siguiente:\n' +
@@ -381,7 +380,7 @@
                 (obs ? 'Observación adicional: ' + obs + '\n\n' : '') +
                 sig + '\n\nAtentamente,\nTitulación — EESP Pukllasunchis';
         } else {
-            cuerpoEl.textContent =
+            cuerpo =
                 'Estimados bachilleres / tesistas:\n\n' +
                 'Les saludamos cordialmente. Adjuntamos el Reporte de Originalidad correspondiente a la ' + ordinal + ' revisión de su ' + etapaTxt + '.\n' +
                 'Esta revisión corresponde a las boletas ' + boletas + '. Los resultados obtenidos son los siguientes:\n' +
@@ -392,17 +391,45 @@
                 'Recomendación: solicitar cita con la Unidad de Investigación (lunes y martes de 3:00 p. m. a 5:00 p. m., cel. 972 577 170). Luego efectuar el pago (nuevas boletas) y solicitar una nueva revisión.\n\n' +
                 'Atentamente,\nTitulación — EESP Pukllasunchis';
         }
+
+        return { listo: true, apto: apto, asunto: asunto, cuerpo: cuerpo };
+    }
+
+    function actualizarBadgeTurnitin(form) {
+        var badge = form.querySelector('.js-so-badge');
+        if (!badge) return;
+        var res = construirPreviewTurnitin(form);
+        if (!res.listo) {
+            badge.className = 'badge badge-secondary ml-1 js-so-badge';
+            badge.textContent = 'Completa los %';
+            return;
+        }
+        badge.className = 'badge ml-1 js-so-badge ' + (res.apto ? 'badge-success' : 'badge-danger');
+        badge.textContent = res.apto ? 'APTO' : 'NO APTO';
     }
 
     document.querySelectorAll('.js-so-form').forEach(function (form) {
         ['input', 'change'].forEach(function (ev) {
             form.addEventListener(ev, function (e) {
-                if (e.target.matches('.js-so-orig, .js-so-ia, .js-so-iamenos, .js-so-obs')) {
-                    actualizarPreviewTurnitin(form);
+                if (e.target.matches('.js-so-orig, .js-so-ia, .js-so-obs')) {
+                    actualizarBadgeTurnitin(form);
                 }
             });
         });
-        actualizarPreviewTurnitin(form);
+        var btnPrev = form.querySelector('.js-so-abrir-preview');
+        if (btnPrev) {
+            btnPrev.addEventListener('click', function () {
+                var res = construirPreviewTurnitin(form);
+                var b = document.getElementById('soPrevBadge');
+                b.className = 'badge ml-1 ' + (!res.listo ? 'badge-secondary' : (res.apto ? 'badge-success' : 'badge-danger'));
+                b.textContent = !res.listo ? 'Incompleto' : (res.apto ? 'APTO' : 'NO APTO');
+                document.getElementById('soPrevPara').textContent = form.dataset.para || '—';
+                document.getElementById('soPrevAsunto').textContent = res.asunto;
+                document.getElementById('soPrevCuerpo').textContent = res.cuerpo;
+                if (window.jQuery) window.jQuery('#modalPreviewTurnitin').modal('show');
+            });
+        }
+        actualizarBadgeTurnitin(form);
     });
     </script>
 @endsection
