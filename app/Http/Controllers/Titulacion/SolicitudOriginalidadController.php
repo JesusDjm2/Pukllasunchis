@@ -77,14 +77,35 @@ class SolicitudOriginalidadController extends Controller
 
         $base = Solicitud::deTipo(Solicitud::ORIGINALIDAD);
         $registros = $q->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString();
+        $userIds = $registros->getCollection()
+            ->flatMap(fn (Solicitud $s) => array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]))
+            ->unique()
+            ->values();
+        $usuarios = $userIds->isNotEmpty()
+            ? User::whereIn('id', $userIds)->get(['id', 'name', 'apellidos', 'email'])->keyBy('id')
+            : collect();
+
         $intentosPorSolicitud = [];
+        $correosPorSolicitud = [];
         foreach ($registros as $r) {
             $intentosPorSolicitud[$r->id] = self::numeroIntento($r);
+            $ids = array_unique(array_filter([$r->solicitante_id, ...$r->idsIntegrantes()]));
+            $dests = [];
+            foreach ($ids as $uid) {
+                if ($u = $usuarios->get($uid)) {
+                    $dests[] = [
+                        'nombre' => trim($u->apellidos.', '.$u->name),
+                        'email' => filter_var($u->email, FILTER_VALIDATE_EMAIL) ? $u->email : null,
+                    ];
+                }
+            }
+            $correosPorSolicitud[$r->id] = $dests;
         }
 
         return view('titulacion.solicitudes-originalidad.index', [
             'registros' => $registros,
             'intentosPorSolicitud' => $intentosPorSolicitud,
+            'correosPorSolicitud' => $correosPorSolicitud,
             'conteo' => (clone $base)->selectRaw('estado, COUNT(*) total')->groupBy('estado')->pluck('total', 'estado'),
             'anios' => (clone $base)->selectRaw('DISTINCT YEAR(created_at) a')->orderByDesc('a')->pluck('a'),
             'filtros' => $filtros,
