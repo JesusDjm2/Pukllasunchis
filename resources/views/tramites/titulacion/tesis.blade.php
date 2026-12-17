@@ -125,10 +125,16 @@
                                     </div>
                                 </div>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSc1Bam9QlzjkT66NYeKMxS-xyoU4MchYtYiGCMmtvKVbHiCjg/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Formulario de Turnitin Tesis
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudOriginalidadController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.originalidad') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-spell-check"></i> Solicitar Turnitin en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalOriginalidadTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -394,10 +400,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Al no registrar observaciones metodológicas o formales, recibirás el enlace permanente (URL Handle) de registro institucional.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Registrar Tesis en Repositorio
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRepositorioTiController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.repositorio-ti') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-archive"></i> Registrar Tesis en Repositorio
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalRepositorioTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -647,5 +659,7 @@
             </div>
         </div>
     </div>
+@include('tramites.titulacion._modal_originalidad', ['etapa' => 'tesis'])
 @include('tramites.titulacion._modal_fecha_sustentacion')
+@include('tramites.titulacion._modal_repositorio_ti', ['etapa' => 'tesis'])
 @endsection

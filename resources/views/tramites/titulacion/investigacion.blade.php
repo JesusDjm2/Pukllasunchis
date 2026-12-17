@@ -125,10 +125,16 @@
                                     </div>
                                 </div>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSc1Bam9QlzjkT66NYeKMxS-xyoU4MchYtYiGCMmtvKVbHiCjg/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Abrir Formulario de Turnitin
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudOriginalidadController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.originalidad') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-spell-check"></i> Solicitar Turnitin en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalOriginalidadTiIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -717,6 +723,7 @@
             </div>
         </div>
     </div>
+    @include('tramites.titulacion._modal_originalidad', ['etapa' => 'ti'])
     @include('tramites.titulacion._modal_revision_ti')
     @include('tramites.titulacion._modal_fecha_exposicion')
     @include('tramites.titulacion._modal_rd_ti')
