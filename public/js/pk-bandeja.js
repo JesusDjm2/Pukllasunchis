@@ -147,6 +147,28 @@
     }
 
     document.addEventListener('click', function (e) {
+        var btnCerrar = e.target.closest('[data-dismiss="modal"], [data-bs-dismiss="modal"]');
+        if (btnCerrar) {
+            var m = btnCerrar.closest('.modal');
+            if (m) {
+                if (window.bootstrap && window.bootstrap.Modal) {
+                    var inst = window.bootstrap.Modal.getInstance(m) || new window.bootstrap.Modal(m);
+                    inst.hide();
+                } else if (window.jQuery && window.jQuery.fn && window.jQuery.fn.modal) {
+                    window.jQuery(m).modal('hide');
+                }
+                setTimeout(function () {
+                    if (m.classList.contains('show')) {
+                        m.classList.remove('show');
+                        m.style.display = 'none';
+                        m.setAttribute('aria-hidden', 'true');
+                        document.body.classList.remove('modal-open');
+                        document.body.style.removeProperty('padding-right');
+                        document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                    }
+                }, 150);
+            }
+        }
         if (e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) return;
         var enlace = e.target.closest('.ca-anexos a.ca-anexo, .rt-fotos a.rt-foto, .ca-acciones a[target="_blank"]');
         if (!enlace) return;

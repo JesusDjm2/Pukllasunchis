@@ -312,7 +312,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="fas fa-envelope-open-text mr-2"></i>Vista previa del correo <span class="badge badge-secondary ml-1" id="soPrevBadge"></span></h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                    <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
                 </div>
                 <div class="modal-body small" style="line-height:1.5;">
                     <div><strong>De:</strong> Titulación — EESP Pukllasunchis &lt;titulacion@pukllavirtual.edu.pe&gt;</div>
@@ -323,7 +323,7 @@
                     <pre class="mb-0" id="soPrevCuerpo" style="white-space:pre-wrap;font-family:inherit;font-size:.85rem;color:inherit;background:transparent;border:0;padding:0;"></pre>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-sm tp-btn tp-btn--claro" data-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-sm tp-btn tp-btn--claro" data-dismiss="modal" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
         </div>
