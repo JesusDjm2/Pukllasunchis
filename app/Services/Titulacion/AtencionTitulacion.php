@@ -19,6 +19,7 @@ class AtencionTitulacion
         $defecto = [
             'activo' => false,
             'fecha_inicio' => null,
+            'fecha_comunicado' => '25/11/2026',
             'mensaje' => null,
             'actualizado_por' => null,
             'actualizado_en' => null,
@@ -43,6 +44,7 @@ class AtencionTitulacion
         $nuevo = [
             'activo' => (bool) ($datos['activo'] ?? false),
             'fecha_inicio' => ! empty($datos['fecha_inicio']) ? (string) $datos['fecha_inicio'] : null,
+            'fecha_comunicado' => filled($datos['fecha_comunicado'] ?? null) ? trim((string) $datos['fecha_comunicado']) : '25/11/2026',
             'mensaje' => filled($datos['mensaje'] ?? null) ? trim((string) $datos['mensaje']) : null,
             'actualizado_por' => $usuario ? trim($usuario->apellidos.' '.$usuario->name) : ($actual['actualizado_por'] ?? null),
             'actualizado_en' => now()->format('d/m/Y H:i'),
@@ -97,5 +99,19 @@ class AtencionTitulacion
         }
 
         return 'Por período de vacaciones, las solicitudes enviadas serán revisadas y respondidas a partir del '.$fechaBonita.' ('.$fechaCorta.'). Puedes registrar tu solicitud con normalidad y quedará en cola de atención.';
+    }
+
+    /** Mensaje mostrado al estudiante inmediatamente después de enviar una solicitud. */
+    public static function mensajeEnvio(string $mensajeNormal): string
+    {
+        $aviso = self::avisoActivo();
+        if (! $aviso) {
+            return $mensajeNormal;
+        }
+
+        $fechaBonita = self::fechaFormateada($aviso['fecha_inicio'] ?? null);
+        $fechaComunicado = filled($aviso['fecha_comunicado'] ?? null) ? trim((string) $aviso['fecha_comunicado']) : '25/11/2026';
+
+        return 'Tu solicitud ha sido enviada exitosamente. Esta será atendida a partir del '.$fechaBonita.', de acuerdo al comunicado del '.$fechaComunicado.' UI. Gracias por tu tiempo.';
     }
 }

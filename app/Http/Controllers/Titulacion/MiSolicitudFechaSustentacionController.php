@@ -238,7 +238,7 @@ class MiSolicitudFechaSustentacionController extends Controller
             Log::warning('No se pudo notificar la solicitud de fecha de sustentación', ['solicitud' => $solicitud->id, 'error' => $e->getMessage()]);
         }
 
-        return redirect()->route('mi-titulacion.fecha-sustentacion')->with('success', 'Tu solicitud de fecha y hora de sustentación fue enviada. Secretaría y el Área de Investigación la revisarán y te avisarán por tu campanita.');
+        return redirect()->route('mi-titulacion.fecha-sustentacion')->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de fecha y hora de sustentación fue enviada. Secretaría y el Área de Investigación la revisarán y te avisarán por tu campanita.'));
     }
 
     private function habilitado(SeguimientoTitulacion $s): bool

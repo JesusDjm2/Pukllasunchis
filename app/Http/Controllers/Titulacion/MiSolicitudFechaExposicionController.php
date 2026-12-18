@@ -210,7 +210,7 @@ class MiSolicitudFechaExposicionController extends Controller
         }
 
         return redirect()->route('mi-titulacion.fecha-exposicion')
-            ->with('success', 'Tu solicitud de fecha de exposición fue enviada. Secretaría y el Área de Investigación la revisarán y te avisarán por este medio.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de fecha de exposición fue enviada. Secretaría y el Área de Investigación la revisarán y te avisarán por este medio.'));
     }
 
     private function noCorresponde(User $user)

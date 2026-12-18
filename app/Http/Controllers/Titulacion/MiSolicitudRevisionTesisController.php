@@ -222,7 +222,7 @@ class MiSolicitudRevisionTesisController extends Controller
         }
 
         return redirect()->route('mi-titulacion.revision-tesis')
-            ->with('success', 'Tu solicitud de revisión de Tesis por dictaminantes fue enviada. Recibirás respuesta en hasta '.Solicitud::DIAS_REVISION_TESIS.' días hábiles.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de revisión de Tesis por dictaminantes fue enviada. Recibirás respuesta en hasta '.Solicitud::DIAS_REVISION_TESIS.' días hábiles.'));
     }
 
     private function noCorresponde(User $user)

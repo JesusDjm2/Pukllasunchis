@@ -144,7 +144,7 @@ class CartaAceptacionController extends Controller
         $this->avisarSecretaria($principal, $user);
         $this->responderRecepcion($principal, $user);
 
-        return redirect()->route('mi-titulacion.carta')->with('success', $principal->mensajeRecepcion());
+        return redirect()->route('mi-titulacion.carta')->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio($principal->mensajeRecepcion()));
     }
 
     // ── Archivos (comprobante y carta): gestores o integrantes del grupo ──

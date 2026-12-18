@@ -179,8 +179,8 @@ class MiSolicitudRevisionTiController extends Controller
             Log::warning('No se pudo notificar la solicitud de revisión del TI', ['solicitud' => $solicitud->id, 'error' => $e->getMessage()]);
         }
 
-        return redirect()->route('mi-titulacion.revision-ti')->with('success', 'Tu solicitud fue enviada. Recibirás la respuesta de tu asesor/a aquí y en tu campanita en un plazo de hasta '
-            .Solicitud::DIAS_REVISION_TI.' días hábiles (a más tardar el '.$solicitud->fechaLimite()->format('d/m/Y').').');
+        return redirect()->route('mi-titulacion.revision-ti')->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud fue enviada. Recibirás la respuesta de tu asesor/a aquí y en tu campanita en un plazo de hasta '
+            .Solicitud::DIAS_REVISION_TI.' días hábiles (a más tardar el '.$solicitud->fechaLimite()->format('d/m/Y').').'));
     }
 
     // ── Auxiliares ──────────────────────────────────────────────────────

@@ -171,7 +171,7 @@ class MiSolicitudRdTesisController extends Controller
         }
 
         return redirect()->route('mi-titulacion.rd-tesis')
-            ->with('success', 'Tu solicitud de R.D. de aprobación de sustentación de Tesis fue enviada. Recibirás tu RD el lunes de la semana siguiente.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de R.D. de aprobación de sustentación de Tesis fue enviada. Recibirás tu RD el lunes de la semana siguiente.'));
     }
 
     private function noCorresponde(User $user)

@@ -209,7 +209,7 @@ class MiSolicitudRepositorioTiController extends Controller
         }
 
         return redirect()->route('mi-titulacion.repositorio-ti')
-            ->with('success', 'Tu solicitud de registro en el Repositorio Institucional fue enviada. Cuando se complete el depósito (hasta 30 días hábiles), recibirás el enlace Handle.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de registro en el Repositorio Institucional fue enviada. Cuando se complete el depósito (hasta 30 días hábiles), recibirás el enlace Handle.'));
     }
 
     private function noCorresponde(User $user)

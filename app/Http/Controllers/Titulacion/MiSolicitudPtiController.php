@@ -143,7 +143,7 @@ class MiSolicitudPtiController extends Controller
         $this->avisarInvestigacion($solicitud, $user);
 
         return redirect()->route('mi-titulacion.solicitud-pti')
-            ->with('success', 'Tu solicitud fue enviada. El Área de Investigación revisará tu PTI y tu comprobante; verás aquí y en tu intranet cuando se inicie tu proceso.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud fue enviada. El Área de Investigación revisará tu PTI y tu comprobante; verás aquí y en tu intranet cuando se inicie tu proceso.'));
     }
 
     /** Archivos de una solicitud de titulación (documento, comprobante o reporte): personal de Titulación o quien figura en ella. */

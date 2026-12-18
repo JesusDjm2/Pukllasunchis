@@ -756,9 +756,15 @@
                             <input type="checkbox" class="custom-control-input" id="atencionActivo" name="activo" value="1" @checked(! empty($atencionCfg['activo']))>
                             <label class="custom-control-label font-weight-bold" for="atencionActivo">Mostrar aviso de vacaciones / fecha de atención</label>
                         </div>
-                        <div class="form-group">
-                            <label for="atencionFechaInicio" class="font-weight-bold small">Las solicitudes serán respondidas desde el:</label>
-                            <input type="date" id="atencionFechaInicio" name="fecha_inicio" class="form-control" value="{{ $atencionCfg['fecha_inicio'] ?? '' }}">
+                        <div class="form-row">
+                            <div class="form-group col-md-7">
+                                <label for="atencionFechaInicio" class="font-weight-bold small">Atención de solicitudes desde el:</label>
+                                <input type="date" id="atencionFechaInicio" name="fecha_inicio" class="form-control" value="{{ $atencionCfg['fecha_inicio'] ?? '' }}">
+                            </div>
+                            <div class="form-group col-md-5">
+                                <label for="atencionFechaComunicado" class="font-weight-bold small">Comunicado UI del:</label>
+                                <input type="text" id="atencionFechaComunicado" name="fecha_comunicado" maxlength="30" class="form-control" value="{{ $atencionCfg['fecha_comunicado'] ?? '25/11/2026' }}" placeholder="25/11/2026">
+                            </div>
                         </div>
                         <div class="form-group mb-0">
                             <label for="atencionMensaje" class="font-weight-bold small">Mensaje personalizado <span class="text-muted font-weight-normal">(opcional)</span></label>

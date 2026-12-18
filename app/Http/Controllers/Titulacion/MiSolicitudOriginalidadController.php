@@ -193,8 +193,8 @@ class MiSolicitudOriginalidadController extends Controller
             Log::warning('No se pudo notificar la solicitud de originalidad', ['solicitud' => $solicitud->id, 'error' => $e->getMessage()]);
         }
 
-        return redirect()->route('mi-titulacion.originalidad')->with('success', 'Tu solicitud fue enviada. Recibirás el reporte de originalidad aquí y en tu campanita en un plazo de hasta '
-            .Solicitud::DIAS_ORIGINALIDAD.' días hábiles (a más tardar el '.$solicitud->fechaLimite()->format('d/m/Y').').');
+        return redirect()->route('mi-titulacion.originalidad')->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud fue enviada. Recibirás el reporte de originalidad aquí y en tu campanita en un plazo de hasta '
+            .Solicitud::DIAS_ORIGINALIDAD.' días hábiles (a más tardar el '.$solicitud->fechaLimite()->format('d/m/Y').').'));
     }
 
     // ── Auxiliares ──────────────────────────────────────────────────────

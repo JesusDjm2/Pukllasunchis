@@ -173,7 +173,7 @@ class MiSolicitudRdTiController extends Controller
         }
 
         return redirect()->route('mi-titulacion.rd-ti')
-            ->with('success', 'Tu solicitud de R.D. de aprobación de TI fue enviada. Recibirás la R.D. en tu correo institucional el día lunes de la semana próxima.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de R.D. de aprobación de TI fue enviada. Recibirás la R.D. en tu correo institucional el día lunes de la semana próxima.'));
     }
 
     private function noCorresponde(User $user)
