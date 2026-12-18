@@ -83,6 +83,7 @@ class MiSolicitudFechaSustentacionController extends Controller
             'valores' => $valores,
             'tesistas' => $tesistas,
             'tesistasSinFoto' => $tesistasSinFoto,
+            'exoneradoBeca' => Solicitud::grupoExoneradoBeca($tesistas),
             'habilitado' => $this->habilitado($seguimiento),
             'layout' => MiSolicitudPtiController::layout($user),
             'alumno' => $user->alumno ?? $user->alumnoB,
@@ -113,6 +114,7 @@ class MiSolicitudFechaSustentacionController extends Controller
 
         $tesistas = $this->tesistas($user, $seguimiento);
         $tesistasSinFoto = $tesistas->filter(fn (User $t) => blank($t->foto))->values();
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
 
         $data = $request->validate([
             'celulares' => 'required|string|min:9|max:200',
@@ -129,8 +131,8 @@ class MiSolicitudFechaSustentacionController extends Controller
             'constancia_sunedu' => 'required|file|mimes:pdf,jpg,jpeg,png|max:10240',
             'fotos' => ($tesistasSinFoto->isNotEmpty() ? 'required' : 'nullable').'|array',
             'fotos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
-            'numero_boleta' => 'required|string|min:4|max:40',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'numero_boleta' => ($exoneradoBeca ? 'nullable' : 'required').'|string|min:4|max:40',
+            'comprobantes' => ($exoneradoBeca ? 'nullable' : 'required').'|array|'.($exoneradoBeca ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
@@ -175,7 +177,7 @@ class MiSolicitudFechaSustentacionController extends Controller
             }
         }
 
-        if (Solicitud::boletaYaUsada($data['numero_boleta'], $ultima?->estado === 'observada' ? $ultima->id : null)) {
+        if (! $exoneradoBeca && Solicitud::boletaYaUsada($data['numero_boleta'], $ultima?->estado === 'observada' ? $ultima->id : null)) {
             return back()->withInput()->withErrors([
                 'numero_boleta' => 'Esta boleta electrónica ya fue registrada en otra solicitud. Verifica el número o usa la boleta correspondiente a este trámite.',
             ]);
@@ -207,7 +209,7 @@ class MiSolicitudFechaSustentacionController extends Controller
             'programa_estudios' => $data['programa_estudios'],
             'ciclo' => $data['modalidad'] === 'PPD' ? 'PPD' : ($user->condicion === 'Egresado' ? 'Egresado' : (string) $user->ciclo?->nombre),
             'titulo' => trim($data['titulo'], " \"“”"),
-            'numero_boleta' => $data['numero_boleta'],
+            'numero_boleta' => $exoneradoBeca ? null : $data['numero_boleta'],
             'datos' => array_filter([
                 'modalidad' => $data['modalidad'],
                 'titulo_optar' => $data['titulo_optar'],
@@ -218,9 +220,10 @@ class MiSolicitudFechaSustentacionController extends Controller
                 'constancia_sunedu' => $guardar($request->file('constancia_sunedu')),
                 'fotos' => $fotosGuardadas->isNotEmpty() ? $fotosGuardadas->implode(',') : null,
                 'fotos_de' => $fotosGuardadas->isNotEmpty() ? $fotosGuardadas->keys()->map(fn ($id) => (int) $id)->values()->all() : null,
+                'exonerado_beca' => $exoneradoBeca ?: null,
             ]),
             'archivo' => $guardar($request->file('dictamenes')),
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true,
             'estado' => 'recibida',
             'origen' => 'sistema',

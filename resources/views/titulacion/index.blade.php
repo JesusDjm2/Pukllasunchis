@@ -32,6 +32,13 @@
                 <a href="{{ route('titulacion.rdpti.normalizar') }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('super-admin')) hidden @endunless class="tl-hero__btn" title="Dejar la RD del PTI importada del Excel en formato «088-2021», con vista previa">
                     <i class="fas fa-broom"></i>Normalizar RD del PTI
                 </a>
+                @if (\App\Services\Titulacion\AreasTitulacion::puede('super-admin'))
+                    @php $atencionCfg = \App\Services\Titulacion\AtencionTitulacion::obtener(); @endphp
+                    <button type="button" class="tl-hero__btn {{ ! empty($atencionCfg['activo']) ? 'tl-hero__btn--oro' : '' }}" data-toggle="modal" data-target="#modalAtencionTitulacion" title="Designar fecha de inicio de atención de solicitudes (ej. vacaciones)">
+                        <i class="fas fa-calendar-alt"></i>Fechas de atención
+                        @if (! empty($atencionCfg['activo']))<span class="badge badge-dark ml-1">Activo</span>@endif
+                    </button>
+                @endif
                 @if ($totalPendientes > 0 && \App\Services\Titulacion\AreasTitulacion::puedeRuta('crear-cuentas-masivo.preview'))
                     <a href="{{ route('titulacion.crear-cuentas-masivo.preview') }}" class="tl-hero__btn tl-hero__btn--oro">
                         <i class="fas fa-users"></i>Crear cuentas pendientes
@@ -730,4 +737,46 @@
             });
         });
     </script>
+
+    @if (\App\Services\Titulacion\AreasTitulacion::puede('super-admin'))
+        @php $atencionCfg = $atencionCfg ?? \App\Services\Titulacion\AtencionTitulacion::obtener(); @endphp
+        <div class="modal fade" id="modalAtencionTitulacion" tabindex="-1" role="dialog" aria-labelledby="modalAtencionTitulacionLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" role="document">
+                <form method="POST" action="{{ route('titulacion.atencion.guardar') }}" class="modal-content">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAtencionTitulacionLabel"><i class="fas fa-calendar-alt mr-2 text-primary"></i>Fechas de atención de Titulación</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-3">
+                            Cuando esté activo, los estudiantes verán un aviso en su intranet y en los formularios de solicitud indicando desde qué fecha serán respondidas sus solicitudes (por ejemplo, durante vacaciones).
+                        </p>
+                        <div class="custom-control custom-switch mb-3">
+                            <input type="checkbox" class="custom-control-input" id="atencionActivo" name="activo" value="1" @checked(! empty($atencionCfg['activo']))>
+                            <label class="custom-control-label font-weight-bold" for="atencionActivo">Mostrar aviso de vacaciones / fecha de atención</label>
+                        </div>
+                        <div class="form-group">
+                            <label for="atencionFechaInicio" class="font-weight-bold small">Las solicitudes serán respondidas desde el:</label>
+                            <input type="date" id="atencionFechaInicio" name="fecha_inicio" class="form-control" value="{{ $atencionCfg['fecha_inicio'] ?? '' }}">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label for="atencionMensaje" class="font-weight-bold small">Mensaje personalizado <span class="text-muted font-weight-normal">(opcional)</span></label>
+                            <textarea id="atencionMensaje" name="mensaje" rows="3" maxlength="1000" class="form-control" placeholder="Si lo dejas vacío, se mostrará: «Por período de vacaciones, las solicitudes enviadas serán revisadas y respondidas a partir del [fecha]. Puedes registrar tu solicitud con normalidad y quedará en cola de atención.»">{{ $atencionCfg['mensaje'] ?? '' }}</textarea>
+                            <small class="form-text text-muted">Puedes usar <code>{fecha}</code> para insertar la fecha elegida (ej. «10 de marzo de 2026»).</small>
+                        </div>
+                        @if (! empty($atencionCfg['actualizado_en']))
+                            <div class="small text-muted mt-3 pt-2 border-top">
+                                Última actualización: {{ $atencionCfg['actualizado_en'] }}@if (! empty($atencionCfg['actualizado_por'])) por {{ $atencionCfg['actualizado_por'] }}@endif.
+                            </div>
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Guardar configuración</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @endsection

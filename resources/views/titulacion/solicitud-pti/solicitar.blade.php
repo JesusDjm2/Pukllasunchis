@@ -33,6 +33,7 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 

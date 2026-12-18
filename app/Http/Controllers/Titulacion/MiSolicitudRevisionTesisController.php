@@ -65,6 +65,7 @@ class MiSolicitudRevisionTesisController extends Controller
             'user' => $user,
             'seguimiento' => $seguimiento,
             'tesistas' => $tesistas,
+            'exoneradoBeca' => Solicitud::grupoExoneradoBeca($tesistas),
             'historial' => $historial,
             'ultima' => $ultima,
             'valores' => $valores,
@@ -88,6 +89,8 @@ class MiSolicitudRevisionTesisController extends Controller
                 ->with('error', 'Ya tienes una solicitud de revisión de Tesis en curso: espera la respuesta del Área de Investigación.');
         }
 
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
+
         $data = $request->validate([
             'celulares' => 'required|string|min:9|max:200',
             'programa_estudios' => 'required|in:'.implode(',', Solicitud::PROGRAMAS_ESTUDIOS),
@@ -99,8 +102,8 @@ class MiSolicitudRevisionTesisController extends Controller
             'link_tesis' => 'required|url|max:1000',
             'tesis_word' => 'required|file|mimes:doc,docx|max:25600',
             'tesis_pdf' => 'required|file|mimes:pdf|max:25600',
-            'numero_boleta' => 'required|string|min:4|max:60',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'numero_boleta' => ($exoneradoBeca ? 'nullable' : 'required').'|string|min:4|max:60',
+            'comprobantes' => ($exoneradoBeca ? 'nullable' : 'required').'|array|'.($exoneradoBeca ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'productos_pedagogicos' => 'nullable|array|max:5',
             'productos_pedagogicos.*' => 'file|mimes:pdf,doc,docx,ppt,pptx,jpg,jpeg,png,mp3,wav,m4a,ogg,mp4|max:30720',
@@ -130,12 +133,15 @@ class MiSolicitudRevisionTesisController extends Controller
             'numero_boleta' => 'número de boleta electrónica',
         ]);
 
-        $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
-        $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
-        if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
-            return back()->withInput()->withErrors([
-                'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
-            ]);
+        $numeroBoleta = null;
+        if (! $exoneradoBeca) {
+            $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
+            $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
+            if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
+                return back()->withInput()->withErrors([
+                    'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
+                ]);
+            }
         }
 
         $fotosExistentes = $this->fotosExistentes($tesistas);
@@ -174,6 +180,7 @@ class MiSolicitudRevisionTesisController extends Controller
             'resumen_cambios' => trim($data['resumen_cambios']),
             'tesis_word' => $guardar($request->file('tesis_word')),
             'tesis_pdf' => $guardar($request->file('tesis_pdf')),
+            'exonerado_beca' => $exoneradoBeca,
         ];
         if ($request->hasFile('observaciones_exposicion')) {
             $datos['observaciones_exposicion'] = collect($request->file('observaciones_exposicion'))->map($guardar)->implode(',');
@@ -199,7 +206,7 @@ class MiSolicitudRevisionTesisController extends Controller
             'numero_boleta' => $numeroBoleta,
             'datos' => $datos,
             'archivo' => trim($data['link_tesis']),
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true,
             'estado' => 'recibida',
             'origen' => 'sistema',

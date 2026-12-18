@@ -693,6 +693,7 @@ Route::middleware('auth')->group(function () {
         ->name('titulacion.')
         ->group(function () {
             Route::get('/', [App\Http\Controllers\Titulacion\TitulacionController::class, 'index'])->name('index');
+            Route::post('/atencion', [App\Http\Controllers\Titulacion\TitulacionController::class, 'guardarAtencion'])->name('atencion.guardar');
             Route::get('/crear-cuentas-masivo', [App\Http\Controllers\Titulacion\TitulacionController::class, 'crearCuentasMasivoPreview'])->name('crear-cuentas-masivo.preview');
             Route::post('/crear-cuentas-masivo', [App\Http\Controllers\Titulacion\TitulacionController::class, 'crearCuentasMasivoEjecutar'])->name('crear-cuentas-masivo.ejecutar');
             // Sincronizar la planilla de expedientes (EXP. PPD / EXP. FID): vista previa exacta y confirmación

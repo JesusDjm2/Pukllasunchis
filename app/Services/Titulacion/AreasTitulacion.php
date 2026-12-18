@@ -65,6 +65,7 @@ class AreasTitulacion
         'grupo.cambiar' => self::SECRETARIA,
         'rdpti.completar' => self::SECRETARIA,
         'rdpti.normalizar' => self::SOLO_SUPER_ADMIN,
+        'atencion.guardar' => self::SOLO_SUPER_ADMIN,
         'habilitaciones.store' => self::SECRETARIA,
         'habilitaciones.destroy' => self::SECRETARIA,
         'solicitudes.editar' => self::SECRETARIA,

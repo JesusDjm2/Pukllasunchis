@@ -65,13 +65,16 @@ class MiSolicitudRepositorioTiController extends Controller
             ]);
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+
         return view('titulacion.solicitud-repositorio-ti.solicitar', [
             'user' => $user,
             'seguimiento' => $seguimiento,
             'ultima' => $ultima,
             'historial' => $historial,
             'valores' => $valores,
-            'tesistas' => $this->tesistas($user, $seguimiento),
+            'tesistas' => $tesistas,
+            'exoneradoBeca' => Solicitud::grupoExoneradoBeca($tesistas),
             'tiAprobado' => $seguimiento->avance()->hitos['ti_aprobado']['logrado'],
             'layout' => MiSolicitudPtiController::layout($user),
             'alumno' => $user->alumno ?? $user->alumnoB,
@@ -97,6 +100,9 @@ class MiSolicitudRepositorioTiController extends Controller
                 ->with('error', 'Ya tienes una solicitud de registro en Repositorio Institucional en curso.');
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
+
         $data = $request->validate([
             'celulares' => 'required|string|min:9|max:200',
             'programa_estudios' => 'required|in:'.implode(',', Solicitud::PROGRAMAS_ESTUDIOS),
@@ -111,8 +117,8 @@ class MiSolicitudRepositorioTiController extends Controller
             'autorizaciones' => 'required|array|min:1|max:5',
             'autorizaciones.*' => 'file|mimes:pdf,doc,docx|max:10240',
             'declaracion_autenticidad' => 'required|file|mimes:pdf,doc,docx|max:10240',
-            'numero_boleta' => 'required|string|min:4|max:60',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'numero_boleta' => ($exoneradoBeca ? 'nullable' : 'required').'|string|min:4|max:60',
+            'comprobantes' => ($exoneradoBeca ? 'nullable' : 'required').'|array|'.($exoneradoBeca ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
@@ -145,12 +151,15 @@ class MiSolicitudRepositorioTiController extends Controller
             return back()->withInput()->withErrors(['linea' => 'La línea elegida no pertenece al área de investigación elegida.']);
         }
 
-        $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
-        $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
-        if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
-            return back()->withInput()->withErrors([
-                'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
-            ]);
+        $numeroBoleta = null;
+        if (! $exoneradoBeca) {
+            $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
+            $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
+            if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
+                return back()->withInput()->withErrors([
+                    'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
+                ]);
+            }
         }
 
         $guardar = function (UploadedFile $f) {
@@ -160,8 +169,6 @@ class MiSolicitudRepositorioTiController extends Controller
 
             return 'local:'.$nombre;
         };
-
-        $tesistas = $this->tesistas($user, $seguimiento);
 
         $solicitud = Solicitud::create([
             'tipo' => Solicitud::REPOSITORIO_TI,
@@ -182,9 +189,10 @@ class MiSolicitudRepositorioTiController extends Controller
                 'link_ti_final' => trim($data['link_ti_final']),
                 'autorizacion' => collect($request->file('autorizaciones'))->map($guardar)->implode(','),
                 'declaracion_autenticidad' => $guardar($request->file('declaracion_autenticidad')),
+                'exonerado_beca' => $exoneradoBeca ?: null,
             ]),
             'archivo' => $request->hasFile('ti_word') ? $guardar($request->file('ti_word')) : null,
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'numero_boleta' => $numeroBoleta,
             'declaracion' => true,
             'estado' => 'recibida',

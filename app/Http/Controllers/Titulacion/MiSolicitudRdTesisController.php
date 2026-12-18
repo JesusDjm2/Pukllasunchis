@@ -66,6 +66,7 @@ class MiSolicitudRdTesisController extends Controller
             'user' => $user,
             'seguimiento' => $seguimiento,
             'tesistas' => $tesistas,
+            'exoneradoBeca' => Solicitud::grupoExoneradoBeca($tesistas),
             'historial' => $historial,
             'ultima' => $ultima,
             'valores' => $valores,
@@ -88,6 +89,8 @@ class MiSolicitudRdTesisController extends Controller
                 ->with('error', 'Ya tienes una solicitud de R.D. de sustentación de Tesis en curso: espera la respuesta de Secretaría.');
         }
 
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
+
         $data = $request->validate([
             'celulares' => 'required|string|min:9|max:200',
             'correo' => 'required|email|max:150',
@@ -95,8 +98,8 @@ class MiSolicitudRdTesisController extends Controller
             'titulo' => 'required|string|min:10|max:1000',
             'titulo_licenciatura' => 'required|in:'.implode(',', Solicitud::TITULOS_LICENCIATURA),
             'acta_sustentacion' => 'required|file|mimes:pdf|max:10240',
-            'numero_boleta' => 'required|string|min:4|max:60',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'numero_boleta' => ($exoneradoBeca ? 'nullable' : 'required').'|string|min:4|max:60',
+            'comprobantes' => ($exoneradoBeca ? 'nullable' : 'required').'|array|'.($exoneradoBeca ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
@@ -115,12 +118,15 @@ class MiSolicitudRdTesisController extends Controller
             'numero_boleta' => 'número de boleta electrónica',
         ]);
 
-        $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
-        $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
-        if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
-            return back()->withInput()->withErrors([
-                'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
-            ]);
+        $numeroBoleta = null;
+        if (! $exoneradoBeca) {
+            $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
+            $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
+            if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
+                return back()->withInput()->withErrors([
+                    'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
+                ]);
+            }
         }
 
         $guardar = function (UploadedFile $f) {
@@ -147,8 +153,9 @@ class MiSolicitudRdTesisController extends Controller
                 'modalidad' => $ppd ? 'PPD' : 'FID',
                 'titulo_licenciatura' => $data['titulo_licenciatura'],
                 'acta_sustentacion' => $guardar($request->file('acta_sustentacion')),
+                'exonerado_beca' => $exoneradoBeca,
             ],
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true,
             'estado' => 'recibida',
             'origen' => 'sistema',

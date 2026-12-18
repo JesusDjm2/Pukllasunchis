@@ -309,6 +309,20 @@ class Solicitud extends Model
         };
     }
 
+    /** Indica si el estudiante cuenta con beneficio de Beca (exonerado de pagos regulares de titulación). */
+    public static function esExoneradoBeca(User $u): bool
+    {
+        return (bool) $u->beca;
+    }
+
+    /** Indica si todo el grupo (o estudiante individual) está exonerado de pago por Beca. */
+    public static function grupoExoneradoBeca(iterable $tesistas): bool
+    {
+        $lista = collect($tesistas);
+
+        return $lista->isNotEmpty() && $lista->every(fn ($u) => $u instanceof User && self::esExoneradoBeca($u));
+    }
+
     /** Normaliza el número de boleta electrónica (mayúsculas, sin espacios extra). */
     public static function normalizarBoleta(?string $boleta): ?string
     {

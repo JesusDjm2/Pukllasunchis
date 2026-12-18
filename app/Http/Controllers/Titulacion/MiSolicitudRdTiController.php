@@ -53,13 +53,16 @@ class MiSolicitudRdTiController extends Controller
             ]);
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+
         return view('titulacion.solicitud-rd-ti.solicitar', [
             'user' => $user,
             'seguimiento' => $seguimiento,
             'ultima' => $ultima,
             'historial' => $historial,
             'valores' => $valores,
-            'tesistas' => $this->tesistas($user, $seguimiento),
+            'tesistas' => $tesistas,
+            'exoneradoBeca' => Solicitud::grupoExoneradoBeca($tesistas),
             'tiAbierto' => $seguimiento->avance()->hitos['pti_carta']['logrado'],
             'layout' => MiSolicitudPtiController::layout($user),
             'alumno' => $user->alumno ?? $user->alumnoB,
@@ -85,6 +88,9 @@ class MiSolicitudRdTiController extends Controller
                 ->with('error', 'Ya tienes una solicitud de R.D. de aprobación de TI en curso.');
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
+
         $data = $request->validate([
             'celulares' => 'required|string|min:9|max:200',
             'programa_estudios' => 'required|in:'.implode(',', Solicitud::PROGRAMAS_ESTUDIOS),
@@ -92,8 +98,8 @@ class MiSolicitudRdTiController extends Controller
             'titulo' => 'required|string|min:10|max:1000',
             'informe_ti' => 'required|file|mimes:pdf|max:10240',
             'acta_ti' => 'required|file|mimes:pdf|max:10240',
-            'numero_boleta' => 'required|string|min:4|max:60',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'numero_boleta' => ($exoneradoBeca ? 'nullable' : 'required').'|string|min:4|max:60',
+            'comprobantes' => ($exoneradoBeca ? 'nullable' : 'required').'|array|'.($exoneradoBeca ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
@@ -115,12 +121,15 @@ class MiSolicitudRdTiController extends Controller
             'numero_boleta' => 'número de boleta electrónica',
         ]);
 
-        $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
-        $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
-        if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
-            return back()->withInput()->withErrors([
-                'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
-            ]);
+        $numeroBoleta = null;
+        if (! $exoneradoBeca) {
+            $numeroBoleta = Solicitud::normalizarBoleta($data['numero_boleta']);
+            $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
+            if (Solicitud::boletaYaUsada((string) $numeroBoleta, $ignorarId)) {
+                return back()->withInput()->withErrors([
+                    'numero_boleta' => 'El número de boleta '.$numeroBoleta.' ya fue registrado en otra solicitud del sistema. Verifica tu boleta electrónica oficial.',
+                ]);
+            }
         }
 
         $guardar = function (UploadedFile $f) {
@@ -130,8 +139,6 @@ class MiSolicitudRdTiController extends Controller
 
             return 'local:'.$nombre;
         };
-
-        $tesistas = $this->tesistas($user, $seguimiento);
 
         $solicitud = Solicitud::create([
             'tipo' => Solicitud::RD_TI,
@@ -146,9 +153,10 @@ class MiSolicitudRdTiController extends Controller
             'datos' => [
                 'modalidad' => $data['modalidad'],
                 'acta_ti' => $guardar($request->file('acta_ti')),
+                'exonerado_beca' => $exoneradoBeca,
             ],
             'archivo' => $guardar($request->file('informe_ti')),
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'numero_boleta' => $numeroBoleta,
             'declaracion' => true,
             'estado' => 'recibida',

@@ -34,6 +34,7 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
@@ -290,26 +291,30 @@
                     @endif
 
                     {{-- Anexo 6: Boleta única + Comprobante de pago --}}
-                    <div class="al-form-grid mt-3">
-                        <label class="al-form-ancho">
-                            Número de boleta electrónica <span class="cr-req">*</span>
-                            <button type="button" class="btn btn-link btn-sm p-0 ml-2" data-toggle="modal" data-target="#modalEjemploBoletaSust"><u>Ver ejemplo de boleta</u></button>
-                            <input type="text" name="numero_boleta" class="al-campo @error('numero_boleta') is-invalid @enderror" value="{{ $v('numero_boleta') }}" required maxlength="40" placeholder="Ej.: B001-0012345">
-                            <span class="cr-ayuda">Cód. {{ $codigo }} · S/ {{ number_format($monto, 2) }} ({{ $concepto }}). Solo se admite una boleta electrónica única por trámite.</span>
-                        </label>
-                    </div>
-                    @error('numero_boleta')<div class="cr-error">{{ $message }}</div>@enderror
+                    @if (! empty($exoneradoBeca))
+                        @include('titulacion._aviso_beca_exonerado', ['espacio' => 'mt-3'])
+                    @else
+                        <div class="al-form-grid mt-3">
+                            <label class="al-form-ancho">
+                                Número de boleta electrónica <span class="cr-req">*</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 ml-2" data-toggle="modal" data-target="#modalEjemploBoletaSust"><u>Ver ejemplo de boleta</u></button>
+                                <input type="text" name="numero_boleta" class="al-campo @error('numero_boleta') is-invalid @enderror" value="{{ $v('numero_boleta') }}" required maxlength="40" placeholder="Ej.: B001-0012345">
+                                <span class="cr-ayuda">Cód. {{ $codigo }} · S/ {{ number_format($monto, 2) }} ({{ $concepto }}). Solo se admite una boleta electrónica única por trámite.</span>
+                            </label>
+                        </div>
+                        @error('numero_boleta')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <label class="cr-archivo js-fs-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5">
-                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto">
-                            <strong>Anexo 6: Comprobante de pago por derecho de sustentación de Tesis <span class="cr-req">*</span></strong>
-                            <small class="js-fs-nombre">Sube hasta 5 archivos compatibles: PDF o imagen (JPG, PNG).</small>
-                        </span>
-                    </label>
-                    @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
-                    @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                        <label class="cr-archivo js-fs-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5">
+                            <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
+                            <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
+                            <span class="cr-archivo-texto">
+                                <strong>Anexo 6: Comprobante de pago por derecho de sustentación de Tesis <span class="cr-req">*</span></strong>
+                                <small class="js-fs-nombre">Sube hasta 5 archivos compatibles: PDF o imagen (JPG, PNG).</small>
+                            </span>
+                        </label>
+                        @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
+                        @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                    @endif
 
                     <label class="cr-declaracion mt-3 @error('declaracion') is-invalid @enderror">
                         <input type="checkbox" name="declaracion" value="1" @checked(old('declaracion')) required>

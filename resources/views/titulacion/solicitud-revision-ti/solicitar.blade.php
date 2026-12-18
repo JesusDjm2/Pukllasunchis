@@ -43,6 +43,7 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
@@ -176,30 +177,34 @@
                     </label>
                     @error('reporte_ia')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    @php
-                        $urlsCompPrev = $comprobantePrimeraRevision?->urls('comprobante') ?? [];
-                        $tieneCompPrev = count($urlsCompPrev) > 0;
-                        $esSegundaInicial = $v('revision') === 'segunda' && $tieneCompPrev;
-                    @endphp
-                    @if ($tieneCompPrev)
-                        <div class="al-aviso is-ok mt-3" id="rtComprobantePrevio" @unless ($esSegundaInicial) hidden @endunless>
-                            <i class="fas fa-check-circle"></i>
-                            <div>
-                                <strong>Se enviará el comprobante de tu primera revisión</strong> (del {{ $comprobantePrimeraRevision->created_at->format('d/m/Y') }}):
-                                @foreach ($urlsCompPrev as $idx => $urlPrev)
-                                    <a href="{{ $urlPrev }}" target="_blank" rel="noopener" class="ml-1"><u>Ver comprobante{{ count($urlsCompPrev) > 1 ? ' '.($idx + 1) : '' }}</u></a>
-                                @endforeach
-                                <br><span class="cr-suave">No necesitas volver a subirlo; si deseas reemplazarlo, adjunta uno nuevo abajo.</span>
+                    @if (! empty($exoneradoBeca))
+                        @include('titulacion._aviso_beca_exonerado', ['espacio' => 'mt-3'])
+                    @else
+                        @php
+                            $urlsCompPrev = $comprobantePrimeraRevision?->urls('comprobante') ?? [];
+                            $tieneCompPrev = count($urlsCompPrev) > 0;
+                            $esSegundaInicial = $v('revision') === 'segunda' && $tieneCompPrev;
+                        @endphp
+                        @if ($tieneCompPrev)
+                            <div class="al-aviso is-ok mt-3" id="rtComprobantePrevio" @unless ($esSegundaInicial) hidden @endunless>
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Se enviará el comprobante de tu primera revisión</strong> (del {{ $comprobantePrimeraRevision->created_at->format('d/m/Y') }}):
+                                    @foreach ($urlsCompPrev as $idx => $urlPrev)
+                                        <a href="{{ $urlPrev }}" target="_blank" rel="noopener" class="ml-1"><u>Ver comprobante{{ count($urlsCompPrev) > 1 ? ' '.($idx + 1) : '' }}</u></a>
+                                    @endforeach
+                                    <br><span class="cr-suave">No necesitas volver a subirlo; si deseas reemplazarlo, adjunta uno nuevo abajo.</span>
+                                </div>
                             </div>
-                        </div>
+                        @endif
+                        <label class="cr-archivo js-rt-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5" id="rtComprobanteCaja">
+                            <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple @unless ($esSegundaInicial) required @endunless>
+                            <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
+                            <span class="cr-archivo-texto"><strong>Anexo 4: Comprobante de pago por derecho de revisión del TI <span class="cr-req" id="rtComprobanteReq" @if ($esSegundaInicial) hidden @endif>*</span><span class="cr-suave font-weight-normal" id="rtComprobanteOpc" @unless ($esSegundaInicial) hidden @endunless>(opcional: se usará el de 1.ª revisión)</span></strong><small class="js-rt-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
+                        </label>
+                        @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
+                        @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
                     @endif
-                    <label class="cr-archivo js-rt-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5" id="rtComprobanteCaja">
-                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple @unless ($esSegundaInicial) required @endunless>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 4: Comprobante de pago por derecho de revisión del TI <span class="cr-req" id="rtComprobanteReq" @if ($esSegundaInicial) hidden @endif>*</span><span class="cr-suave font-weight-normal" id="rtComprobanteOpc" @unless ($esSegundaInicial) hidden @endunless>(opcional: se usará el de 1.ª revisión)</span></strong><small class="js-rt-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
-                    </label>
-                    @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
-                    @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
 
                     <div class="cr-subtitulo mt-4"><strong>Anexo 5: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Con fondo blanco, mirando de frente y con terno. JPG o PNG de hasta 5 MB.</span></div>
                     <div class="al-aviso is-info mb-3 py-2" style="align-items: center;">

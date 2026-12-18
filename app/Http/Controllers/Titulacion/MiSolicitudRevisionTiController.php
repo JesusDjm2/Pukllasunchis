@@ -57,10 +57,13 @@ class MiSolicitudRevisionTiController extends Controller
             ]);
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+
         return view('titulacion.solicitud-revision-ti.solicitar', [
             'user' => $user, 'seguimiento' => $seguimiento, 'ultima' => $ultima, 'historial' => $historial, 'valores' => $valores,
             'comprobantePrimeraRevision' => $comprobantePrimeraRevision,
-            'tesistas' => $this->tesistas($user, $seguimiento),
+            'tesistas' => $tesistas,
+            'exoneradoBeca' => \App\Models\Titulacion\Solicitud::grupoExoneradoBeca($tesistas),
             'tiAbierto' => $seguimiento->avance()->hitos['pti_carta']['logrado'],
             'layout' => MiSolicitudPtiController::layout($user), 'alumno' => $user->alumno ?? $user->alumnoB, 'volver' => PanelDeUsuario::url($user),
         ]);
@@ -85,6 +88,8 @@ class MiSolicitudRevisionTiController extends Controller
             ?? $historial->first(fn (Solicitud $s) => filled($s->comprobante));
         $reutilizaComprobante = $request->input('revision') === 'segunda' && $comprobantePrimeraRevision && filled($comprobantePrimeraRevision->comprobante);
         $tesistas = $this->tesistas($user, $seguimiento);
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
+        $comprobanteOpcional = $exoneradoBeca || $reutilizaComprobante;
 
         $data = $request->validate([
             'titulo' => 'required|string|min:10|max:1000',
@@ -94,7 +99,7 @@ class MiSolicitudRevisionTiController extends Controller
             'enlace_ti' => 'required|url|max:1000',
             'originalidad' => 'required|file|mimes:pdf|max:10240',
             'reporte_ia' => 'required|file|mimes:pdf|max:10240',
-            'comprobantes' => ($reutilizaComprobante ? 'nullable' : 'required').'|array|'.($reutilizaComprobante ? '' : 'min:1|').'max:5',
+            'comprobantes' => ($comprobanteOpcional ? 'nullable' : 'required').'|array|'.($comprobanteOpcional ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'fotos' => 'required|array',
             'fotos.*' => 'file|mimes:jpg,jpeg,png|max:5120',
@@ -132,10 +137,10 @@ class MiSolicitudRevisionTiController extends Controller
         };
         $ppd = InicioProcesoController::esPpd($user);
 
-        $nuevosComprobantes = $request->hasFile('comprobantes')
+        $nuevosComprobantes = $exoneradoBeca ? null : ($request->hasFile('comprobantes')
             ? collect($request->file('comprobantes'))->map($guardar)->implode(',')
-            : null;
-        $comprobanteFinal = $nuevosComprobantes ?: ($reutilizaComprobante ? $comprobantePrimeraRevision->comprobante : '');
+            : null);
+        $comprobanteFinal = $exoneradoBeca ? null : ($nuevosComprobantes ?: ($reutilizaComprobante ? $comprobantePrimeraRevision->comprobante : ''));
 
         $solicitud = Solicitud::create([
             'tipo' => Solicitud::REVISION_TI, 'solicitante_id' => $user->id, 'seguimiento_id' => $seguimiento->id,
@@ -150,7 +155,8 @@ class MiSolicitudRevisionTiController extends Controller
                 'domicilio' => trim($data['domicilio']),
                 'originalidad' => $guardar($request->file('originalidad')),
                 'reporte_ia' => $guardar($request->file('reporte_ia')),
-                'comprobante_reutilizado' => ! $nuevosComprobantes && $reutilizaComprobante,
+                'comprobante_reutilizado' => ! $exoneradoBeca && ! $nuevosComprobantes && $reutilizaComprobante,
+                'exonerado_beca' => $exoneradoBeca,
                 'fotos' => $fotos->map($guardar)->implode(','),
                 'fotos_de' => $fotos->keys()->map(fn ($id) => (int) $id)->values()->all(),
             ],

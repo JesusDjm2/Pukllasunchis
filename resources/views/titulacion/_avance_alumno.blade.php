@@ -70,6 +70,7 @@
     </div>
 
     <div class="card-body">
+        @include('titulacion._aviso_atencion')
         @if (session('titulacion_reporte'))
             <div class="alert alert-success small py-2"><i class="fas fa-check-circle mr-1"></i>{{ session('titulacion_reporte') }}</div>
         @endif

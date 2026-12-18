@@ -41,6 +41,7 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
@@ -157,11 +158,13 @@
                         @error('etapa')<div class="cr-error">{{ $message }}</div>@enderror
                     </fieldset>
                     <div class="al-form-grid">
-                        <label>
-                            Fecha de pago <span class="cr-req">*</span>
-                            <input type="date" name="fecha_pago" class="al-campo @error('fecha_pago') is-invalid @enderror" value="{{ $v('fecha_pago') }}" max="{{ now()->toDateString() }}" required>
-                            <span class="cr-ayuda">El pago vale una semana e incluye 1 revisión.</span>
-                        </label>
+                        @if (empty($exoneradoBeca))
+                            <label>
+                                Fecha de pago <span class="cr-req">*</span>
+                                <input type="date" name="fecha_pago" class="al-campo @error('fecha_pago') is-invalid @enderror" value="{{ $v('fecha_pago') }}" max="{{ now()->toDateString() }}" required>
+                                <span class="cr-ayuda">El pago vale una semana e incluye 1 revisión.</span>
+                            </label>
+                        @endif
                         <label class="al-form-ancho">
                             Título del documento <span class="cr-req">*</span>
                             <textarea name="titulo" id="soTitulo" rows="3" class="al-campo @error('titulo') is-invalid @enderror" required maxlength="1000">{{ $v('titulo') }}</textarea>
@@ -209,29 +212,40 @@
                     @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-2 mb-2'])
                     @error('enlace_drive')<div class="cr-error mb-3">{{ $message }}</div>@enderror
 
-                    <div class="cr-subtitulo mt-2"><strong>N° de boleta electrónica por cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">No se pueden repetir boletas ya usadas en revisiones anteriores.</span></div>
-                    <div class="al-form-grid mb-2">
-                        @foreach ($tesistas as $t)
-                            <label>
-                                Boleta de {{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }} <span class="cr-req">*</span>
-                                <input type="text" name="boletas[{{ $t->id }}]" class="al-campo @error('boletas.'.$t->id) is-invalid @enderror"
-                                       value="{{ old('boletas.'.$t->id, $ultima?->estado === 'observada' ? ($ultima->datos['boletas'][$t->id] ?? '') : '') }}"
-                                       placeholder="Ej.: BB04-003400" required maxlength="60">
-                                @error('boletas.'.$t->id)<span class="cr-error">{{ $message }}</span>@enderror
-                            </label>
-                        @endforeach
-                    </div>
+                    @if (! empty($exoneradoBeca))
+                        @include('titulacion._aviso_beca_exonerado', ['espacio' => 'mt-2'])
+                    @else
+                        <div class="cr-subtitulo mt-2"><strong>N° de boleta electrónica por cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">No se pueden repetir boletas ya usadas en revisiones anteriores.</span></div>
+                        <div class="al-form-grid mb-2">
+                            @foreach ($tesistas as $t)
+                                @if (\App\Models\Titulacion\Solicitud::esExoneradoBeca($t))
+                                    <div class="al-aviso is-ok py-2 mb-0">
+                                        <i class="fas fa-graduation-cap"></i>
+                                        <div class="small"><strong>{{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }}</strong>: Exonerado de pago (Beca).</div>
+                                    </div>
+                                @else
+                                    <label>
+                                        Boleta de {{ \App\Http\Controllers\Titulacion\MiSolicitudPtiController::nombre($t) }} <span class="cr-req">*</span>
+                                        <input type="text" name="boletas[{{ $t->id }}]" class="al-campo @error('boletas.'.$t->id) is-invalid @enderror"
+                                               value="{{ old('boletas.'.$t->id, $ultima?->estado === 'observada' ? ($ultima->datos['boletas'][$t->id] ?? '') : '') }}"
+                                               placeholder="Ej.: BB04-003400" required maxlength="60">
+                                        @error('boletas.'.$t->id)<span class="cr-error">{{ $message }}</span>@enderror
+                                    </label>
+                                @endif
+                            @endforeach
+                        </div>
 
-                    <label class="cr-archivo js-so-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">
-                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto">
-                            <strong>Anexo 2: Comprobante de pago por derecho de revisión de originalidad, emitido por la EESPP, NO VOUCHER DE PAGO <span class="cr-req">*</span></strong>
-                            <small class="js-so-nombre">Subir el COMPROBANTE DE PAGO de cada Tesista (emitido en el ÁREA DE COBRANZAS EESPP; <u>no será válido el voucher de Caja Cusco</u>). Llega dentro de dos días hábiles del depósito. Hasta 5 archivos PDF o imagen.</small>
-                        </span>
-                    </label>
-                    @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
-                    @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                        <label class="cr-archivo js-so-archivo mt-2 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10">
+                            <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
+                            <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
+                            <span class="cr-archivo-texto">
+                                <strong>Anexo 2: Comprobante de pago por derecho de revisión de originalidad, emitido por la EESPP, NO VOUCHER DE PAGO <span class="cr-req">*</span></strong>
+                                <small class="js-so-nombre">Subir el COMPROBANTE DE PAGO de cada Tesista (emitido en el ÁREA DE COBRANZAS EESPP; <u>no será válido el voucher de Caja Cusco</u>). Llega dentro de dos días hábiles del depósito. Hasta 5 archivos PDF o imagen.</small>
+                            </span>
+                        </label>
+                        @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
+                        @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                    @endif
 
                     <label class="cr-declaracion mt-3 @error('declaracion') is-invalid @enderror">
                         <input type="checkbox" name="declaracion" value="1" @checked(old('declaracion')) required>

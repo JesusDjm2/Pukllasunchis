@@ -55,9 +55,12 @@ class MiSolicitudOriginalidadController extends Controller
 
         $ppd = InicioProcesoController::esPpd($user);
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+
         return view('titulacion.solicitud-originalidad.solicitar', [
             'user' => $user, 'seguimiento' => $seguimiento, 'ultima' => $ultima, 'historial' => $historial, 'valores' => $valores,
-            'tesistas' => $this->tesistas($user, $seguimiento),
+            'tesistas' => $tesistas,
+            'exoneradoBeca' => Solicitud::grupoExoneradoBeca($tesistas),
             'titulos' => ['ti' => $this->tituloDe($seguimiento, 'ti'), 'tesis' => $this->tituloDe($seguimiento, 'tesis')],
             'modalidadTexto' => $ppd
                 ? 'Programa de Profesionalización Docente (PPD) - 1 año de estudios'
@@ -80,18 +83,21 @@ class MiSolicitudOriginalidadController extends Controller
             return redirect()->route('mi-titulacion.originalidad')->with('error', 'Ya tienes una revisión en curso: espera el reporte del Área de Investigación.');
         }
 
+        $tesistas = $this->tesistas($user, $seguimiento);
+        $exoneradoBeca = Solicitud::grupoExoneradoBeca($tesistas);
+
         $data = $request->validate([
             'etapa' => 'required|in:'.implode(',', array_keys(Solicitud::ETAPAS)),
             'titulo' => 'required|string|min:10|max:1000',
             'celulares' => 'required|string|min:9|max:200',
             'domicilio' => 'nullable|string|max:300',
-            'fecha_pago' => 'required|date|before_or_equal:today',
+            'fecha_pago' => ($exoneradoBeca ? 'nullable' : 'required').'|date|before_or_equal:today',
             'documentos' => 'required|array|min:1|max:5',
             'documentos.*' => 'file|mimes:doc,docx|max:10240',
             'enlace_drive' => 'required|url|max:1000',
-            'boletas' => 'required|array|min:1',
-            'boletas.*' => 'required|string|min:4|max:60',
-            'comprobantes' => 'required|array|min:1|max:5',
+            'boletas' => ($exoneradoBeca ? 'nullable' : 'required').'|array'.($exoneradoBeca ? '' : '|min:1'),
+            'boletas.*' => 'nullable|string|min:4|max:60',
+            'comprobantes' => ($exoneradoBeca ? 'nullable' : 'required').'|array|'.($exoneradoBeca ? '' : 'min:1|').'max:5',
             'comprobantes.*' => 'file|mimes:pdf,jpg,jpeg,png|max:10240',
             'declaracion' => 'accepted',
         ], [
@@ -111,10 +117,12 @@ class MiSolicitudOriginalidadController extends Controller
             'declaracion.accepted' => 'Debes aceptar la declaración de veracidad.',
         ], ['etapa' => 'documento a revisar', 'titulo' => 'título del documento', 'celulares' => 'número de celular', 'fecha_pago' => 'fecha de pago', 'boletas.*' => 'número de boleta']);
 
-        $tesistas = $this->tesistas($user, $seguimiento);
         $ignorarId = $ultima?->estado === 'observada' ? $ultima->id : null;
         $boletasNorm = [];
         foreach ($tesistas as $t) {
+            if (Solicitud::esExoneradoBeca($t)) {
+                continue;
+            }
             $norm = Solicitud::normalizarBoleta($data['boletas'][$t->id] ?? null);
             if (! $norm) {
                 return back()->withInput()->withErrors(['boletas.'.$t->id => 'Ingresa el número de boleta electrónica de '.MiSolicitudPtiController::nombre($t).'.']);
@@ -131,7 +139,7 @@ class MiSolicitudOriginalidadController extends Controller
             }
             $boletasNorm[$t->id] = $norm;
         }
-        $numeroBoletaResumen = implode(' - ', array_unique(array_values($boletasNorm)));
+        $numeroBoletaResumen = $boletasNorm ? implode(' - ', array_unique(array_values($boletasNorm))) : null;
 
         $guardar = function (UploadedFile $f) {
             $ext = strtolower($f->getClientOriginalExtension() ?: 'pdf');
@@ -154,12 +162,13 @@ class MiSolicitudOriginalidadController extends Controller
                 'etapa' => $data['etapa'],
                 'modalidad' => InicioProcesoController::esPpd($user) ? 'PPD' : 'FID',
                 'domicilio' => filled($data['domicilio'] ?? null) ? trim($data['domicilio']) : null,
-                'fecha_pago' => $data['fecha_pago'],
+                'fecha_pago' => $exoneradoBeca ? null : ($data['fecha_pago'] ?? null),
                 'enlace_drive' => trim($data['enlace_drive']),
-                'boletas' => $boletasNorm,
+                'boletas' => $boletasNorm ?: null,
+                'exonerado_beca' => $exoneradoBeca ?: null,
             ]),
             'archivo' => collect($request->file('documentos'))->map($guardar)->implode(','),
-            'comprobante' => collect($request->file('comprobantes'))->map($guardar)->implode(','),
+            'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
 

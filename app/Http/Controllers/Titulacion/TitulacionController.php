@@ -3093,4 +3093,29 @@ class TitulacionController extends Controller
 
         return $defaults;
     }
+
+    /** Super Admin configura el aviso de fechas de atención (vacaciones / receso) visible para estudiantes. */
+    public function guardarAtencion(Request $request)
+    {
+        $activo = $request->boolean('activo');
+        $data = $request->validate([
+            'fecha_inicio' => ($activo ? 'required' : 'nullable').'|date',
+            'mensaje' => 'nullable|string|max:1000',
+        ], [
+            'fecha_inicio.required' => 'Selecciona la fecha desde la cual se atenderán las solicitudes.',
+            'fecha_inicio.date' => 'Ingresa una fecha válida.',
+        ]);
+
+        $cfg = \App\Services\Titulacion\AtencionTitulacion::guardar([
+            'activo' => $activo,
+            'fecha_inicio' => $data['fecha_inicio'] ?? null,
+            'mensaje' => $data['mensaje'] ?? null,
+        ], $request->user());
+
+        $msg = $cfg['activo']
+            ? 'Aviso de fechas de atención activado: los estudiantes verán que sus solicitudes serán respondidas desde el '.\App\Services\Titulacion\AtencionTitulacion::fechaFormateada($cfg['fecha_inicio']).'.'
+            : 'Aviso de fechas de atención desactivado.';
+
+        return back()->with('success', $msg);
+    }
 }

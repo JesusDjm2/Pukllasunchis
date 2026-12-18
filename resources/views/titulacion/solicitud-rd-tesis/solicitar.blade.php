@@ -35,6 +35,7 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
@@ -165,26 +166,30 @@
                     <hr>
 
                     <div class="cr-subtitulo"><strong>Anexo 2: Comprobante de pago (boleta electrónica oficial) <span class="cr-req">*</span></strong></div>
-                    <div class="al-aviso is-info mb-3 py-2">
-                        <i class="fas fa-receipt"></i>
-                        <div class="small">
-                            Concepto: <strong>{{ $concepto }}</strong> · Código: <strong>{{ $codigo }}</strong> · Monto: <strong>S/ {{ number_format($monto, 2) }}</strong>.
-                            <button type="button" class="btn btn-link btn-sm p-0 ml-1" data-toggle="modal" data-target="#modalBoletaEjemploRdTesis">Ver ejemplo de boleta electrónica</button>
+                    @if (! empty($exoneradoBeca))
+                        @include('titulacion._aviso_beca_exonerado')
+                    @else
+                        <div class="al-aviso is-info mb-3 py-2">
+                            <i class="fas fa-receipt"></i>
+                            <div class="small">
+                                Concepto: <strong>{{ $concepto }}</strong> · Código: <strong>{{ $codigo }}</strong> · Monto: <strong>S/ {{ number_format($monto, 2) }}</strong>.
+                                <button type="button" class="btn btn-link btn-sm p-0 ml-1" data-toggle="modal" data-target="#modalBoletaEjemploRdTesis">Ver ejemplo de boleta electrónica</button>
+                            </div>
                         </div>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group col-md-5">
-                            <label class="cr-label" for="rdtesBoleta">N° de Boleta electrónica <span class="cr-req">*</span></label>
-                            <input type="text" name="numero_boleta" id="rdtesBoleta" class="form-control @error('numero_boleta') is-invalid @enderror" value="{{ $v('numero_boleta') }}" placeholder="Ej.: BB04-002781" required maxlength="60">
-                            @error('numero_boleta')<div class="cr-error">{{ $message }}</div>@enderror
+                        <div class="form-row">
+                            <div class="form-group col-md-5">
+                                <label class="cr-label" for="rdtesBoleta">N° de Boleta electrónica <span class="cr-req">*</span></label>
+                                <input type="text" name="numero_boleta" id="rdtesBoleta" class="form-control @error('numero_boleta') is-invalid @enderror" value="{{ $v('numero_boleta') }}" placeholder="Ej.: BB04-002781" required maxlength="60">
+                                @error('numero_boleta')<div class="cr-error">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="form-group col-md-7">
+                                <label class="cr-label" for="rdtesComprobantes">Archivo(s) de boleta electrónica (PDF o imagen) <span class="cr-req">*</span></label>
+                                <input type="file" name="comprobantes[]" id="rdtesComprobantes" multiple accept=".pdf,.jpg,.jpeg,.png" required class="form-control-file @error('comprobantes') is-invalid @enderror">
+                                @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
+                                @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                            </div>
                         </div>
-                        <div class="form-group col-md-7">
-                            <label class="cr-label" for="rdtesComprobantes">Archivo(s) de boleta electrónica (PDF o imagen) <span class="cr-req">*</span></label>
-                            <input type="file" name="comprobantes[]" id="rdtesComprobantes" multiple accept=".pdf,.jpg,.jpeg,.png" required class="form-control-file @error('comprobantes') is-invalid @enderror">
-                            @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
-                            @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
-                        </div>
-                    </div>
+                    @endif
 
                     <label class="cr-declaracion mt-3 @error('declaracion') is-invalid @enderror">
                         <input type="checkbox" name="declaracion" value="1" @checked(old('declaracion')) required>
