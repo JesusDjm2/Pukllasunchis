@@ -3100,18 +3100,21 @@ class TitulacionController extends Controller
         $activo = $request->boolean('activo');
         $data = $request->validate([
             'fecha_inicio' => ($activo ? 'required' : 'nullable').'|date',
-            'fecha_comunicado' => 'nullable|string|max:30',
+            'fecha_comunicado' => 'nullable|date',
             'mensaje' => 'nullable|string|max:1000',
+            'mensaje_envio' => 'nullable|string|max:1000',
         ], [
             'fecha_inicio.required' => 'Selecciona la fecha desde la cual se atenderán las solicitudes.',
             'fecha_inicio.date' => 'Ingresa una fecha válida.',
+            'fecha_comunicado.date' => 'Ingresa una fecha de comunicado válida.',
         ]);
 
         $cfg = \App\Services\Titulacion\AtencionTitulacion::guardar([
             'activo' => $activo,
             'fecha_inicio' => $data['fecha_inicio'] ?? null,
-            'fecha_comunicado' => $data['fecha_comunicado'] ?? '25/11/2026',
+            'fecha_comunicado' => $data['fecha_comunicado'] ?? '2026-11-25',
             'mensaje' => $data['mensaje'] ?? null,
+            'mensaje_envio' => $data['mensaje_envio'] ?? null,
         ], $request->user());
 
         $msg = $cfg['activo']

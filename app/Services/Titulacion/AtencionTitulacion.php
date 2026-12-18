@@ -14,13 +14,18 @@ class AtencionTitulacion
 {
     private const RUTA = 'titulacion/atencion.json';
 
+    public const PLANTILLA_AVISO = 'Por período de vacaciones, las solicitudes enviadas serán revisadas y respondidas a partir del {fecha}. Puedes registrar tu solicitud con normalidad y quedará en cola de atención.';
+
+    public const PLANTILLA_ENVIO = 'Tu solicitud ha sido enviada exitosamente. Esta será atendida a partir del {fecha}, de acuerdo al comunicado del {comunicado} UI. Gracias por tu tiempo.';
+
     public static function obtener(): array
     {
         $defecto = [
             'activo' => false,
             'fecha_inicio' => null,
-            'fecha_comunicado' => '25/11/2026',
+            'fecha_comunicado' => '2026-11-25',
             'mensaje' => null,
+            'mensaje_envio' => null,
             'actualizado_por' => null,
             'actualizado_en' => null,
         ];
@@ -44,8 +49,9 @@ class AtencionTitulacion
         $nuevo = [
             'activo' => (bool) ($datos['activo'] ?? false),
             'fecha_inicio' => ! empty($datos['fecha_inicio']) ? (string) $datos['fecha_inicio'] : null,
-            'fecha_comunicado' => filled($datos['fecha_comunicado'] ?? null) ? trim((string) $datos['fecha_comunicado']) : '25/11/2026',
+            'fecha_comunicado' => self::fechaComunicadoIso($datos['fecha_comunicado'] ?? null),
             'mensaje' => filled($datos['mensaje'] ?? null) ? trim((string) $datos['mensaje']) : null,
+            'mensaje_envio' => filled($datos['mensaje_envio'] ?? null) ? trim((string) $datos['mensaje_envio']) : null,
             'actualizado_por' => $usuario ? trim($usuario->apellidos.' '.$usuario->name) : ($actual['actualizado_por'] ?? null),
             'actualizado_en' => now()->format('d/m/Y H:i'),
         ];
@@ -77,13 +83,34 @@ class AtencionTitulacion
         }
     }
 
-    public static function textoParaEstudiante(?array $aviso = null): string
+    public static function fechaComunicadoIso(?string $valor): string
     {
-        $aviso ??= self::avisoActivo();
-        if (! $aviso) {
-            return '';
+        if (! filled($valor)) {
+            return '2026-11-25';
         }
+        $v = trim((string) $valor);
+        try {
+            if (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $v)) {
+                return Carbon::createFromFormat('d/m/Y', $v)->format('Y-m-d');
+            }
 
+            return Carbon::parse($v)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            return '2026-11-25';
+        }
+    }
+
+    public static function fechaComunicadoCorta(?string $valor): string
+    {
+        try {
+            return Carbon::parse(self::fechaComunicadoIso($valor))->format('d/m/Y');
+        } catch (\Throwable $e) {
+            return '25/11/2026';
+        }
+    }
+
+    private static function reemplazarMarcadores(string $plantilla, array $aviso): string
+    {
         $fechaBonita = self::fechaFormateada($aviso['fecha_inicio'] ?? null);
         $fechaCorta = '';
         if (! empty($aviso['fecha_inicio'])) {
@@ -93,12 +120,21 @@ class AtencionTitulacion
                 $fechaCorta = (string) $aviso['fecha_inicio'];
             }
         }
+        $comunicado = self::fechaComunicadoCorta($aviso['fecha_comunicado'] ?? null);
 
-        if (filled($aviso['mensaje'] ?? null)) {
-            return str_replace(['{fecha}', '{fecha_corta}'], [$fechaBonita, $fechaCorta], (string) $aviso['mensaje']);
+        return str_replace(['{fecha}', '{fecha_corta}', '{comunicado}'], [$fechaBonita, $fechaCorta, $comunicado], $plantilla);
+    }
+
+    public static function textoParaEstudiante(?array $aviso = null): string
+    {
+        $aviso ??= self::avisoActivo();
+        if (! $aviso) {
+            return '';
         }
 
-        return 'Por período de vacaciones, las solicitudes enviadas serán revisadas y respondidas a partir del '.$fechaBonita.' ('.$fechaCorta.'). Puedes registrar tu solicitud con normalidad y quedará en cola de atención.';
+        $plantilla = filled($aviso['mensaje'] ?? null) ? (string) $aviso['mensaje'] : self::PLANTILLA_AVISO;
+
+        return self::reemplazarMarcadores($plantilla, $aviso);
     }
 
     /** Mensaje mostrado al estudiante inmediatamente después de enviar una solicitud. */
@@ -109,9 +145,8 @@ class AtencionTitulacion
             return $mensajeNormal;
         }
 
-        $fechaBonita = self::fechaFormateada($aviso['fecha_inicio'] ?? null);
-        $fechaComunicado = filled($aviso['fecha_comunicado'] ?? null) ? trim((string) $aviso['fecha_comunicado']) : '25/11/2026';
+        $plantilla = filled($aviso['mensaje_envio'] ?? null) ? (string) $aviso['mensaje_envio'] : self::PLANTILLA_ENVIO;
 
-        return 'Tu solicitud ha sido enviada exitosamente. Esta será atendida a partir del '.$fechaBonita.', de acuerdo al comunicado del '.$fechaComunicado.' UI. Gracias por tu tiempo.';
+        return self::reemplazarMarcadores($plantilla, $aviso);
     }
 }

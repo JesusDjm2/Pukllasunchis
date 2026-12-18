@@ -739,9 +739,14 @@
     </script>
 
     @if (\App\Services\Titulacion\AreasTitulacion::puede('super-admin'))
-        @php $atencionCfg = $atencionCfg ?? \App\Services\Titulacion\AtencionTitulacion::obtener(); @endphp
+        @php
+            $atencionCfg = $atencionCfg ?? \App\Services\Titulacion\AtencionTitulacion::obtener();
+            $comunicadoIso = \App\Services\Titulacion\AtencionTitulacion::fechaComunicadoIso($atencionCfg['fecha_comunicado'] ?? null);
+            $textoAvisoVal = filled($atencionCfg['mensaje'] ?? null) ? $atencionCfg['mensaje'] : \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_AVISO;
+            $textoEnvioVal = filled($atencionCfg['mensaje_envio'] ?? null) ? $atencionCfg['mensaje_envio'] : \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_ENVIO;
+        @endphp
         <div class="modal fade" id="modalAtencionTitulacion" tabindex="-1" role="dialog" aria-labelledby="modalAtencionTitulacionLabel" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
                 <form method="POST" action="{{ route('titulacion.atencion.guardar') }}" class="modal-content">
                     @csrf
                     <div class="modal-header">
@@ -750,26 +755,47 @@
                     </div>
                     <div class="modal-body">
                         <p class="small text-muted mb-3">
-                            Cuando esté activo, los estudiantes verán un aviso en su intranet y en los formularios de solicitud indicando desde qué fecha serán respondidas sus solicitudes (por ejemplo, durante vacaciones).
+                            Cuando esté activo, los estudiantes verán el aviso en su intranet y en los formularios de solicitud, y al enviar un trámite recibirán el mensaje de confirmación con la fecha designada.
                         </p>
                         <div class="custom-control custom-switch mb-3">
                             <input type="checkbox" class="custom-control-input" id="atencionActivo" name="activo" value="1" @checked(! empty($atencionCfg['activo']))>
                             <label class="custom-control-label font-weight-bold" for="atencionActivo">Mostrar aviso de vacaciones / fecha de atención</label>
                         </div>
                         <div class="form-row">
-                            <div class="form-group col-md-7">
+                            <div class="form-group col-md-6">
                                 <label for="atencionFechaInicio" class="font-weight-bold small">Atención de solicitudes desde el:</label>
                                 <input type="date" id="atencionFechaInicio" name="fecha_inicio" class="form-control" value="{{ $atencionCfg['fecha_inicio'] ?? '' }}">
                             </div>
-                            <div class="form-group col-md-5">
+                            <div class="form-group col-md-6">
                                 <label for="atencionFechaComunicado" class="font-weight-bold small">Comunicado UI del:</label>
-                                <input type="text" id="atencionFechaComunicado" name="fecha_comunicado" maxlength="30" class="form-control" value="{{ $atencionCfg['fecha_comunicado'] ?? '25/11/2026' }}" placeholder="25/11/2026">
+                                <input type="date" id="atencionFechaComunicado" name="fecha_comunicado" class="form-control" value="{{ $comunicadoIso }}">
                             </div>
                         </div>
-                        <div class="form-group mb-0">
-                            <label for="atencionMensaje" class="font-weight-bold small">Mensaje personalizado <span class="text-muted font-weight-normal">(opcional)</span></label>
-                            <textarea id="atencionMensaje" name="mensaje" rows="3" maxlength="1000" class="form-control" placeholder="Si lo dejas vacío, se mostrará: «Por período de vacaciones, las solicitudes enviadas serán revisadas y respondidas a partir del [fecha]. Puedes registrar tu solicitud con normalidad y quedará en cola de atención.»">{{ $atencionCfg['mensaje'] ?? '' }}</textarea>
-                            <small class="form-text text-muted">Puedes usar <code>{fecha}</code> para insertar la fecha elegida (ej. «10 de marzo de 2026»).</small>
+                        <div class="form-group">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="atencionMensaje" class="font-weight-bold small mb-0">1. Aviso en intranet y formularios</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 js-restaurar-msg" data-target="#atencionMensaje" data-defecto="{{ \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_AVISO }}">Restaurar predeterminado</button>
+                            </div>
+                            <textarea id="atencionMensaje" name="mensaje" rows="2" maxlength="1000" class="form-control form-control-sm">{{ $textoAvisoVal }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="atencionMensajeEnvio" class="font-weight-bold small mb-0">2. Mensaje al enviar la solicitud</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 js-restaurar-msg" data-target="#atencionMensajeEnvio" data-defecto="{{ \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_ENVIO }}">Restaurar predeterminado</button>
+                            </div>
+                            <textarea id="atencionMensajeEnvio" name="mensaje_envio" rows="2" maxlength="1000" class="form-control form-control-sm">{{ $textoEnvioVal }}</textarea>
+                            <small class="form-text text-muted">Variables disponibles: <code>{fecha}</code> (ej. «11 de enero de 2027») y <code>{comunicado}</code> (ej. «25/11/2026»).</small>
+                        </div>
+                        <div class="border rounded p-2 bg-light">
+                            <div class="small font-weight-bold text-secondary mb-2"><i class="fas fa-eye mr-1"></i>Vista previa para el estudiante</div>
+                            <div class="alert alert-warning small py-2 mb-2" style="border-left:4px solid #d97706;">
+                                <strong class="d-block">Aviso sobre fechas de atención en Titulación</strong>
+                                <span id="prevAtencionAviso"></span>
+                            </div>
+                            <div class="alert alert-success small py-2 mb-0">
+                                <i class="fas fa-check-circle mr-1"></i>
+                                <span id="prevAtencionEnvio"></span>
+                            </div>
                         </div>
                         @if (! empty($atencionCfg['actualizado_en']))
                             <div class="small text-muted mt-3 pt-2 border-top">
@@ -784,5 +810,39 @@
                 </form>
             </div>
         </div>
+        <script>
+            (function () {
+                var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+                function fmtLarga(iso) {
+                    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '[fecha de atención]';
+                    var p = iso.split('-');
+                    return p[2] + ' de ' + meses[parseInt(p[1], 10) - 1] + ' de ' + p[0];
+                }
+                function fmtCorta(iso) {
+                    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '25/11/2026';
+                    var p = iso.split('-');
+                    return p[2] + '/' + p[1] + '/' + p[0];
+                }
+                function actualizarVistaPrevia() {
+                    var fIni = document.getElementById('atencionFechaInicio')?.value || '';
+                    var fCom = document.getElementById('atencionFechaComunicado')?.value || '';
+                    var m1 = document.getElementById('atencionMensaje')?.value || '';
+                    var m2 = document.getElementById('atencionMensajeEnvio')?.value || '';
+                    var larga = fmtLarga(fIni), corta = fmtCorta(fIni), com = fmtCorta(fCom);
+                    document.getElementById('prevAtencionAviso').textContent = m1.replace(/\{fecha\}/g, larga).replace(/\{fecha_corta\}/g, corta).replace(/\{comunicado\}/g, com);
+                    document.getElementById('prevAtencionEnvio').textContent = m2.replace(/\{fecha\}/g, larga).replace(/\{fecha_corta\}/g, corta).replace(/\{comunicado\}/g, com);
+                }
+                ['atencionFechaInicio','atencionFechaComunicado','atencionMensaje','atencionMensajeEnvio'].forEach(function (id) {
+                    document.getElementById(id)?.addEventListener('input', actualizarVistaPrevia);
+                });
+                document.querySelectorAll('.js-restaurar-msg').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var el = document.querySelector(btn.dataset.target);
+                        if (el) { el.value = btn.dataset.defecto || ''; actualizarVistaPrevia(); }
+                    });
+                });
+                actualizarVistaPrevia();
+            })();
+        </script>
     @endif
 @endsection
