@@ -16,6 +16,7 @@ use App\Models\ppd;
 use App\Models\Programa;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -486,6 +487,13 @@ class PpdController extends Controller
     {
         \App\Services\AccesoCalificaciones::autorizar($request->input('docente_id'), $request->input('curso_id'));
 
+        if ($request->filled('alumnos_json')) {
+            $decoded = json_decode((string) $request->input('alumnos_json'), true);
+            if (is_array($decoded)) {
+                $request->merge(['alumnos' => $decoded]);
+            }
+        }
+
         $request->validate([
             'curso_id' => 'required|exists:cursos,id',
             'docente_id' => 'required|exists:docentes,id',
@@ -512,71 +520,89 @@ class PpdController extends Controller
         $docente = Docente::findOrFail($request->docente_id);
         $primerNombre = explode(' ', trim($docente->nombre))[0];
 
-        // 🔥 Guardado / actualización de calificaciones
-        foreach ($request->input('alumnos', []) as $alumnoId => $data) {
-            $ppdId = !empty($data['ppd_id']) ? $data['ppd_id'] : null;
+        // Guardado / actualización atómica de calificaciones
+        DB::transaction(function () use ($request, $curso) {
+            foreach ($request->input('alumnos', []) as $alumnoId => $data) {
+                $ppdId = !empty($data['ppd_id']) ? $data['ppd_id'] : null;
 
-            // Si no llega ppd_id (inhabilitados sin alumnoB vinculado),
-            // intentamos encontrar el registro PPD por user_id o por email.
-            if (empty($ppdId)) {
-                // 1º intento: buscar ppd cuyo user_id coincide con el usuario
-                $ppdRecord = ppd::where('user_id', $alumnoId)->first();
+                // Si no llega ppd_id (inhabilitados sin alumnoB vinculado),
+                // intentamos encontrar el registro PPD por user_id o por email.
+                if (empty($ppdId)) {
+                    // 1º intento: buscar ppd cuyo user_id coincide con el usuario
+                    $ppdRecord = ppd::where('user_id', $alumnoId)->first();
 
-                // 2º intento: buscar ppd por el email del usuario y vincular
-                if (! $ppdRecord) {
-                    $usuario = User::find($alumnoId);
-                    if ($usuario) {
-                        $ppdRecord = ppd::where('email', $usuario->email)->first();
-                        if ($ppdRecord) {
-                            // Vincular automáticamente para que próximas consultas funcionen
-                            $ppdRecord->user_id = $alumnoId;
-                            $ppdRecord->save();
+                    // 2º intento: buscar ppd por el email del usuario y vincular
+                    if (! $ppdRecord) {
+                        $usuario = User::find($alumnoId);
+                        if ($usuario) {
+                            $ppdRecord = ppd::where('email', $usuario->email)->first();
+                            if ($ppdRecord) {
+                                // Vincular automáticamente para que próximas consultas funcionen
+                                $ppdRecord->user_id = $alumnoId;
+                                $ppdRecord->save();
+                            }
                         }
                     }
+
+                    $ppdId = $ppdRecord?->id;
                 }
 
-                $ppdId = $ppdRecord?->id;
+                $proceso = $data['proceso'] ?? [];
+                $final   = $data['final']   ?? [];
+                $pp = $pf = [];
+
+                // Competencias 1 a 3
+                foreach ([1, 2, 3] as $c) {
+                    $pp["pp_c{$c}_1"] = $proceso["c{$c}"]['indicador_1'] ?? null;
+                    $pp["pp_c{$c}_2"] = $proceso["c{$c}"]['indicador_2'] ?? null;
+                    $pp["pp_c{$c}_3"] = $proceso["c{$c}"]['indicador_3'] ?? null;
+                    $pp["pp_c{$c}_4"] = $proceso["c{$c}"]['indicador_4'] ?? null;
+
+                    $pf["pf_c{$c}_1"] = $final["c{$c}"]['indicador_1'] ?? null;
+                    $pf["pf_c{$c}_2"] = $final["c{$c}"]['indicador_2'] ?? null;
+                    $pf["pf_c{$c}_3"] = $final["c{$c}"]['indicador_3'] ?? null;
+                }
+
+                $observaciones = $data['observaciones'] ?? null;
+                $tieneAlgunaNotaEditable = filled($observaciones)
+                    || collect([1, 2, 3])->contains(function ($c) use ($pp, $pf) {
+                        return filled($pp["pp_c{$c}_1"]) || filled($pp["pp_c{$c}_2"])
+                            || filled($pf["pf_c{$c}_1"]) || filled($pf["pf_c{$c}_2"]);
+                    });
+
+                $existente = $ppdId
+                    ? Calificacionesppd::where('ppd_id', $ppdId)->where('curso_id', $curso->id)->first()
+                    : Calificacionesppd::where('user_id', $alumnoId)->where('curso_id', $curso->id)->first();
+
+                // No crear filas vacías en BD para alumnos que aún no tienen ninguna nota ni observación.
+                if (! $existente && ! $tieneAlgunaNotaEditable) {
+                    continue;
+                }
+
+                $datosExtra = [
+                    'nombre'               => $data['nombre']               ?? 'Periodo 1',
+                    'fecha'                => $data['fecha']                ?? now(),
+                    'nivel_desempeno'      => $data['nivel_desempeno']      ?? null,
+                    'calificacion_curso'   => $data['calificacion_curso']   ?? null,
+                    'calificacion_sistema' => $data['calificacion_sistema'] ?? null,
+                    'observaciones'        => $observaciones,
+                ];
+
+                if ($ppdId) {
+                    // Alumno con registro PPD: guardar por ppd_id + curso_id
+                    Calificacionesppd::updateOrCreate(
+                        ['ppd_id'  => $ppdId,     'curso_id' => $curso->id],
+                        array_merge($datosExtra, $pp, $pf)
+                    );
+                } else {
+                    // Inhabilitado sin registro PPD: guardar por user_id + curso_id
+                    Calificacionesppd::updateOrCreate(
+                        ['user_id' => $alumnoId,  'curso_id' => $curso->id],
+                        array_merge($datosExtra, $pp, $pf, ['ppd_id' => null])
+                    );
+                }
             }
-
-            $proceso = $data['proceso'] ?? [];
-            $final   = $data['final']   ?? [];
-            $pp = $pf = [];
-
-            // Competencias 1 a 3
-            foreach ([1, 2, 3] as $c) {
-                $pp["pp_c{$c}_1"] = $proceso["c{$c}"]['indicador_1'] ?? null;
-                $pp["pp_c{$c}_2"] = $proceso["c{$c}"]['indicador_2'] ?? null;
-                $pp["pp_c{$c}_3"] = $proceso["c{$c}"]['indicador_3'] ?? null;
-                $pp["pp_c{$c}_4"] = $proceso["c{$c}"]['indicador_4'] ?? null;
-
-                $pf["pf_c{$c}_1"] = $final["c{$c}"]['indicador_1'] ?? null;
-                $pf["pf_c{$c}_2"] = $final["c{$c}"]['indicador_2'] ?? null;
-                $pf["pf_c{$c}_3"] = $final["c{$c}"]['indicador_3'] ?? null;
-            }
-
-            $datosExtra = [
-                'nombre'               => $data['nombre']               ?? 'Periodo 1',
-                'fecha'                => $data['fecha']                ?? now(),
-                'nivel_desempeno'      => $data['nivel_desempeno']      ?? null,
-                'calificacion_curso'   => $data['calificacion_curso']   ?? null,
-                'calificacion_sistema' => $data['calificacion_sistema'] ?? null,
-                'observaciones'        => $data['observaciones']        ?? null,
-            ];
-
-            if ($ppdId) {
-                // Alumno con registro PPD: guardar por ppd_id + curso_id
-                Calificacionesppd::updateOrCreate(
-                    ['ppd_id'  => $ppdId,     'curso_id' => $curso->id],
-                    array_merge($datosExtra, $pp, $pf)
-                );
-            } else {
-                // Inhabilitado sin registro PPD: guardar por user_id + curso_id
-                Calificacionesppd::updateOrCreate(
-                    ['user_id' => $alumnoId,  'curso_id' => $curso->id],
-                    array_merge($datosExtra, $pp, $pf, ['ppd_id' => null])
-                );
-            }
-        }
+        });
 
         // Volver a la pantalla de calificar (GET): misma lista que al entrar, con las notas
         // recién guardadas, y recargar la página ya no reenvía el formulario.
