@@ -5,7 +5,7 @@ namespace App\Services\Alumno;
 use App\Models\Alumno;
 use App\Models\Curso;
 use App\Models\PeriodoActual;
-use App\Models\Periodotres;
+use App\Models\PeriodoTres;
 use Illuminate\Support\Collection;
 
 class ProgresoLenguaIndigena
@@ -50,7 +50,7 @@ class ProgresoLenguaIndigena
 
         // Notas finales del periodo actual (`periodotres`) si ya son visibles
         $actualesP3 = $p2Visible
-            ? Periodotres::where('alumno_id', $alumno->id)
+            ? PeriodoTres::where('alumno_id', $alumno->id)
                 ->whereIn('curso_id', $cursoIds)
                 ->get()
                 ->keyBy('curso_id')
