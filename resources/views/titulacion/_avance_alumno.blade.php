@@ -515,8 +515,8 @@
         @php
             $mostrarRdTesis = ! $ptiVencido
                 && config('titulacion.rd_tesis_alumnos')
-                && ($avance->hitos['tesis_sustentada']['logrado'] || $avance->hitos['tesis_fecha']['logrado'])
-                && ! $avance->hitos['tesis_aprobada']['logrado'];
+                && ! empty($avance->hitos['tesis_sustentada']['logrado'])
+                && empty($avance->hitos['tesis_aprobada']['logrado']);
             $rdTesisUltima = $mostrarRdTesis ? \App\Models\Titulacion\Solicitud::dePersona(\App\Models\Titulacion\Solicitud::RD_TESIS, $persona)->first() : null;
         @endphp
         @if ($mostrarRdTesis)
