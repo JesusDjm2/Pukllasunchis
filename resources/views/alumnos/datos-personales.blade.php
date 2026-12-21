@@ -439,8 +439,8 @@
         <div class="input-group">
             <input type="text" class="form-control form-control-sm @error('num_comprobante') is-invalid @enderror"
                 id="num_comprobante" name="num_comprobante"
-                value="{{ optional($user)->beca == 1 ? 'Beca' : (old('num_comprobante') ?: '') }}"
-                @if (auth()->check() && optional($user)->beca == 1) readonly @endif required>
+                value="{{ optional($user)->beca == 1 ? 'Beca' : (optional($user)->exonerado_pago == 1 ? 'Exonerado' : (old('num_comprobante') ?: '')) }}"
+                @if (auth()->check() && (optional($user)->beca == 1 || optional($user)->exonerado_pago == 1)) readonly @endif required>
         </div>
         @error('num_comprobante')
             <div class="invalid-feedback">{{ $message }}</div>

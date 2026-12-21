@@ -7,7 +7,7 @@
     $u = auth()->user();
     $bienesActuales = $a->bienes_vivienda ?? [];
     $serviciosActuales = $a->otros_servicios ?? [];
-    $esBecado = (bool) $u->beca;
+    $esBecado = (bool) ($u->beca || $u->exonerado_pago);
 
     /* Clase para resaltar campos vacíos */
     function campoVacio($valor): string {
@@ -95,7 +95,7 @@
                     </h6>
                     @if ($esBecado)
                         <p class="text-success small mb-0">
-                            <i class="fas fa-check-circle mr-1"></i> Eres becado/a — no se requiere voucher.
+                            <i class="fas fa-check-circle mr-1"></i> {{ $u->beca ? 'Eres becado/a' : 'Estás exonerado/a de pago' }} — no se requiere voucher.
                             @if (!$matriculaActual)
                                 Al guardar quedarás registrado/a en el período actual.
                             @endif

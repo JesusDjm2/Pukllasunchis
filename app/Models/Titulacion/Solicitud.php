@@ -309,10 +309,10 @@ class Solicitud extends Model
         };
     }
 
-    /** Indica si el estudiante cuenta con beneficio de Beca (exonerado de pagos regulares de titulación). */
+    /** Indica si el estudiante cuenta con beneficio de Beca o exoneración de pago (exonerado de pagos regulares de titulación). */
     public static function esExoneradoBeca(User $u): bool
     {
-        return (bool) $u->beca;
+        return (bool) ($u->beca || $u->exonerado_pago);
     }
 
     /** Indica si todo el grupo (o estudiante individual) está exonerado de pago por Beca. */
