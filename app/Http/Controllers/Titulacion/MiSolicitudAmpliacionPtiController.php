@@ -235,6 +235,7 @@ class MiSolicitudAmpliacionPtiController extends Controller
                 'rd_pti_actual' => $seguimiento->pti?->rd_pti,
             ],
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
 
         try {
             $destinatarios = AreasTitulacion::destinatarios([AreasTitulacion::SECRETARIA]);

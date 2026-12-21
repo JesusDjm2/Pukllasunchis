@@ -159,4 +159,16 @@ class SolicitudesController extends Controller
         return redirect()->to(route(self::BANDEJAS[$solicitud->tipo], ['resaltar' => $solicitud->id]))
             ->with('success', 'Solicitud actualizada ('.count($cambiados).' '.(count($cambiados) === 1 ? 'dato' : 'datos').'). No se envió ningún aviso.');
     }
+
+    /** Secretaría habilita que el estudiante pueda volver a enviar una solicitud ya atendida/observada, sin perder el historial. */
+    public function habilitarReenvio(Request $request, Solicitud $solicitud)
+    {
+        if ($solicitud->estado === 'recibida') {
+            return back()->with('error', 'Esta solicitud aún está pendiente por atender; no necesita habilitar un nuevo envío.');
+        }
+        $data = $request->validate(['motivo' => 'nullable|string|max:500']);
+        \App\Services\Titulacion\ReenvioSolicitud::habilitarSolicitud($solicitud, $request->user(), $data['motivo'] ?? null);
+
+        return back()->with('success', 'Se habilitó un nuevo envío para el estudiante. La solicitud anterior y sus documentos/RD previos se conservan en el historial.');
+    }
 }

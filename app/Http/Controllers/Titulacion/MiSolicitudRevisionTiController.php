@@ -164,6 +164,7 @@ class MiSolicitudRevisionTiController extends Controller
             'comprobante' => $comprobanteFinal,
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
 
         $resultadoEnvio = $this->enviarCorreoAsesorEInvestigacion($solicitud, $seguimiento);
         $solicitud->update([

@@ -8,7 +8,8 @@
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
     [$codigo, $monto, $concepto] = Solicitud::PAGO_FECHA_SUSTENTACION;
-    $formAbierto = $habilitado && (! $ultima || $estado === 'observada');
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $habilitado && (! $ultima || $estado === 'observada' || $reenvioHabilitado);
     $formPlegado = false;
 @endphp
 

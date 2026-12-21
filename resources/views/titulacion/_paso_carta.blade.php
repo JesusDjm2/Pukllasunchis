@@ -69,14 +69,38 @@
         @endif
     </dl>
 
-    <div class="d-flex flex-wrap mb-2" style="gap:.5rem;">
+    <div class="d-flex flex-wrap align-items-center mb-2" style="gap:.5rem;">
         @if ($solicitud->comprobante)
             <a href="{{ $archivoUrl('comprobante') }}" target="_blank" rel="noopener" class="tp-enlace mb-0"><i class="fas fa-file-invoice-dollar"></i><span>Comprobante de pago</span><i class="fas fa-external-link-alt"></i></a>
         @endif
         @if ($solicitud->carta)
             <a href="{{ $archivoUrl('carta') }}" target="_blank" rel="noopener" class="tp-enlace mb-0"><i class="fas fa-file-pdf"></i><span>Carta adjunta</span><i class="fas fa-external-link-alt"></i></a>
         @endif
+        @if ($solicitud->estado !== 'enviada' && \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.cartas.habilitar-reenvio'))
+            @if (\App\Services\Titulacion\ReenvioSolicitud::habilitado($solicitud))
+                <span class="badge badge-warning px-2 py-1"><i class="fas fa-redo mr-1"></i>Nuevo envío habilitado</span>
+            @else
+                <form method="POST" action="{{ route('titulacion.cartas.habilitar-reenvio', $solicitud->id) }}" class="d-inline" onsubmit="return confirm('¿Habilitar que el estudiante vuelva a enviar una nueva Carta de Presentación? La carta actual se conservará en el historial.');">
+                    @csrf
+                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark"><i class="fas fa-redo mr-1"></i>Habilitar nuevo envío</button>
+                </form>
+            @endif
+        @endif
     </div>
+    @php $cartasAnteriores = $seguimiento->cartasAceptacion->skip(1); @endphp
+    @if ($cartasAnteriores->isNotEmpty())
+        <details class="small text-muted mb-2">
+            <summary style="cursor:pointer;">Historial de cartas anteriores ({{ $cartasAnteriores->count() }})</summary>
+            <ul class="pl-3 mt-1 mb-0">
+                @foreach ($cartasAnteriores as $ca)
+                    <li>
+                        {{ $ca->created_at->format('d/m/Y') }} · {{ $ca->institucion }} ({{ \App\Models\Titulacion\CartaAceptacion::ESTADOS[$ca->estado] ?? $ca->estado }})
+                        @if ($ca->carta) — <a href="{{ route('mi-titulacion.carta.archivo', [$ca->id, 'carta']) }}" target="_blank" rel="noopener">Ver carta N° {{ $ca->numero_carta ?: '—' }}</a>@endif
+                    </li>
+                @endforeach
+            </ul>
+        </details>
+    @endif
 
     @if ($solicitud->estado === 'enviada')
         <div class="tp-aviso tp-aviso--plazo">

@@ -211,6 +211,7 @@ class MiSolicitudRevisionTesisController extends Controller
             'estado' => 'recibida',
             'origen' => 'sistema',
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
 
         try {
             Notification::send(

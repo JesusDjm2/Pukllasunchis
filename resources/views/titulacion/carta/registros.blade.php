@@ -341,6 +341,18 @@
                                                 <button type="submit" class="btn tp-btn"><i class="fas fa-paper-plane mr-1"></i><span class="js-carta-boton" data-aprobar="Aprobar y enviar correo" data-observar="Enviar observación">{{ $observando ? 'Enviar observación' : 'Aprobar y enviar correo' }}</span></button>
                                             </div>
                                         </form>
+                                    @elseif ($r->estado !== 'enviada' && \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.cartas.habilitar-reenvio'))
+                                        <div class="mt-2 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
+                                            @if (\App\Services\Titulacion\ReenvioSolicitud::habilitado($r))
+                                                <span class="badge badge-warning px-2 py-1"><i class="fas fa-redo mr-1"></i>Nuevo envío habilitado para el estudiante</span>
+                                            @else
+                                                <small class="text-muted">¿El estudiante necesita volver a llenar y enviar este formulario?</small>
+                                                <form method="POST" action="{{ route('titulacion.cartas.habilitar-reenvio', $r->id) }}" class="d-inline" onsubmit="return confirm('¿Habilitar que este grupo vuelva a enviar una nueva Carta de Presentación? La carta anterior se conservará en el historial.');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark"><i class="fas fa-redo mr-1"></i>Habilitar nuevo envío</button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     @endif
                                 </td>
                             </tr>

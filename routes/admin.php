@@ -729,6 +729,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/cartas-aceptacion/importar/{token}', [App\Http\Controllers\Titulacion\ImportarCartasController::class, 'vista'])->name('cartas.importar.vista');
             Route::post('/cartas-aceptacion/importar/aplicar', [App\Http\Controllers\Titulacion\ImportarCartasController::class, 'aplicar'])->name('cartas.importar.aplicar');
             Route::post('/cartas-aceptacion/{carta}/atender', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'atender'])->name('cartas.atender');
+            Route::post('/cartas-aceptacion/{carta}/habilitar-reenvio', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'habilitarReenvio'])->name('cartas.habilitar-reenvio');
             Route::post('/egresados/{egresado}/carta-externa', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'registrarExterna'])->name('cartas.externa');
             // Sección «Solicitudes»: pestaña «Por atender» (todos los trámites) + una pestaña por trámite (BandejasSolicitudes).
             Route::get('/solicitudes', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'index'])->name('solicitudes.index');
@@ -739,6 +740,7 @@ Route::middleware('auth')->group(function () {
             Route::delete('/solicitudes-pti/habilitaciones/{habilitacion}', [App\Http\Controllers\Titulacion\HabilitacionPtiController::class, 'destroy'])->name('habilitaciones.destroy');
             Route::get('/solicitudes/{solicitud}/editar',[App\Http\Controllers\Titulacion\SolicitudesController::class, 'editar'])->name('solicitudes.editar');
             Route::put('/solicitudes/{solicitud}', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'actualizar'])->name('solicitudes.actualizar');
+            Route::post('/solicitudes/{solicitud}/habilitar-reenvio', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'habilitarReenvio'])->name('solicitudes.habilitar-reenvio');
             // Solicitudes de aprobación de PTI (formulario de Google por ahora): bandeja e importación de respuestas (super-admin).
             Route::get('/solicitudes-pti', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'index'])->name('solicitudes-pti.index');
             Route::post('/solicitudes-pti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'observar'])->name('solicitudes-pti.observar');

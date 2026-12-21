@@ -10,8 +10,9 @@
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
     [$codigo, $monto, $concepto] = Solicitud::PAGO_RD_TI;
-    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada');
-    $formPlegado = $tiAbierto && $ultima && $estado === 'atendida';
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $reenvioHabilitado);
+    $formPlegado = $tiAbierto && $ultima && $estado === 'atendida' && ! $reenvioHabilitado;
     $numeroRd = $ultima?->datos['numero_rd'] ?? null;
 @endphp
 

@@ -36,23 +36,26 @@ class MiSolicitudPtiController extends Controller
         $ptiVencido = (bool) ($ptiActual && $ptiActual->estaVencido());
 
         $ultima = Solicitud::ptiDe($user)->first();
-        // Si la última solicitud atendida correspondía al PTI anterior ya vencido, permitimos un nuevo formulario:
-        $solicitudMostrada = ($ptiVencido && $ultima?->estado === 'atendida') ? null : $ultima;
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        // Si la última solicitud atendida correspondía al PTI anterior ya vencido, o Secretaría habilitó reenvío, abrimos un nuevo formulario:
+        $solicitudMostrada = (($ptiVencido || $reenvioHabilitado) && $ultima?->estado === 'atendida') ? null : $ultima;
 
         $valores = $this->valoresIniciales($user);
-        // Al corregir una observada, se parte de lo que ya escribió.
-        if ($solicitudMostrada?->estado === 'observada') {
-            $nombres = $solicitudMostrada->nombresIntegrantes();
+        // Al corregir una observada o reenviar por Secretaría, se parte de lo que ya escribió.
+        $baseValores = $solicitudMostrada?->estado === 'observada' ? $solicitudMostrada : ($reenvioHabilitado ? $ultima : null);
+        if ($baseValores) {
+            $nombres = $baseValores->nombresIntegrantes();
             $valores = array_merge($valores, [
                 'integrante2' => $nombres[1] ?? '', 'integrante3' => $nombres[2] ?? '',
-                'celulares' => $solicitudMostrada->celulares, 'titulo' => $solicitudMostrada->titulo,
-                'area' => $solicitudMostrada->datos['area'] ?? '', 'linea' => $solicitudMostrada->datos['linea'] ?? '',
-            ], array_filter(['programa_estudios' => $solicitudMostrada->programa_estudios, 'ciclo' => $solicitudMostrada->ciclo]), $this->fijos($user));
+                'celulares' => $baseValores->celulares, 'titulo' => $baseValores->titulo,
+                'area' => $baseValores->datos['area'] ?? '', 'linea' => $baseValores->datos['linea'] ?? '',
+            ], array_filter(['programa_estudios' => $baseValores->programa_estudios, 'ciclo' => $baseValores->ciclo]), $this->fijos($user));
         }
 
         return view('titulacion.solicitud-pti.solicitar', [
             'user' => $user,
             'ultima' => $solicitudMostrada,
+            'reenvioHabilitado' => $reenvioHabilitado,
             'ptiVencido' => $ptiVencido,
             'valores' => $valores,
             'fijos' => $this->fijos($user),
@@ -74,7 +77,8 @@ class MiSolicitudPtiController extends Controller
         $ptiVencido = (bool) ($ptiActual && $ptiActual->estaVencido());
 
         $ultima = Solicitud::ptiDe($user)->first();
-        $bloquear = $ultima && $ultima->estado !== 'observada' && ! ($ptiVencido && $ultima->estado === 'atendida');
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        $bloquear = $ultima && $ultima->estado !== 'observada' && ! (($ptiVencido || $reenvioHabilitado) && $ultima->estado === 'atendida');
         if ($bloquear) {
             $msg = $ultima->estado === 'atendida'
                 ? 'Tu solicitud de PTI ya fue atendida: no necesitas volver a enviarla.'
@@ -140,6 +144,7 @@ class MiSolicitudPtiController extends Controller
             'archivo' => $archivo, 'comprobante' => $comprobantes, 'declaracion' => true,
             'estado' => 'recibida', 'origen' => 'sistema',
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
         $this->avisarInvestigacion($solicitud, $user);
 
         return redirect()->route('mi-titulacion.solicitud-pti')
@@ -197,7 +202,8 @@ class MiSolicitudPtiController extends Controller
         $seguimiento = $user->seguimientoTitulacion;
         $ptiActual = $seguimiento?->pti;
         $ptiAprobado = (bool) $seguimiento?->avance()->hitos['pti_aprobado']['logrado'];
-        if ($ptiAprobado && ! $ptiActual?->estaVencido()) {
+        $reenvioPti = \App\Services\Titulacion\ReenvioSolicitud::habilitado(Solicitud::ptiDe($user)->first());
+        if ($ptiAprobado && ! $ptiActual?->estaVencido() && ! $reenvioPti) {
             return redirect(PanelDeUsuario::url($user).'#titulacion')->with('info', 'Tu proceso de titulación ya está iniciado: tu PTI está aprobado.');
         }
         if (PanelDeUsuario::esPersonal($user)) {

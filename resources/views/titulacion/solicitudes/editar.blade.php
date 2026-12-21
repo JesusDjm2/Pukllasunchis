@@ -34,6 +34,16 @@
                 <p class="tl-hero__sub">{{ $nombreTipo }} recibida el {{ $s->created_at->format('d/m/Y H:i') }}{{ $s->origen === 'formulario' ? ' (formulario de Google)' : '' }}. Corrija lo que haga falta: no se envía ningún aviso a los estudiantes.</p>
             </div>
             <div class="tl-hero__acciones">
+                @if ($s->estado !== 'recibida' && \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.solicitudes.habilitar-reenvio'))
+                    @if (\App\Services\Titulacion\ReenvioSolicitud::habilitado($s))
+                        <span class="badge badge-warning px-3 py-2"><i class="fas fa-redo mr-1"></i>Nuevo envío habilitado para el estudiante</span>
+                    @else
+                        <form method="POST" action="{{ route('titulacion.solicitudes.habilitar-reenvio', $s->id) }}" class="d-inline" onsubmit="return confirm('¿Habilitar que el estudiante vuelva a llenar y enviar este formulario? La solicitud actual y sus documentos/RD anteriores se conservarán en el historial.');">
+                            @csrf
+                            <button type="submit" class="tl-hero__btn tl-hero__btn--oro"><i class="fas fa-redo"></i>Habilitar nuevo envío</button>
+                        </form>
+                    @endif
+                @endif
                 <a href="{{ $volver }}" class="tl-hero__btn"><i class="fas fa-arrow-left"></i>Volver sin guardar</a>
             </div>
         </header>

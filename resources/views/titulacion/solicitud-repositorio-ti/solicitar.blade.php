@@ -10,8 +10,9 @@
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
     [$codigo, $monto, $concepto] = Solicitud::PAGO_REPOSITORIO_TI;
-    $formAbierto = $tiAprobado && (! $ultima || $estado === 'observada');
-    $formPlegado = $tiAprobado && $ultima && $estado === 'atendida';
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $tiAprobado && (! $ultima || $estado === 'observada' || $reenvioHabilitado);
+    $formPlegado = $tiAprobado && $ultima && $estado === 'atendida' && ! $reenvioHabilitado;
     $urlRepo = $ultima?->datos['url_repositorio'] ?? null;
 @endphp
 

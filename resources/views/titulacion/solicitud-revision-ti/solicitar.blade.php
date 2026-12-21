@@ -16,7 +16,8 @@
     [$codigo, $monto, $concepto] = Solicitud::PAGO_REVISION_TI;
     // Formulario abierto: primera vez, observada o con observaciones del asesor. Plegado: ya hay un informe apto o
     // una revisión atendida fuera del sistema. Oculto: con una revisión en curso.
-    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $resultado === 'observado');
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $resultado === 'observado' || $reenvioHabilitado);
     $formPlegado = $tiAbierto && $ultima && $estado === 'atendida' && ! $formAbierto;
 @endphp
 

@@ -9,7 +9,8 @@
     use App\Models\Titulacion\CartaAceptacion;
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
-    $mostrarForm = $institucional && $ptiAprobado && (! $ultima || $estado === 'observada');
+    $reenvioHabilitado = (bool) ($reenvioHabilitado ?? false);
+    $mostrarForm = $institucional && $ptiAprobado && (! $ultima || $estado === 'observada' || $reenvioHabilitado);
     $volver = match ($layout) {
         'layouts.profesionalizacion' => $user->condicion === 'Egresado' ? route('egresado.intranet') : route('ppd.index'),
         'layouts.alumno' => route('alumnos.index'),
@@ -114,6 +115,11 @@
             <div class="al-aviso is-warn">
                 <i class="fas fa-exclamation-triangle"></i>
                 <div><strong>Secretaría observó tu solicitud:</strong> {{ $ultima->observacion }}<br><span class="cr-suave">Corrige lo indicado y envíala de nuevo; tus datos ya están escritos (el comprobante debes adjuntarlo otra vez).</span></div>
+            </div>
+        @elseif ($reenvioHabilitado)
+            <div class="al-aviso is-info">
+                <i class="fas fa-redo"></i>
+                <div><strong>Secretaría habilitó un nuevo envío de Carta de Presentación.</strong><br><span class="cr-suave">Completa los datos de la nueva solicitud y adjunta el comprobante. Tu carta anterior se conserva en el historial.</span></div>
             </div>
         @endif
 

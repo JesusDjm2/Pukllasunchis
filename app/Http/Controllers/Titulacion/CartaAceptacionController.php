@@ -55,9 +55,12 @@ class CartaAceptacionController extends Controller
             'director' => '',
             'titulo' => (string) $pti?->titulo,
         ];
-        // Al volver a enviar una observada, se parte de lo que ya escribió.
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        // Al volver a enviar una observada o habilitada por Secretaría, se parte de los datos actuales.
         if ($ultima?->estado === 'observada') {
             $valores = array_merge($valores, $ultima->only(['grupo', 'celular', 'programa_estudios', 'programa_formacion', 'institucion', 'director', 'titulo']));
+        } elseif ($reenvioHabilitado && $ultima) {
+            $valores = array_merge($valores, $ultima->only(['grupo', 'celular', 'programa_estudios', 'programa_formacion', 'titulo']));
         }
         // El programa es el de su ficha: no se cambia (solo se elige si la ficha no lo tiene).
         $oficial = $this->programaOficial($user);
@@ -67,6 +70,8 @@ class CartaAceptacionController extends Controller
             'user' => $user,
             'seguimiento' => $seguimiento,
             'ultima' => $ultima,
+            'reenvioHabilitado' => $reenvioHabilitado,
+            'historialCartas' => $seguimiento->cartasAceptacion()->where('estado', 'emitida')->get(),
             'valores' => $valores,
             'institucional' => CartaAceptacion::esCorreoInstitucional($user->email),
             'ptiAprobado' => $seguimiento->avance()->hitos['pti_aprobado']['logrado'],
@@ -91,7 +96,8 @@ class CartaAceptacionController extends Controller
             return redirect()->route('mi-titulacion.carta')->with('error', 'Primero debe estar aprobado tu PTI (RD).');
         }
         $ultima = $seguimiento->cartasAceptacion()->first();
-        if ($ultima && $ultima->estado !== 'observada') {
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        if ($ultima && $ultima->estado !== 'observada' && ! $reenvioHabilitado) {
             return redirect()->route('mi-titulacion.carta')->with('error', 'Tu grupo ya tiene una solicitud '.($ultima->estado === 'emitida' ? 'con la carta emitida.' : 'en revisión.'));
         }
 
@@ -141,10 +147,24 @@ class CartaAceptacionController extends Controller
             }
         });
 
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarCarta($ultima);
+
         $this->avisarSecretaria($principal, $user);
         $this->responderRecepcion($principal, $user);
 
         return redirect()->route('mi-titulacion.carta')->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio($principal->mensajeRecepcion()));
+    }
+
+    /** Secretaría habilita que el estudiante/grupo pueda volver a enviar una nueva Carta de Presentación. */
+    public function habilitarReenvio(Request $request, CartaAceptacion $carta)
+    {
+        if ($carta->estado === 'enviada') {
+            return back()->with('error', 'Esta solicitud de carta aún está pendiente por atender.');
+        }
+        $data = $request->validate(['motivo' => 'nullable|string|max:500']);
+        \App\Services\Titulacion\ReenvioSolicitud::habilitarCarta($carta, $request->user(), $data['motivo'] ?? null);
+
+        return back()->with('success', 'Se habilitó el nuevo envío de Carta de Presentación para todo el grupo. La carta emitida anteriormente se conserva en el historial.');
     }
 
     // ── Archivos (comprobante y carta): gestores o integrantes del grupo ──

@@ -171,6 +171,7 @@ class MiSolicitudOriginalidadController extends Controller
             'comprobante' => $exoneradoBeca ? null : collect($request->file('comprobantes'))->map($guardar)->implode(','),
             'declaracion' => true, 'estado' => 'recibida', 'origen' => 'sistema',
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
 
         if ($data['etapa'] === 'tesis') {
             $enlaceDrive = trim($data['enlace_drive']);

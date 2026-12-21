@@ -297,20 +297,37 @@
 
             <div class="mt-split__accion">
         @php
+            $ptiUltima = \App\Models\Titulacion\Solicitud::ptiDe($persona)->first();
+            $ptiReenvio = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ptiUltima);
+        @endphp
+        @if ($ptiReenvio)
+            <a href="{{ route('mi-titulacion.solicitud-pti') }}" class="mt-carta is-warn">
+                <span class="mt-carta__icono"><i class="fas fa-redo"></i></span>
+                <span class="mt-carta__texto">
+                    <span class="mt-carta__kicker">Aprobación de PTI · Nuevo envío habilitado</span>
+                    <span>Secretaría habilitó un nuevo envío del formulario de aprobación de PTI.</span>
+                </span>
+                <span class="mt-carta__boton">Enviar nuevo PTI <i class="fas fa-arrow-right fa-xs ml-1"></i></span>
+            </a>
+        @endif
+        @php
             $cartaUltima = $seguimiento->cartasAceptacion->first();
-            // Con el PTI aprobado. Si no la pidió pero se da por cumplida (ya estaba en el TI), no se ofrece.
-            $mostrarCarta = $avance->hitos['pti_aprobado']['logrado'] && ($cartaUltima || ! $avance->hitos['pti_carta']['logrado']);
+            $cartaReenvio = \App\Services\Titulacion\ReenvioSolicitud::habilitado($cartaUltima);
+            // Con el PTI aprobado. Si no la pidió pero se da por cumplida (ya estaba en el TI), no se ofrece, salvo que Secretaría habilite reenvío.
+            $mostrarCarta = $cartaReenvio || ($avance->hitos['pti_aprobado']['logrado'] && ($cartaUltima || ! $avance->hitos['pti_carta']['logrado']));
         @endphp
         @if ($mostrarCarta)
             @php
-                [$cartaClase, $cartaIcono, $cartaTexto, $cartaBoton] = match ($cartaUltima?->estado) {
-                    'emitida' => $ptiVencido
-                        ? ['is-warn', 'fa-hourglass-end', 'Tu carta para «'.\Illuminate\Support\Str::limit($cartaUltima->institucion, 60).'» fue emitida, pero tu PTI venció el '.$fmt($venceEl).'. Se requiere ampliar el plazo del PTI o iniciar un nuevo proceso antes de continuar al Bachiller.', 'Ver carta']
-                        : ['is-ok', 'fa-check-circle', 'Tu carta para «'.\Illuminate\Support\Str::limit($cartaUltima->institucion, 60).'» fue aprobada: ya continúas con el Bachiller.', 'Ver respuesta'],
-                    'enviada' => ['is-info', 'fa-inbox', 'Secretaría recibió tu solicitud: te responderá en 3 días hábiles.', 'Ver mi solicitud'],
-                    'observada' => ['is-warn', 'fa-exclamation-circle', 'Secretaría observó tu solicitud: corrígela y envíala de nuevo.', 'Corregir y enviar'],
-                    default => ['', 'fa-envelope-open-text', 'Con tu PTI aprobado, solicita la carta para la Institución Educativa donde harás tu investigación.', 'Solicitar carta'],
-                };
+                [$cartaClase, $cartaIcono, $cartaTexto, $cartaBoton] = $cartaReenvio
+                    ? ['is-warn', 'fa-redo', 'Secretaría habilitó un nuevo envío de Carta de Presentación: complétalo y envíalo.', 'Enviar nueva carta']
+                    : match ($cartaUltima?->estado) {
+                        'emitida' => $ptiVencido
+                            ? ['is-warn', 'fa-hourglass-end', 'Tu carta para «'.\Illuminate\Support\Str::limit($cartaUltima->institucion, 60).'» fue emitida, pero tu PTI venció el '.$fmt($venceEl).'. Se requiere ampliar el plazo del PTI o iniciar un nuevo proceso antes de continuar al Bachiller.', 'Ver carta']
+                            : ['is-ok', 'fa-check-circle', 'Tu carta para «'.\Illuminate\Support\Str::limit($cartaUltima->institucion, 60).'» fue aprobada: ya continúas con el Bachiller.', 'Ver respuesta'],
+                        'enviada' => ['is-info', 'fa-inbox', 'Secretaría recibió tu solicitud: te responderá en 3 días hábiles.', 'Ver mi solicitud'],
+                        'observada' => ['is-warn', 'fa-exclamation-circle', 'Secretaría observó tu solicitud: corrígela y envíala de nuevo.', 'Corregir y enviar'],
+                        default => ['', 'fa-envelope-open-text', 'Con tu PTI aprobado, solicita la carta para la Institución Educativa donde harás tu investigación.', 'Solicitar carta'],
+                    };
             @endphp
             <a href="{{ route('mi-titulacion.carta') }}" class="mt-carta {{ $cartaClase }}">
                 <span class="mt-carta__icono"><i class="fas {{ $cartaIcono }}"></i></span>

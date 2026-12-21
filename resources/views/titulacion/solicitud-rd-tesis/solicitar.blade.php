@@ -9,8 +9,9 @@
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
     [$codigo, $monto, $concepto] = Solicitud::PAGO_RD_TESIS;
-    $formAbierto = ! $ultima || $estado === 'observada';
-    $formPlegado = $ultima && $estado === 'atendida';
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = ! $ultima || $estado === 'observada' || $reenvioHabilitado;
+    $formPlegado = $ultima && $estado === 'atendida' && ! $reenvioHabilitado;
 @endphp
 
 <div class="al-ui cr">

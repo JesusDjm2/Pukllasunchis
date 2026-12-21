@@ -10,7 +10,8 @@
     $estado = $ultima?->estado;
     $resultado = $ultima?->resultadoTi();
     [$codigo, $monto, $concepto] = Solicitud::PAGO_REVISION_TESIS;
-    $formAbierto = ! $ultima || $estado === 'observada' || $resultado === 'observado';
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = ! $ultima || $estado === 'observada' || $resultado === 'observado' || $reenvioHabilitado;
     $formPlegado = $ultima && $estado === 'atendida' && ! $formAbierto;
 @endphp
 

@@ -10,8 +10,9 @@
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
     [$codigo, $monto, $concepto] = Solicitud::PAGO_FECHA_EXPOSICION;
-    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada');
-    $formPlegado = $tiAbierto && $ultima && $estado === 'atendida';
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $reenvioHabilitado);
+    $formPlegado = $tiAbierto && $ultima && $estado === 'atendida' && ! $reenvioHabilitado;
     $fechaAsig = $ultima?->datos['fecha_exposicion'] ?? null;
     $horaAsig = $ultima?->datos['hora_exposicion'] ?? null;
 @endphp
