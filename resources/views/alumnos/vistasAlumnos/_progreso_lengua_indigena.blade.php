@@ -70,12 +70,9 @@
                     <div class="al-li-nombre">{{ $item->curso->nombre }}</div>
 
                     <div class="al-li-meta">
-                        @if ($item->nota !== null)
+                        @if ($item->nivel_logro)
                             <span class="al-li-nota-pill">
-                                Nota: <strong>{{ $item->nota }}</strong>
-                                @if ($item->nivel_logro)
-                                    <span class="al-li-logro">· {{ $item->nivel_logro }}</span>
-                                @endif
+                                Calificación: <strong>{{ $item->nivel_logro }}</strong>
                             </span>
                         @endif
                         <span class="al-li-detalle">{{ $item->detalle }}</span>

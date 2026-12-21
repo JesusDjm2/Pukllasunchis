@@ -107,7 +107,7 @@ class ProgresoLenguaIndigena
                 $detalle = "Corresponde al Ciclo {$cicloNombre}";
             } else {
                 $estado = 'por_cursar';
-                $etiqueta = 'Por cursar';
+                $etiqueta = 'Pendiente';
                 $tono = 'muted';
                 $detalle = "Se lleva en el Ciclo {$cicloNombre}";
             }
