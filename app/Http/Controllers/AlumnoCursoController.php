@@ -40,13 +40,32 @@ class AlumnoCursoController extends Controller
             ? $cursosCiclo->pluck('id')->toArray()
             : [];
 
+        $pendientesActuales = $user->cursosPendientes();
+        $etiquetaCiclo = fn ($c) => preg_match('/^[IVX]+$/', trim($c->nombre)) ? 'Ciclo '.trim($c->nombre) : $c->nombre;
+        $etiquetasExtras = [];
+        $pendientesCursosIds = [];
+        foreach ($ciclosExtras as $cicloExtra) {
+            $etiqC = $etiquetaCiclo($cicloExtra);
+            foreach ($cicloExtra->cursos as $cursoExtra) {
+                $etiq = trim($cursoExtra->nombre).' - '.$etiqC;
+                $etiquetasExtras[$cursoExtra->id] = $etiq;
+                if (in_array($cursoExtra->id, $asignadosIds, true) && in_array($etiq, $pendientesActuales, true)) {
+                    $pendientesCursosIds[] = $cursoExtra->id;
+                }
+            }
+        }
+        $etiquetasAsignadosPendientes = collect($pendientesCursosIds)->map(fn ($cid) => $etiquetasExtras[$cid] ?? null)->filter()->all();
+        $pendientesExtra = array_values(array_diff($pendientesActuales, $etiquetasAsignadosPendientes));
+
         return view('admin.curso.asignarcursos.asignacion', compact(
             'alumno',
             'periodoActual',
             'cursosCiclo',
             'ciclosExtras',
             'asignadosIds',
-            'cicloIdsDefecto'
+            'cicloIdsDefecto',
+            'pendientesCursosIds',
+            'pendientesExtra'
         ));
     }
 
@@ -90,6 +109,33 @@ class AlumnoCursoController extends Controller
                 'created_at'       => $now,
                 'updated_at'       => $now,
             ]);
+        }
+
+        // Sincronizar cursos adicionales (fuera de su ciclo actual) con users.pendiente.
+        if ($alumno->user) {
+            $pendientesCursosIds = array_values(array_intersect(
+                $validos,
+                array_map('intval', (array) $request->input('pendientes_cursos', []))
+            ));
+            $etiquetaCiclo = fn ($c) => preg_match('/^[IVX]+$/', trim($c->nombre)) ? 'Ciclo '.trim($c->nombre) : $c->nombre;
+            $etiquetasNuevas = Curso::with('ciclo')
+                ->whereIn('id', $pendientesCursosIds)
+                ->where('ciclo_id', '!=', $alumno->ciclo_id)
+                ->get()
+                ->map(fn ($c) => trim($c->nombre).' - '.$etiquetaCiclo($c->ciclo))
+                ->all();
+            $extrasPrevios = collect((array) $request->input('pendientes_extra', []))
+                ->map(fn ($t) => trim((string) $t))
+                ->filter()
+                ->all();
+            $todasPendientes = collect(array_merge($extrasPrevios, $etiquetasNuevas))
+                ->unique()
+                ->values();
+            $textoPendiente = $todasPendientes->implode(User::SEPARADOR_PENDIENTES);
+            if (mb_strlen($textoPendiente) > 500) {
+                return back()->withInput()->with('error', 'Demasiados cursos pendientes para guardarlos juntos (máximo 500 caracteres): quite alguno.');
+            }
+            $alumno->user->update(['pendiente' => $todasPendientes->isEmpty() ? null : $textoPendiente]);
         }
 
         $periodoNombre = $periodoActual?->nombre ?? 'sin período';

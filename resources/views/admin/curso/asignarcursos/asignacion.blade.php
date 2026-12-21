@@ -77,6 +77,12 @@
             <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
         </div>
     @endif
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show">
+            {{ session('error') }}
+            <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
+        </div>
+    @endif
 
     <form action="{{ route('guardar.cursos', $alumno->id) }}" method="POST" id="formAsignacion">
         @csrf
@@ -135,21 +141,38 @@
                 ->sortBy(fn ($c) => $c->ordenCiclo())
                 ->values();
             $etiquetaCiclo = fn ($c) => preg_match('/^[IVX]+$/', trim($c->nombre)) ? 'Ciclo '.trim($c->nombre) : $c->nombre;
-            $cicloInicial = $ciclosConCursos->first(fn ($c) => $c->cursos->contains(fn ($cu) => in_array($cu->id, $asignadosIds)));
+            $cicloInicial = $ciclosConCursos->first(fn ($c) => $ciclosConCursos->isNotEmpty() && $c->cursos->contains(fn ($cu) => in_array($cu->id, $asignadosIds)));
+            $pendientesCursosIds = $pendientesCursosIds ?? [];
+            $pendientesExtra = $pendientesExtra ?? [];
         @endphp
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-light py-2">
                 <span class="font-weight-bold text-dark">
                     <i class="fas fa-plus-circle mr-1 text-warning"></i>
-                    Cursos adicionales a cargo
+                    Cursos adicionales a cargo y pendientes
                     <span class="badge badge-warning ml-1" id="badge-extras">0</span>
                 </span>
                 <p class="small text-muted mb-0 mt-1">
-                    Cursos de otros ciclos de su programa ({{ $alumno->programa->nombre ?? '—' }}) que el alumno llevará además
-                    — por ejemplo, uno desaprobado. Puede elegir varios, de uno o más ciclos. Valen solo para este período.
+                    Cursos de otros ciclos de su programa ({{ $alumno->programa->nombre ?? '—' }}) que el alumno llevará además.
+                    Al asignar un curso fuera de su ciclo actual se marca automáticamente como <strong>pendiente</strong>; puedes quitar la marca «Pendiente» si no corresponde.
                 </p>
             </div>
             <div class="card-body">
+                @if (! empty($pendientesExtra))
+                    <div class="mb-3" id="pendientes-previos-box">
+                        <div class="small font-weight-bold mb-1">Cursos pendientes previos (sin asignación en este período)</div>
+                        <div class="extras-chips">
+                            @foreach ($pendientesExtra as $pe)
+                                <span class="extras-chip js-pend-previo">
+                                    <input type="hidden" name="pendientes_extra[]" value="{{ $pe }}">
+                                    {{ $pe }}
+                                    <button type="button" class="js-quitar-previo" title="Quitar de pendientes" aria-label="Quitar">&times;</button>
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+                <div id="pendientes-inputs"></div>
                 @if ($ciclosConCursos->isEmpty())
                     <p class="text-muted small mb-0">No hay otros ciclos con cursos en este programa.</p>
                 @else
@@ -179,10 +202,14 @@
                             </div>
                             <div class="row">
                                 @foreach ($ciclo->cursos as $curso)
-                                    @php $sel = in_array($curso->id, $asignadosIds); @endphp
+                                    @php
+                                        $sel = in_array($curso->id, $asignadosIds);
+                                        $esPend = $sel && in_array($curso->id, $pendientesCursosIds);
+                                    @endphp
                                     <div class="col-md-4 col-sm-6 mb-2">
                                         <label class="curso-card w-100 {{ $sel ? 'selected' : '' }}"
                                                data-group="extras" data-ciclo="{{ $ciclo->id }}" data-nombre="{{ $curso->nombre }}"
+                                               data-pendiente="{{ $esPend ? '1' : '0' }}"
                                                onclick="toggleCard(this)">
                                             <input type="checkbox" name="cursos[]" value="{{ $curso->id }}"
                                                    class="d-none" {{ $sel ? 'checked' : '' }}>
@@ -223,6 +250,9 @@
         const checkbox = label.querySelector('input[type=checkbox]');
         const icon = label.querySelector('.curso-check');
         checkbox.checked = !checkbox.checked;
+        if (label.dataset.group === 'extras') {
+            label.dataset.pendiente = checkbox.checked ? '1' : '0';
+        }
         label.classList.toggle('selected', checkbox.checked);
         icon.classList.toggle('fa-check-circle', checkbox.checked);
         icon.classList.toggle('fa-circle', !checkbox.checked);
@@ -267,6 +297,7 @@
             const checkbox = label.querySelector('input[type=checkbox]');
             const icon = label.querySelector('.curso-check');
             checkbox.checked = state;
+            label.dataset.pendiente = state ? '1' : '0';
             label.classList.toggle('selected', state);
             icon.classList.toggle('fa-check-circle', state);
             icon.classList.toggle('fa-circle', !state);
@@ -274,10 +305,12 @@
         actualizarContadores();
     }
 
-    // Resumen de los cursos adicionales elegidos (de todos los ciclos), con opción de quitar.
+    // Resumen de los cursos adicionales elegidos (de todos los ciclos), con opción de quitar o desmarcar como pendiente.
     function pintarExtras() {
         const caja = document.getElementById('extras-elegidos');
+        const inputsPend = document.getElementById('pendientes-inputs');
         if (!caja || !selCiclo) return;
+        if (inputsPend) inputsPend.innerHTML = '';
         const nombreCiclo = {};
         selCiclo.querySelectorAll('option[value]').forEach(o => { if (o.value) nombreCiclo[o.value] = o.dataset.nombre; });
         const porCiclo = {};
@@ -298,15 +331,40 @@
             return;
         }
         let h = '<div class="small font-weight-bold mb-1">Cursos adicionales elegidos</div><div class="extras-chips">';
+        let hiddenHtml = '';
         ids.forEach(id => porCiclo[id].forEach(label => {
             const cursoId = label.querySelector('input').value;
+            const esPend = label.dataset.pendiente === '1';
+            if (esPend) {
+                hiddenHtml += '<input type="hidden" name="pendientes_cursos[]" value="' + cursoId + '">';
+            }
+            const badgePend = esPend
+                ? '<button type="button" class="badge badge-warning border-0 ml-1 px-2 py-1 js-toggle-pend" data-curso="' + cursoId + '" title="Clic para quitar de cursos pendientes" style="cursor:pointer;">Pendiente &times;</button>'
+                : '<button type="button" class="badge badge-light border ml-1 px-2 py-1 js-toggle-pend" data-curso="' + cursoId + '" title="Clic para marcar como curso pendiente" style="cursor:pointer;">Sin pendiente +</button>';
             h += '<span class="extras-chip">' + label.dataset.nombre.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
                 + ' <small>· ' + nombreCiclo[id] + '</small>'
-                + '<button type="button" data-quitar="' + cursoId + '" title="Quitar" aria-label="Quitar">&times;</button></span>';
+                + badgePend
+                + '<button type="button" data-quitar="' + cursoId + '" title="Quitar curso" aria-label="Quitar">&times;</button></span>';
         }));
+        if (inputsPend) inputsPend.innerHTML = hiddenHtml;
         caja.innerHTML = h + '</div>';
     }
     document.addEventListener('click', e => {
+        const tp = e.target.closest('.js-toggle-pend');
+        if (tp) {
+            const input = document.querySelector('[data-group="extras"] input[value="' + tp.dataset.curso + '"]');
+            const label = input?.closest('label');
+            if (label) {
+                label.dataset.pendiente = label.dataset.pendiente === '1' ? '0' : '1';
+                pintarExtras();
+            }
+            return;
+        }
+        const qp = e.target.closest('.js-quitar-previo');
+        if (qp) {
+            qp.closest('.js-pend-previo')?.remove();
+            return;
+        }
         const b = e.target.closest('[data-quitar]');
         if (!b) return;
         const input = document.querySelector('[data-group="extras"] input[value="' + b.dataset.quitar + '"]');
