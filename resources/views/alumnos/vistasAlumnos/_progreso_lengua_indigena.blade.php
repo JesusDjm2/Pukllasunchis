@@ -304,6 +304,10 @@
             'estado' => (string) $it->etiqueta,
         ])->values();
         $fechaConst = \Carbon\Carbon::now()->locale('es')->translatedFormat('d \d\e F \d\e Y');
+        $rutaLogoConst = public_path('img/logo-iesp-pukllasunchis.png');
+        $logoBase64Const = is_file($rutaLogoConst)
+            ? 'data:image/png;base64,'.base64_encode((string) file_get_contents($rutaLogoConst))
+            : asset('img/logo-iesp-pukllasunchis.png');
     @endphp
 
     <div class="modal fade" id="modalConstanciaQuechua" tabindex="-1" role="dialog" aria-labelledby="modalConstanciaQuechuaLabel" aria-hidden="true">
@@ -336,7 +340,7 @@
         (function () {
             var generada = false;
             var datos = {
-                logo: @json(asset('img/logo-iesp-pukllasunchis.png')),
+                logo: @json($logoBase64Const),
                 nombre: @json($nombreCompletoConst),
                 programa: @json($programaConst),
                 ciclo: @json($cicloActualRomano ?: '—'),
@@ -576,16 +580,24 @@
                 generada = true;
             }
 
-            if (window.jQuery) {
-                window.jQuery('#modalConstanciaQuechua').on('shown.bs.modal', function () {
-                    if (generada) return;
-                    var img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.onload = function () { dibujarConstancia(img); };
-                    img.onerror = function () { dibujarConstancia(null); };
-                    img.src = datos.logo;
-                });
+            function iniciarConstancia() {
+                if (generada) return;
+                var img = new Image();
+                img.onload = function () { dibujarConstancia(img); };
+                img.onerror = function () { dibujarConstancia(null); };
+                img.src = datos.logo;
             }
+
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('.al-li-btn-constancia')) {
+                    iniciarConstancia();
+                }
+            });
+            document.addEventListener('DOMContentLoaded', function () {
+                if (window.jQuery) {
+                    window.jQuery('#modalConstanciaQuechua').on('shown.bs.modal', iniciarConstancia);
+                }
+            });
         })();
     </script>
 @endif
