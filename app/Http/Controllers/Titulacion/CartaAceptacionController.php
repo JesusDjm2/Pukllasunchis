@@ -44,24 +44,15 @@ class CartaAceptacionController extends Controller
         }
         $seguimiento = $this->seguimientoPropio($user);
         $ultima = $seguimiento->cartasAceptacion()->first();
-        $companeros = GrupoTitulacion::companeros($seguimiento);
-        $pti = $seguimiento->pti;
 
         $valores = [
-            'grupo' => collect([$user])->concat($companeros)
-                ->map(fn ($u) => trim(mb_convert_case(trim($u->name.' '.$u->apellidos), MB_CASE_TITLE)))->implode(', '),
-            'celular' => $user->alumno?->numero ?: ($user->alumnoB?->numero ?: $user->telefono),
+            'grupo' => '',
+            'celular' => '',
             'institucion' => '',
             'director' => '',
-            'titulo' => (string) $pti?->titulo,
+            'titulo' => '',
         ];
         $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
-        // Al volver a enviar una observada o habilitada por Secretaría, se parte de los datos actuales.
-        if ($ultima?->estado === 'observada') {
-            $valores = array_merge($valores, $ultima->only(['grupo', 'celular', 'programa_estudios', 'programa_formacion', 'institucion', 'director', 'titulo']));
-        } elseif ($reenvioHabilitado && $ultima) {
-            $valores = array_merge($valores, $ultima->only(['grupo', 'celular', 'programa_estudios', 'programa_formacion', 'titulo']));
-        }
         // El programa es el de su ficha: no se cambia (solo se elige si la ficha no lo tiene).
         $oficial = $this->programaOficial($user);
         $valores = array_merge($valores, array_filter($oficial));

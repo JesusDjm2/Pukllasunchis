@@ -114,7 +114,7 @@
         @if ($estado === 'observada')
             <div class="al-aviso is-warn">
                 <i class="fas fa-exclamation-triangle"></i>
-                <div><strong>Secretaría observó tu solicitud:</strong> {{ $ultima->observacion }}<br><span class="cr-suave">Corrige lo indicado y envíala de nuevo; tus datos ya están escritos (el comprobante debes adjuntarlo otra vez).</span></div>
+                <div><strong>Secretaría observó tu solicitud:</strong> {{ $ultima->observacion }}<br><span class="cr-suave">Completa nuevamente el formulario corrigiendo lo indicado y adjunta el comprobante.</span></div>
             </div>
         @elseif ($reenvioHabilitado)
             <div class="al-aviso is-info">
@@ -127,7 +127,7 @@
             <div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div><strong>Revisa el formulario:</strong><ul class="mb-0 pl-3">@foreach ($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul></div></div>
         @endif
 
-        <form method="POST" action="{{ route('mi-titulacion.carta.enviar') }}" enctype="multipart/form-data" class="al-form" id="crForm" novalidate>
+        <form method="POST" action="{{ route('mi-titulacion.carta.enviar') }}" enctype="multipart/form-data" class="al-form" id="crForm" autocomplete="off" novalidate>
             @csrf
 
             {{-- 1. Solicitante --}}
@@ -145,12 +145,12 @@
                     <div class="al-form-grid">
                         <label class="al-form-ancho">
                             Grupo de investigación <span class="cr-req">*</span>
-                            <textarea name="grupo" rows="2" class="al-campo @error('grupo') is-invalid @enderror" required maxlength="1000">{{ $v('grupo') }}</textarea>
+                            <textarea name="grupo" rows="2" class="al-campo @error('grupo') is-invalid @enderror" autocomplete="off" required maxlength="1000">{{ $v('grupo') }}</textarea>
                             <span class="cr-ayuda">Escribe el nombre completo de todos los integrantes del grupo de investigación.</span>
                         </label>
                         <label>
                             Número de celular <span class="cr-req">*</span>
-                            <input type="tel" name="celular" class="al-campo @error('celular') is-invalid @enderror" value="{{ $v('celular') }}" required inputmode="tel" maxlength="15" placeholder="Ej.: 984 123 456">
+                            <input type="tel" name="celular" class="al-campo @error('celular') is-invalid @enderror" value="{{ $v('celular') }}" autocomplete="off" required inputmode="tel" maxlength="15" placeholder="Ej.: 984 123 456">
                         </label>
                     </div>
                 </div>
@@ -216,16 +216,15 @@
                     <div class="al-form-grid">
                         <label class="al-form-ancho">
                             La DENOMINACIÓN DE LA INSTITUCIÓN EDUCATIVA donde se realizará la investigación es: <span class="cr-req">*</span>
-                            <input type="text" name="institucion" class="al-campo @error('institucion') is-invalid @enderror" value="{{ $v('institucion') }}" required maxlength="300" placeholder="Ej.: I.E.I. N.° 123 «Los Pequeños Inkas» – San Jerónimo, Cusco">
+                            <input type="text" name="institucion" class="al-campo @error('institucion') is-invalid @enderror" value="{{ $v('institucion') }}" autocomplete="off" required maxlength="300" placeholder="Ej.: I.E.I. N.° 123 «Los Pequeños Inkas» – San Jerónimo, Cusco">
                         </label>
                         <label class="al-form-ancho">
                             Los NOMBRES Y APELLIDOS COMPLETOS del Director(a) de la Institución Educativa son: <span class="cr-req">*</span>
-                            <input type="text" name="director" class="al-campo @error('director') is-invalid @enderror" value="{{ $v('director') }}" required maxlength="200" placeholder="Ej.: Mag. Rosa Elena Quispe Huamán">
+                            <input type="text" name="director" class="al-campo @error('director') is-invalid @enderror" value="{{ $v('director') }}" autocomplete="off" required maxlength="200" placeholder="Ej.: Mag. Rosa Elena Quispe Huamán">
                         </label>
                         <label class="al-form-ancho">
                             El TÍTULO de mi Trabajo de Investigación: <span class="cr-req">*</span>
-                            <textarea name="titulo" rows="3" class="al-campo @error('titulo') is-invalid @enderror" required maxlength="1000">{{ $v('titulo') }}</textarea>
-                            @if (filled($valores['titulo']) && ! old('titulo'))<span class="cr-ayuda">Lo tomamos de tu PTI aprobado.</span>@endif
+                            <textarea name="titulo" rows="3" class="al-campo @error('titulo') is-invalid @enderror" autocomplete="off" required maxlength="1000">{{ $v('titulo') }}</textarea>
                         </label>
                     </div>
                 </div>
