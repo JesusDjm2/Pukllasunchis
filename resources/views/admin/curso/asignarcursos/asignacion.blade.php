@@ -32,13 +32,16 @@
     }
     .extras-elegidos { padding: .6rem .75rem; border: 1px dashed #f6c23e; border-radius: 8px; background: #fffbeb; }
     .extras-chips { display: flex; flex-wrap: wrap; gap: .35rem; }
-    .extras-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .3rem .2rem .65rem; border-radius: 999px; background: #fff; border: 1px solid #f6c23e; font-size: .8rem; }
+    .extras-chip { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .25rem .4rem .25rem .65rem; border-radius: 999px; background: #fff; border: 1px solid #f6c23e; font-size: .8rem; }
     .extras-chip small { color: #92400e; }
-    .extras-chip button { border: 0; background: transparent; width: 20px; height: 20px; border-radius: 50%; line-height: 1; font-size: 1rem; color: #92400e; cursor: pointer; }
-    .extras-chip button:hover { background: rgba(0, 0, 0, .08); }
+    .extras-chip button:not(.js-toggle-pend) { border: 0; background: transparent; width: 20px; height: 20px; border-radius: 50%; line-height: 1; font-size: 1rem; color: #92400e; cursor: pointer; flex-shrink: 0; }
+    .extras-chip button:not(.js-toggle-pend):hover { background: rgba(0, 0, 0, .08); }
+    .extras-chip .js-toggle-pend { width: auto; height: auto; border-radius: 999px; font-size: .72rem; font-weight: 600; line-height: 1.2; padding: .15rem .5rem; white-space: nowrap; cursor: pointer; }
+    .extras-chip .js-toggle-pend.badge-warning { background: #f6c23e; color: #533f03; }
+    .extras-chip .js-toggle-pend.badge-light { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1 !important; }
     .dark-mode .extras-elegidos, .dim-mode .extras-elegidos { background: rgba(246, 194, 62, .08); }
     .dark-mode .extras-chip, .dim-mode .extras-chip { background: transparent; color: inherit; }
-    .dark-mode .extras-chip small, .dim-mode .extras-chip small, .dark-mode .extras-chip button, .dim-mode .extras-chip button { color: #f6c23e; }
+    .dark-mode .extras-chip small, .dim-mode .extras-chip small, .dark-mode .extras-chip button:not(.js-toggle-pend), .dim-mode .extras-chip button:not(.js-toggle-pend) { color: #f6c23e; }
     .resumen-bar {
         position: sticky;
         bottom: 0;
