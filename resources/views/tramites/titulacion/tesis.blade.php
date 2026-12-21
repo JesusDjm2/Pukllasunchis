@@ -44,6 +44,14 @@
                     La tesis es el documento culminante que llevas adelante como bachiller para alcanzar tu grado de Licenciado. En ella demuestras la aplicación avanzada del Trabajo de Investigación: planteas un problema educativo relevante (preferiblemente surgido de tu práctica docente) y lo analizas con rigor académico, siguiendo la estructura establecida en nuestra Guía de Investigación. La sustentación de este trabajo es tan importante como el documento mismo, ya que completa el proceso formal de titulación.
                 </p>
 
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/tesis-licenciatura.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Tesis de Licenciatura nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa Tesis de Licenciatura nisqa ruwaymanta chaynallataq Licenciado título tarinamanta Runasimipi willakuymi, runasimipi rimaqkunapaq wakichisqa.',
+                    'descarga' => 'Tesis-Licenciatura-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <!-- Hitos Paso a Paso Tesis -->
                 <h3 class="mt-4 linea-debajo">Requisitos para la Obtención del Título de Licenciado:</h3>
                 <p>
