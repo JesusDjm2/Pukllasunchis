@@ -420,9 +420,9 @@
 
         .dl-bar {
             display: grid;
-            grid-template-columns: 74px 1fr 38px;
+            grid-template-columns: 74px minmax(64px, 1fr) 36px 84px;
             align-items: center;
-            gap: .5rem;
+            gap: .45rem;
             font-size: .68rem;
             font-weight: 700;
         }
@@ -435,7 +435,16 @@
         }
 
         .dl-bar-fill { height: 100%; border-radius: 999px; }
-        .dl-bar-val { text-align: right; color: var(--dl-text); }
+        .dl-bar-val { text-align: right; color: var(--dl-text); font-variant-numeric: tabular-nums; }
+        .dl-bar-date {
+            text-align: right;
+            font-size: .62rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--dl-muted);
+            white-space: nowrap;
+        }
+        .dl-bar-date.is-empty { opacity: .45; }
 
         .dl-bar.p1 .dl-bar-label { color: #4e73df; }
         .dl-bar.p1 .dl-bar-fill { background: #4e73df; }
@@ -1121,18 +1130,45 @@
                                         </div>
 
                                         <div class="dl-bars">
+                                            @php $resumenCurso = $resumenGuardadoCursos[$curso->id] ?? []; @endphp
                                             @if ($esPPD)
+                                                @php
+                                                    $infoPpd = $resumenCurso['ppd'] ?? null;
+                                                    $tipPpd = $infoPpd
+                                                        ? "{$infoPpd['total']} reg. · 1.º: " . ($infoPpd['primer_guardado']?->format('d/m/Y H:i') ?? '—') . " · Últ.: " . ($infoPpd['ultimo_guardado']?->format('d/m/Y H:i') ?? '—')
+                                                        : 'Sin registros guardados';
+                                                @endphp
                                                 <div class="dl-bar ppd">
                                                     <span class="dl-bar-label">Calificado</span>
                                                     <div class="dl-bar-track"><div class="dl-bar-fill" style="width: {{ $avance }}%;"></div></div>
                                                     <span class="dl-bar-val">{{ number_format($avance, 0) }}%</span>
+                                                    <span class="dl-bar-date {{ $infoPpd ? '' : 'is-empty' }}" title="{{ $tipPpd }}">
+                                                        @if ($infoPpd && $infoPpd['ultimo_guardado'])
+                                                            <i class="far fa-clock mr-1"></i>{{ $infoPpd['ultimo_guardado']->format('d/m H:i') }}
+                                                        @else
+                                                            —
+                                                        @endif
+                                                    </span>
                                                 </div>
                                             @else
                                                 @foreach ([1 => 'Parcial 1', 2 => 'Parcial 2', 3 => 'Desempeño'] as $n => $etiqueta)
+                                                    @php
+                                                        $infoP = $resumenCurso[$n] ?? null;
+                                                        $tipP = $infoP
+                                                            ? "{$etiqueta}: {$infoP['total']} reg. · 1.º: " . ($infoP['primer_guardado']?->format('d/m/Y H:i') ?? '—') . " · Últ.: " . ($infoP['ultimo_guardado']?->format('d/m/Y H:i') ?? '—')
+                                                            : "{$etiqueta}: sin registros guardados";
+                                                    @endphp
                                                     <div class="dl-bar p{{ $n }}">
                                                         <span class="dl-bar-label">{{ $etiqueta }}</span>
                                                         <div class="dl-bar-track"><div class="dl-bar-fill" style="width: {{ $avance[$n] }}%;"></div></div>
                                                         <span class="dl-bar-val">{{ number_format($avance[$n], 0) }}%</span>
+                                                        <span class="dl-bar-date {{ $infoP ? '' : 'is-empty' }}" title="{{ $tipP }}">
+                                                            @if ($infoP && $infoP['ultimo_guardado'])
+                                                                <i class="far fa-clock mr-1"></i>{{ $infoP['ultimo_guardado']->format('d/m H:i') }}
+                                                            @else
+                                                                —
+                                                            @endif
+                                                        </span>
                                                     </div>
                                                 @endforeach
                                             @endif

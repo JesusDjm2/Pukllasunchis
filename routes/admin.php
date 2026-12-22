@@ -681,6 +681,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/', [BitacoraAccesosController::class, 'index'])->name('index');
             Route::get('/en-vivo', [BitacoraAccesosController::class, 'activos'])->name('activos');
             Route::get('/fallidos', [BitacoraAccesosController::class, 'fallidos'])->name('fallidos');
+            Route::get('/calificaciones', [BitacoraAccesosController::class, 'calificaciones'])->name('calificaciones');
         });
 
     // ═══════════════════════════════════════════════════════════════

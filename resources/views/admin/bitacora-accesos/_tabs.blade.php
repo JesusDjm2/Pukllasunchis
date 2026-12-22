@@ -20,4 +20,7 @@
     <a class="al-tab {{ $activo === 'bitacora.fallidos' ? 'is-activa' : '' }}" href="{{ route('bitacora.fallidos') }}" @if ($activo === 'bitacora.fallidos') aria-current="page" @endif>
         <i class="fas fa-exclamation-triangle"></i> Intentos fallidos
     </a>
+    <a class="al-tab {{ $activo === 'bitacora.calificaciones' ? 'is-activa' : '' }}" href="{{ route('bitacora.calificaciones') }}" @if ($activo === 'bitacora.calificaciones') aria-current="page" @endif>
+        <i class="fas fa-clipboard-check"></i> Calificaciones por periodo
+    </a>
 </nav>
