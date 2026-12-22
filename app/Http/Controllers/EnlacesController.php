@@ -68,7 +68,7 @@ class EnlacesController extends Controller
     public function profesionalizacion()
     {
         $periodoAdmisionActivo = Schema::hasTable('admin_ppds')
-            && AdminPpd::query()->where('estado', true)->exists();
+            && AdminPpd::abiertos()->exists();
 
         return view('programas.profesionalizacion-docente', compact('periodoAdmisionActivo'));
     }
@@ -76,7 +76,7 @@ class EnlacesController extends Controller
     // Ordinario
     public function ordinario()
     {
-        $periodoAdmision = AdminFid::where('estado', true)->first();
+        $periodoAdmision = AdminFid::abiertos()->first();
 
         return view('admision.ingreso-ordinario', compact('periodoAdmision'));
     }

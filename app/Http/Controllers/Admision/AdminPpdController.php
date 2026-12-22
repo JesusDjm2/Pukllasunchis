@@ -7,6 +7,7 @@ use App\Models\AdminPpd;
 use App\Models\PostulantesPpd;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AdminPpdController extends Controller
 {
@@ -21,7 +22,7 @@ class AdminPpdController extends Controller
             'nombre' => 'required|string|max:255',
             'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
-            'fecha_cierre' => 'nullable|date|after_or_equal:fecha_inicio',
+            'fecha_cierre' => ['nullable', 'date', Rule::when($request->filled('fecha_inicio'), 'after_or_equal:fecha_inicio')],
             'estado' => 'nullable|boolean',
         ]);
 
@@ -51,7 +52,7 @@ class AdminPpdController extends Controller
             'nombre' => 'required|string|max:255',
             'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
-            'fecha_cierre' => 'nullable|date|after_or_equal:fecha_inicio',
+            'fecha_cierre' => ['nullable', 'date', Rule::when($request->filled('fecha_inicio'), 'after_or_equal:fecha_inicio')],
             'estado' => 'nullable|boolean',
         ]);
 

@@ -7,6 +7,19 @@
     @php
         $fidActivo = $adminFids->firstWhere('estado', true);
         $ppdActivo = $adminsppd->firstWhere('estado', true);
+        $hoy = \Carbon\Carbon::today();
+        $estadoPeriodoBadge = function ($periodo, string $campoFin) use ($hoy): array {
+            if (! $periodo->estado) {
+                return ['texto' => 'Inactivo', 'clase' => 'is-muted', 'icono' => 'fa-pause-circle'];
+            }
+            if ($periodo->fecha_inicio && $hoy->lt(\Carbon\Carbon::parse($periodo->fecha_inicio)->startOfDay())) {
+                return ['texto' => 'Programado', 'clase' => 'is-info', 'icono' => 'fa-clock'];
+            }
+            if ($periodo->{$campoFin} && $hoy->gt(\Carbon\Carbon::parse($periodo->{$campoFin})->startOfDay())) {
+                return ['texto' => 'Fuera de fecha', 'clase' => 'is-warn', 'icono' => 'fa-calendar-times'];
+            }
+            return ['texto' => 'En curso', 'clase' => 'is-ok', 'icono' => 'fa-door-open'];
+        };
     @endphp
 
     @include('alumnos.postulantes.partials.admision-hero', [
@@ -138,11 +151,12 @@
                                 <span class="badge badge-light border px-2 py-1">{{ $fid->postulantes_count }}</span>
                             </td>
                             <td>
-                                <span class="badge {{ $fid->estado ? 'badge-success' : 'badge-secondary' }} px-2 py-1">
-                                    {{ $fid->estado ? 'Activo' : 'Inactivo' }}
+                                @php $badgeFid = $estadoPeriodoBadge($fid, 'fecha_fin'); @endphp
+                                <span class="al-badge {{ $badgeFid['clase'] }}">
+                                    <i class="fas {{ $badgeFid['icono'] }}"></i> {{ $badgeFid['texto'] }}
                                 </span>
                                 @if ($fid->beca_habilitada)
-                                    <span class="badge badge-info px-2 py-1 ml-1" title="Postulación BECA 18 habilitada">BECA 18</span>
+                                    <span class="al-badge is-info ml-1" title="Postulación BECA 18 habilitada">BECA 18</span>
                                 @endif
                             </td>
                             <td class="text-right text-nowrap">
@@ -232,8 +246,9 @@
                                 <span class="badge badge-light border px-2 py-1">{{ $p->postulantes_count ?? 0 }}</span>
                             </td>
                             <td>
-                                <span class="badge {{ $p->estado ? 'badge-success' : 'badge-secondary' }} px-2 py-1">
-                                    {{ $p->estado ? 'Activo' : 'Inactivo' }}
+                                @php $badgePpd = $estadoPeriodoBadge($p, 'fecha_cierre'); @endphp
+                                <span class="al-badge {{ $badgePpd['clase'] }}">
+                                    <i class="fas {{ $badgePpd['icono'] }}"></i> {{ $badgePpd['texto'] }}
                                 </span>
                             </td>
                             <td class="text-right text-nowrap">

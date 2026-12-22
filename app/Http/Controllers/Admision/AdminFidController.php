@@ -10,6 +10,7 @@ use App\Models\PostulantesRegular;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
 
 class AdminFidController extends Controller
 {
@@ -39,7 +40,7 @@ class AdminFidController extends Controller
             'nombre' => 'required|string|max:255',
             'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
-            'fecha_fin' => 'nullable|date',
+            'fecha_fin' => ['nullable', 'date', Rule::when($request->filled('fecha_inicio'), 'after_or_equal:fecha_inicio')],
             'estado' => 'nullable|boolean',
             'beca_habilitada' => 'nullable|boolean',
         ]);
@@ -79,7 +80,7 @@ class AdminFidController extends Controller
             'nombre' => 'required|string|max:255',
             'anio' => 'required|integer|min:2015|max:2100',
             'fecha_inicio' => 'nullable|date',
-            'fecha_fin' => 'nullable|date',
+            'fecha_fin' => ['nullable', 'date', Rule::when($request->filled('fecha_inicio'), 'after_or_equal:fecha_inicio')],
             'estado' => 'nullable|boolean',
             'beca_habilitada' => 'nullable|boolean',
         ]);
