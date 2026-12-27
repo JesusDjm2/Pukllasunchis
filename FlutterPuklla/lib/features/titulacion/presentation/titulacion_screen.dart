@@ -115,22 +115,6 @@ class _Contenido extends StatelessWidget {
         const SizedBox(height: 20),
         _Titulo(data.tieneProceso ? 'Mi proceso de Titulación' : 'Los pasos de tu titulación'),
         ...data.etapas.asMap().entries.map((e) => _EtapaCard(etapa: e.value, numero: e.key + 1)),
-        const SizedBox(height: 16),
-        OutlinedButton.icon(
-          onPressed: () => abrirEnlaceTitulacion(context, data.enlaceWeb),
-          icon: const Icon(Icons.open_in_new_rounded, size: 18),
-          label: const Text('Ver mi proceso completo en la web'),
-          style: OutlinedButton.styleFrom(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'En la web también ves tu grupo, tus resoluciones y puedes avisar si algún dato no coincide.',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 11.5, color: PukllaDashboardStyles.textSecondary(context)),
-        ),
       ],
     );
   }
