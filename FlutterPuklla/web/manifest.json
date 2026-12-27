@@ -1,11 +1,11 @@
 {
-    "name": "flutter_puklla",
-    "short_name": "flutter_puklla",
+    "name": "App Pukllasunchis",
+    "short_name": "Pukllasunchis",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#181006",
+    "theme_color": "#CD9244",
+    "description": "Portal Académico Institucional EESP Pukllasunchis.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -18,7 +18,7 @@ class FlutterPukllaApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
 
     return MaterialApp.router(
-      title: 'Pukllasunchis',
+      title: 'App Pukllasunchis',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
