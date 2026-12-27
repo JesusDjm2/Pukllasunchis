@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../../../core/env/env.dart';
 import '../../../core/theme/app_colors.dart';
@@ -305,7 +306,7 @@ class _FormatosBibliotecaScreenState extends ConsumerState<FormatosBibliotecaScr
                       'Formato de citación en el texto y construcción de referencias bibliográficas en formato APA 7.',
                 ),
               ],
-              onVerVideo: (id) => _abrirUrl('https://www.youtube.com/watch?v=$id'),
+              onVerVideo: (vid) => _abrirReproductorVideo(context, vid),
             ),
           ],
         ),
@@ -684,7 +685,7 @@ class _ListaVideosTab extends StatelessWidget {
 
   final String intro;
   final List<_VideoTutorial> videos;
-  final void Function(String id) onVerVideo;
+  final void Function(_VideoTutorial video) onVerVideo;
 
   @override
   Widget build(BuildContext context) {
@@ -724,7 +725,7 @@ class _ListaVideosTab extends StatelessWidget {
           final thumbnailUrl = 'https://img.youtube.com/vi/${vid.id}/hqdefault.jpg';
 
           return PukllaScaleTap(
-            onTap: () => onVerVideo(vid.id),
+            onTap: () => onVerVideo(vid),
             child: Container(
               margin: const EdgeInsets.only(bottom: 14),
               decoration: PukllaDashboardStyles.cardDecoration(context, radius: 16),
@@ -818,10 +819,10 @@ class _ListaVideosTab extends StatelessWidget {
                         const SizedBox(height: 8),
                         const Row(
                           children: [
-                            Icon(Icons.open_in_new_rounded, size: 14, color: AppColors.goldHover),
+                            Icon(Icons.play_circle_outline_rounded, size: 15, color: AppColors.goldHover),
                             SizedBox(width: 4),
                             Text(
-                              'Reproducir en YouTube',
+                              'Ver video aquí',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w700,
@@ -839,6 +840,161 @@ class _ListaVideosTab extends StatelessWidget {
           );
         }),
       ],
+    );
+  }
+}
+
+/// Abre un visor modal integrado para reproducir el video de YouTube sin salir de la app.
+void _abrirReproductorVideo(BuildContext context, _VideoTutorial video) {
+  showDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierColor: Colors.black.withValues(alpha: 0.78),
+    builder: (ctx) => _VideoPlayerDialog(video: video),
+  );
+}
+
+class _VideoPlayerDialog extends StatefulWidget {
+  const _VideoPlayerDialog({required this.video});
+
+  final _VideoTutorial video;
+
+  @override
+  State<_VideoPlayerDialog> createState() => _VideoPlayerDialogState();
+}
+
+class _VideoPlayerDialogState extends State<_VideoPlayerDialog> {
+  late final YoutubePlayerController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = YoutubePlayerController.fromVideoId(
+      videoId: widget.video.id,
+      autoPlay: true,
+      params: const YoutubePlayerParams(
+        showControls: true,
+        showFullscreenButton: true,
+        strictRelatedVideos: true,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = PukllaDashboardStyles.isDark(context);
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 24),
+      backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Cabecera con guía, título y botón cerrar
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF0F172A) : const Color(0xFF1E293B),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppColors.gold.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: AppColors.gold.withValues(alpha: 0.5)),
+                    ),
+                    child: Text(
+                      widget.video.guia,
+                      style: const TextStyle(
+                        color: AppColors.gold,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      widget.video.tema,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close_rounded, color: Colors.white70),
+                    tooltip: 'Cerrar video',
+                  ),
+                ],
+              ),
+            ),
+
+            // Reproductor embebido 16:9
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: ColoredBox(
+                color: Colors.black,
+                child: YoutubePlayer(
+                  controller: _controller,
+                  aspectRatio: 16 / 9,
+                ),
+              ),
+            ),
+
+            // Descripción + fallback opcional para abrir en YouTube
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.video.descripcion,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: isDark ? AppColors.darkMuted : const Color(0xFF475569),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: () => launchUrl(
+                        Uri.parse('https://www.youtube.com/watch?v=${widget.video.id}'),
+                        mode: LaunchMode.externalApplication,
+                      ),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 15),
+                      label: const Text('Abrir en YouTube', style: TextStyle(fontSize: 12)),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.goldHover,
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
