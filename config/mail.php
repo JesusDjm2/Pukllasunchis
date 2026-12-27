@@ -69,6 +69,18 @@ return [
             'timeout' => 20,
         ],
 
+        // Cuenta de Titulación (Turnitin / Revisión de Originalidad, manejada por Super Admin).
+        // Es de Google: la contraseña debe ser una «contraseña de aplicación» de 16 caracteres.
+        'titulacion' => [
+            'transport' => 'smtp',
+            'host' => env('MAIL_TITULACION_HOST', 'smtp.gmail.com'),
+            'port' => env('MAIL_TITULACION_PORT', 587),
+            'encryption' => env('MAIL_TITULACION_ENCRYPTION', 'tls'),
+            'username' => env('MAIL_TITULACION_USERNAME', 'titulacion@pukllavirtual.edu.pe'),
+            'password' => env('MAIL_TITULACION_PASSWORD'),
+            'timeout' => 20,
+        ],
+
         'ses' => [
             'transport' => 'ses',
         ],

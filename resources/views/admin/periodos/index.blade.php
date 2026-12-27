@@ -329,7 +329,7 @@
                                                 <div class="per-cal-item">
                                                     <div class="per-cal-head">
                                                         <span class="per-cal-label">{{ $etiqueta }}</span>
-                                                        <span class="per-estado per-estado-{{ $estado }}">{{ ['libre' => 'Sin fechas', 'proximo' => 'Próximo', 'abierto' => 'Abierto', 'publicado' => 'Publicado · editable', 'cerrado' => 'Cerrado'][$estado] }}</span>
+                                                        <span class="per-estado per-estado-{{ $estado }}">{{ ['libre' => 'Sin fechas', 'proximo' => 'Próximo', 'abierto' => 'Abierto', 'publicado' => 'Publicado'][$estado] }}</span>
                                                     </div>
                                                     @include('admin.periodos._rango-fechas', [
                                                         'inicio' => $p->{"calificaciones_parcial{$n}_inicio"},
@@ -498,6 +498,17 @@
                                         </td>
                                         <td>
                                             @include('admin.periodos._rango-fechas', ['inicio' => $p->fecha_inicio, 'cierre' => $p->fecha_cierre])
+                                            @if ($p->actual)
+                                                {{-- Desde cuándo el alumno ve sus notas de cada semestre (se cambia en Editar) --}}
+                                                @foreach ([1 => 'Ciclo I', 2 => 'Ciclo II'] as $sem => $ciclo)
+                                                    @php $fechaPub = $p->fechaPublicacion($sem); $publicada = $p->notasPublicadas($sem); @endphp
+                                                    <div class="small mt-1 {{ $publicada ? 'text-success' : 'text-muted' }}"
+                                                        title="Notas de {{ $ciclo }} visibles para los alumnos">
+                                                        <i class="fas {{ $publicada ? 'fa-eye' : 'fa-eye-slash' }} fa-xs mr-1"></i>Notas {{ $ciclo }}:
+                                                        {{ $publicada ? 'publicadas desde '.$fechaPub->format('d/m/Y') : ($fechaPub ? 'se publican el '.$fechaPub->format('d/m/Y') : 'sin publicar') }}
+                                                    </div>
+                                                @endforeach
+                                            @endif
                                         </td>
                                         <td class="text-center">
                                             @if ($p->actual)

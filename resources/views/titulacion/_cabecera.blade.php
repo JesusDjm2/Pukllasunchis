@@ -29,7 +29,7 @@
     <div class="tc-persona">
         <span class="tc-avatar">{{ $iniciales($egresado) }}</span>
         <div class="tc-id">
-            <div class="tc-nombre">{{ $egresado->apellidos }}, {{ $egresado->name }}</div>
+            <div class="tc-nombre">{{ mb_strtoupper(trim($egresado->apellidos.', '.$egresado->name), 'UTF-8') }}</div>
             <div class="tc-meta">
                 @if ($seguimiento->numero_expediente)
                     <span class="tc-exp">Exp. N° {{ $seguimiento->numero_expediente }}</span>
@@ -59,9 +59,26 @@
             </div>
         </div>
         <span class="tc-estado tc-estado--{{ $tono }}">{{ $avance->estadoNombre() }}</span>
+        @if ($seguimiento->es_procan)
+            <span class="badge badge-info ml-2" title="Bachiller obtenido en otra institución (exonera PTI y TI)">PROCAN</span>
+        @endif
     </div>
 
     <div class="tc-fila">
+        @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('seguimiento.procan'))
+            <form method="POST" action="{{ route('titulacion.seguimiento.procan', $egresado->id) }}" class="d-inline-flex align-items-center mr-2">
+                @csrf
+                <input type="hidden" name="es_procan" value="{{ $seguimiento->es_procan ? '0' : '1' }}">
+                <input type="hidden" name="tab" value="{{ $tabActiva ?? 'proceso' }}">
+                <button type="button"
+                    class="btn btn-xs {{ $seguimiento->es_procan ? 'btn-info' : 'btn-outline-secondary' }}"
+                    style="font-size:.75rem; padding:.2rem .55rem;"
+                    onclick="(function(btn){ var es={{ $seguimiento->es_procan ? 'true' : 'false' }}; var t=es?'¿Quitar la marca PROCAN?':'¿Marcar como PROCAN?'; var m=es?'El expediente volverá a evaluarse con el proceso completo (PTI, TI y Tesis).':'Se exonerará todo el proceso de Bachiller (PTI y TI) y pasará directo a Licenciatura.'; if(window.Swal){ Swal.fire({title:t, text:m, icon:es?'warning':'question', showCancelButton:true, confirmButtonText:es?'Sí, quitar':'Sí, marcar PROCAN', cancelButtonText:'Cancelar', confirmButtonColor:es?'#d33':'#0e7490'}).then(function(r){ if(r.isConfirmed) btn.form.submit(); }); } else if(confirm(t+' '+m)){ btn.form.submit(); } })(this)">
+                    <i class="fas {{ $seguimiento->es_procan ? 'fa-check-circle' : 'fa-user-graduate' }} mr-1"></i>
+                    {{ $seguimiento->es_procan ? 'PROCAN activo (quitar)' : 'Marcar como PROCAN' }}
+                </button>
+            </form>
+        @endif
         @if ($mostrarVigencia)
             <div class="tc-vigencia tc-vigencia--{{ $tonoVigencia }}" title="Inscrito {{ $vigencia->inscripcion?->format('d/m/Y') ?? '—' }} · vence {{ $vigencia->vencimiento->format('d/m/Y') }}">
                 <div class="tc-vigencia__txt">

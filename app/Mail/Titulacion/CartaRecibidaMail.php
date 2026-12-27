@@ -22,7 +22,7 @@ class CartaRecibidaMail extends Mailable
         return new Envelope(
             from: new Address(Remitente::direccion('secretaria'), Remitente::nombre('secretaria')),
             replyTo: [Remitente::direccion('secretaria')],
-            subject: 'Solicitud de carta de aceptación recibida',
+            subject: 'Solicitud de carta de presentación recibida',
         );
     }
 

@@ -16,9 +16,9 @@
     // Patrones de ruta de cada submenú: si la página actual coincide, el submenú se abre.
     $grupos = [
         'mgAcademico' => ['programa.*', 'ciclo.*', 'curso.*', 'periodoactual.*', 'periodos.*', 'competencias.*', 'capacidades.*', 'estandares.*', 'enfoques.*', 'proyectos.*'],
-        'mgSeguimiento' => ['expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*'],
-        'mgAdmision' => ['admin-fids.*', 'regulares.*', 'postulantes.ppd.*'],
-        'mgComunicacion' => ['bolsa-trabajo.*', 'admin.comunicados.*', 'admin.minkarikuy.*', 'trabajo.*', 'listaPostulantes', 'bitacora.*', 'admin.taqe.*', 'admin.reclamos.*'],
+        'mgSeguimiento' => ['expediente.panel*', 'admin.seguimiento*', 'alumnos.demograficos', 'titulacion.*', 'admin.taqe.*'],
+        'mgAdmision' => ['admin-fids.*', 'admin.ppd.*', 'regulares.*', 'postulantes.ppd.*', 'postulantes.ingresantes*'],
+        'mgComunicacion' => ['bolsa-trabajo.*', 'admin.comunicados.*', 'admin.minkarikuy.*', 'trabajo.*', 'listaPostulantes', 'bitacora.*', 'admin.reclamos.*'],
     ];
     $abierto = fn (string $id) => request()->routeIs(...$grupos[$id]);
     $activo = fn (...$patrones) => request()->routeIs(...$patrones) ? 'active' : '';
@@ -46,7 +46,9 @@
                 <a class="collapse-item {{ $activo('capacidades.*') }}" href="{{ route('capacidades.index') }}">Capacidades</a>
                 <a class="collapse-item {{ $activo('estandares.*') }}" href="{{ route('estandares.index') }}">Estándares</a>
                 <a class="collapse-item {{ $activo('enfoques.*') }}" href="{{ route('enfoques.index') }}">Enfoques</a>
-                <a class="collapse-item {{ $activo('proyectos.*') }}" href="{{ route('proyectos.index') }}">Proyectos integradores</a>
+                @if ($esSA)
+                    <a class="collapse-item {{ $activo('proyectos.*') }}" href="{{ route('proyectos.index') }}">Proyectos integradores</a>
+                @endif
             </div>
         </div>
     </li>
@@ -86,6 +88,9 @@
                 @if ($esSA && Route::has('titulacion.index'))
                     <a class="collapse-item {{ $activo('titulacion.*') }}" href="{{ route('titulacion.index') }}">Titulación</a>
                 @endif
+                @if ($esSA && Route::has('admin.taqe.index'))
+                    <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones</a>
+                @endif
             </div>
         </div>
     </li>
@@ -100,9 +105,8 @@
         </a>
         <div id="mgAdmision" class="collapse {{ $abierto('mgAdmision') ? 'show' : '' }}" data-parent="#accordionSidebar">
             <div class="py-2 collapse-inner rounded">
-                <a class="collapse-item {{ $activo('admin-fids.*') }}" href="{{ route('admin-fids.index') }}" title="Procesos de admisión por año">Convocatorias</a>
-                <a class="collapse-item {{ $activo('regulares.*') }}" href="{{ route('regulares.index') }}">Postulantes FID</a>
-                <a class="collapse-item {{ $activo('postulantes.ppd.*') }}" href="{{ route('postulantes.ppd.index') }}">Postulantes PPD</a>
+                <a class="collapse-item {{ $activo('regulares.*', 'admin-fids.*', 'postulantes.ingresantes*') }}" href="{{ route('regulares.index') }}" title="Postulantes y convocatorias FID">Admisión FID</a>
+                <a class="collapse-item {{ $activo('postulantes.ppd.*', 'admin.ppd.*') }}" href="{{ route('postulantes.ppd.index') }}" title="Postulantes y convocatorias PPD">Admisión PPD</a>
             </div>
         </div>
     </li>
@@ -146,9 +150,6 @@
                     {{-- Solo super admin: sus rutas exigen role:super-admin --}}
                     <h6 class="collapse-header mt-2">Control del sistema</h6>
                     <a class="collapse-item {{ $activo('bitacora.*') }}" href="{{ route('bitacora.index') }}">Bitácora de accesos</a>
-                    @if (Route::has('admin.taqe.index'))
-                        <a class="collapse-item {{ $activo('admin.taqe.*') }}" href="{{ route('admin.taqe.index') }}">Investigaciones — Gestión</a>
-                    @endif
                     @if (Route::has('pukllabot.reindexar'))
                         {{-- Tras editar storage/app/pukllabot (enlaces, FAQ): el chat responde con lo nuevo. --}}
                         <form method="POST" action="{{ route('pukllabot.reindexar') }}" class="m-0"

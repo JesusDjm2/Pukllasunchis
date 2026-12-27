@@ -147,9 +147,16 @@
                             lugar en el <strong>mes de marzo</strong>.
                         </p>
                     </div>
-
-
                 </div>
+
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/admision-ordinario.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Admisión Ordinario nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa Admisión Ordinario nisqa haykuy puririyninmanta Runasimipi willakuymi, runasimipi rimaq haykuqkunapaq wakichisqa.',
+                    'descarga' => 'Admision-Ordinario-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <h3 class="linea-debajo">Requisitos de inscripción:</h3>
                 <p>
                     Para inscribirte y tener derecho al proceso de evaluación (en marzo) debes:

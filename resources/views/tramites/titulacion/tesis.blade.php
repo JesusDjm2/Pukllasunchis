@@ -44,6 +44,14 @@
                     La tesis es el documento culminante que llevas adelante como bachiller para alcanzar tu grado de Licenciado. En ella demuestras la aplicación avanzada del Trabajo de Investigación: planteas un problema educativo relevante (preferiblemente surgido de tu práctica docente) y lo analizas con rigor académico, siguiendo la estructura establecida en nuestra Guía de Investigación. La sustentación de este trabajo es tan importante como el documento mismo, ya que completa el proceso formal de titulación.
                 </p>
 
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/tesis-licenciatura.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Tesis de Licenciatura nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa Tesis de Licenciatura nisqa ruwaymanta chaynallataq Licenciado título tarinamanta Runasimipi willakuymi, runasimipi rimaqkunapaq wakichisqa.',
+                    'descarga' => 'Tesis-Licenciatura-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <!-- Hitos Paso a Paso Tesis -->
                 <h3 class="mt-4 linea-debajo">Requisitos para la Obtención del Título de Licenciado:</h3>
                 <p>
@@ -125,10 +133,16 @@
                                     </div>
                                 </div>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSc1Bam9QlzjkT66NYeKMxS-xyoU4MchYtYiGCMmtvKVbHiCjg/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Formulario de Turnitin Tesis
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudOriginalidadController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.originalidad') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-spell-check"></i> Solicitar Turnitin en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalOriginalidadTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -189,10 +203,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Como resultado, recibirás en tu correo institucional el <strong>Informe de Tesis Apta</strong> para solicitar fecha de sustentación.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSfU1nSpAs5WnyxP6rcmsQ8DIZlwetYSLyWRTqJ1srFtVCo5HQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar Revisión de Dictaminantes
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRevisionTesisController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.revision-tesis') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-user-check"></i> Solicitar Revisión de Dictaminantes
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalRevisionTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -211,7 +231,7 @@
                                 Fijación formal de la fecha del acto público de defensa de tesis ante el jurado calificador designado.
                             </p>
                             <ul>
-                                <li>Informe de Tesis Apta en formato WORD o PDF.</li>
+                                <li>Dictamen 1 y 2 de tesis apta.</li>
                                 <li>Reporte Turnitin aprobado (máximo 20% de similitud).</li>
                                 <li>Versión final de la Tesis en WORD y Diapositivas en PPT.</li>
                                 <li><strong>Constancia de inscripción en SUNEDU del diploma de Bachiller en formato PDF.</strong></li>
@@ -250,10 +270,15 @@
                                 </div>
                             </div>
 
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSf4DRlwjTV-vK5FVud94tUxTHi8h61brejjn9bzxBpv7ouqpQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar Fecha de Sustentación
-                            </a>
+                            @auth
+                                <a href="{{ route('mi-titulacion.fecha-sustentacion') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-calendar-check"></i> Solicitar Fecha de Sustentación
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalFechaSustentacionIntranet">
+                                    <i class="fa fa-sign-in"></i> Solicitar Fecha de Sustentación
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -313,10 +338,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Recibirás tu Resolución Directoral en el correo institucional el día lunes de la semana siguiente a la presentación de la solicitud.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSc8k02uEAuRt9OdrGpj1Xe6OIBdXXCZ2j7pNToBxhdktq_smQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar R.D. de Sustentación
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRdTesisController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.rd-tesis') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-gavel"></i> Solicitar R.D. de Sustentación
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalRdTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -389,10 +420,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Al no registrar observaciones metodológicas o formales, recibirás el enlace permanente (URL Handle) de registro institucional.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Registrar Tesis en Repositorio
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRepositorioTiController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.repositorio-ti') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-archive"></i> Registrar Tesis en Repositorio
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalRepositorioTesisIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -642,4 +679,9 @@
             </div>
         </div>
     </div>
+@include('tramites.titulacion._modal_originalidad', ['etapa' => 'tesis'])
+@include('tramites.titulacion._modal_revision_tesis')
+@include('tramites.titulacion._modal_fecha_sustentacion')
+@include('tramites.titulacion._modal_rd_tesis')
+@include('tramites.titulacion._modal_repositorio_ti', ['etapa' => 'tesis'])
 @endsection

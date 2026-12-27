@@ -44,6 +44,14 @@
                     Tiene relación con los principales ejes planteados en el plan de estudios, el graduando debe demostrar que domina los aspectos desarrollados en el currículo. El TI supone el desarrollo de aptitudes y habilidades relacionadas con el perfil de egreso y el planteamiento de un tema preciso a analizar relacionado con situaciones detectadas en la realidad educativa. El desarrollo del TI incluye la revisión de la literatura actualizada, una metodología de análisis de la información recolectada y una exposición de resultados. Conduce a la obtención del Grado de Bachiller en Educación. El TI se elabora de forma progresiva y se debe cumplir con la estructura solicitada por la escuela en su guía de investigación.
                 </p>
 
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/tramites-ti.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Trabajo de Investigación (TI) nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa Trabajo de Investigación (TI) nisqa ruwaymanta chaynallataq Bachiller grado tarinamanta Runasimipi willakuymi, runasimipi rimaqkunapaq wakichisqa.',
+                    'descarga' => 'Trabajo-de-Investigacion-TI-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <!-- Hitos Paso a Paso TI -->
                 <h3 class="mt-4 linea-debajo">Requisitos para la Obtención del Grado de Bachiller:</h3>
                 <p>
@@ -125,10 +133,16 @@
                                     </div>
                                 </div>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSc1Bam9QlzjkT66NYeKMxS-xyoU4MchYtYiGCMmtvKVbHiCjg/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Abrir Formulario de Turnitin
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudOriginalidadController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.originalidad') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-spell-check"></i> Solicitar Turnitin en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta border-0" data-bs-toggle="modal" data-bs-target="#modalOriginalidadTiIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -136,7 +150,7 @@
                     <div class="pk-milestone-item">
                         <div class="pk-milestone-item__bullet">2</div>
                         <div class="pk-milestone-header">
-                            <h4>Revisión de TI por Asesor / Dictaminantes</h4>
+                            <h4>Revisión de TI por Asesor</h4>
                             <div class="pk-milestone-meta">
                                 <span class="pk-badge-fee"><i class="fa fa-receipt"></i> S/ 100.00</span>
                                 <span class="pk-badge-time"><i class="fa fa-tag"></i> Código: 15</span>
@@ -323,10 +337,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Recibirás la R.D. en tu correo institucional el día lunes de la semana siguiente a la presentación formal de la solicitud.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLSeGQ3XQAjWD2IPRUQnHIGfreOzNmgs-GceyKXgaGPsRg4EngQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Solicitar R.D. de Aprobación de TI
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRdTiController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.rd-ti') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-gavel"></i> Solicitar R.D. de Aprobación de TI en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta" data-bs-toggle="modal" data-bs-target="#modalRdTiIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -450,10 +470,16 @@
                                 <i class="fa fa-check-circle"></i>
                                 <span>Al no registrar observaciones, recibirás el identificador permanente (URL Handle) de registro oficial en el repositorio.</span>
                             </div>
-                            <a href="https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform"
-                               target="_blank" class="pk-btn-form-cta">
-                                <i class="fa fa-arrow-up-right-from-square"></i> Registrar en Repositorio
-                            </a>
+                            {{-- Formulario del sistema (MiSolicitudRepositorioTiController): con sesión va directo; sin sesión, modal previo al login. --}}
+                            @auth
+                                <a href="{{ route('mi-titulacion.repositorio-ti') }}" class="pk-btn-form-cta">
+                                    <i class="fa fa-archive"></i> Registrar en Repositorio en mi Intranet
+                                </a>
+                            @else
+                                <button type="button" class="pk-btn-form-cta" data-bs-toggle="modal" data-bs-target="#modalRepositorioTiIntranet">
+                                    <i class="fa fa-sign-in"></i> Iniciar sesión en Intranet para solicitar
+                                </button>
+                            @endauth
                         </div>
                     </div>
 
@@ -705,6 +731,9 @@
             </div>
         </div>
     </div>
+    @include('tramites.titulacion._modal_originalidad', ['etapa' => 'ti'])
     @include('tramites.titulacion._modal_revision_ti')
     @include('tramites.titulacion._modal_fecha_exposicion')
+    @include('tramites.titulacion._modal_rd_ti')
+    @include('tramites.titulacion._modal_repositorio_ti')
 @endsection

@@ -88,6 +88,15 @@
                 </p>
                 <h2 class="mt-4 linea-debajo">Reincorporación </h2>
                 <p>Para solicitar tu Reincorporación de estudios sigue los siguientes pasos: </p>
+
+                @include('partials.audio-quechua', [
+                    'src' => asset('audio/quechua/reincorporacion.mp3'),
+                    'etiqueta' => 'Runasimipi · Audio en Quechua',
+                    'titulo' => 'Reincorporación de estudios nisqamanta Runasimipi willakuy',
+                    'descripcion' => 'Kay uyarinapaqqa yachaywasiman kutimuy (Reincorporación de estudios) mañakuy puririyninmanta Runasimipi willakuymi, runasimipi rimaq yachakuqkunapaq wakichisqa.',
+                    'descarga' => 'Reincorporacion-Quechua-Pukllasunchis.mp3',
+                ])
+
                 <p><strong>1. Pagar por derecho de reincorporación</strong><br>
                     Deposita S/. 30.00 en SCOTIABANK por derecho de reincorporación de estudios.
                 </p>

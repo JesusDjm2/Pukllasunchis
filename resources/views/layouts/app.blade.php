@@ -22,7 +22,7 @@
 
 <body>
     <div id="app">
-        @unless (request()->routeIs('login'))
+        @unless (request()->routeIs('login', 'formInscripcionRegular', 'regulares.create', 'postulantes.ppd.create') || View::hasSection('sin_navbar'))
         <nav class="navbar navbar-expand-md navbar-light bg-white shadow-sm" style="z-index: 9">
             <div class="container">
                 <a class="navbar-brand" href="{{ url('/') }}">

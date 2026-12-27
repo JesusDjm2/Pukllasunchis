@@ -94,6 +94,14 @@ class SincronizacionController extends TitulacionController
         return [sprintf('%04d-%02d-%02d', $anio, $meses[substr($m[2], 0, 3)], $m[1]), empty($m[3])];
     }
 
+    private const PATRONES_HOJA_XLSX = [
+        'exp-ppd-marilyn' => '/^EXP\.?\s*\(?PPD\)?/i',
+        'exp-fid-marilyn' => '/^EXP\.?\s*\(?FID\)?/i',
+        'expo-sust-marilyn' => '/^EXPO[\s\-]*SUST/i',
+        'ppd-carlos' => '/^PPD\s+ARCHIVO\s+GENERAL/i',
+        'fid-carlos' => '/^FID\s+ARCHIVO\s+GENERAL/i',
+    ];
+
     public function form()
     {
         return view('titulacion.sincronizar', ['paso' => 'subir', 'origenes' => self::ORIGENES]);
@@ -102,21 +110,27 @@ class SincronizacionController extends TitulacionController
     public function previsualizar(Request $request)
     {
         $data = $request->validate([
-            'archivo' => 'required|file|mimes:csv,txt,xlsx|max:10240',
+            'archivo' => 'required|file|mimes:csv,txt,xlsx|max:15360',
             'origen' => 'required|in:' . implode(',', array_keys(self::ORIGENES)),
         ], [
-            'archivo.mimes' => 'Sube la hoja exportada como CSV (Archivo › Descargar › Valores separados por comas) o, para los enlaces de las RD, el Excel (.xlsx).',
+            'archivo.mimes' => 'Sube el archivo Excel (.xlsx) o la hoja exportada como CSV (.csv).',
         ]);
         $esExcel = strtolower($request->file('archivo')->getClientOriginalExtension()) === 'xlsx';
         $pideExcel = self::ORIGENES[$data['origen']]['tipo'] === 'enlaces';
-        if ($esExcel !== $pideExcel) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['archivo' => $pideExcel
-                ? 'Los enlaces de las RD se leen del Excel: en Google Sheets, Archivo › Descargar › Microsoft Excel (.xlsx).'
-                : 'Esta hoja se sube como CSV (Archivo › Descargar › Valores separados por comas). El Excel es solo para «Enlaces de las RD».']);
+        if ($pideExcel && ! $esExcel) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'archivo' => 'Los enlaces de las RD se leen del Excel (.xlsx), porque el CSV pierde los hipervínculos.',
+            ]);
         }
 
         $token = (string) Str::uuid();
-        $request->file('archivo')->storeAs(self::CARPETA, $token . ($esExcel ? '.xlsx' : '.csv'), 'local');
+        if ($pideExcel) {
+            $request->file('archivo')->storeAs(self::CARPETA, $token . '.xlsx', 'local');
+        } elseif ($esExcel) {
+            $this->extraerHojaXlsxACsv($request->file('archivo')->getRealPath(), $data['origen'], storage_path('app/' . self::CARPETA . '/' . $token . '.csv'));
+        } else {
+            $request->file('archivo')->storeAs(self::CARPETA, $token . '.csv', 'local');
+        }
         session(["titulacion_sync.{$token}" => [
             'origen' => $data['origen'],
             'nombre' => $request->file('archivo')->getClientOriginalName(),
@@ -156,6 +170,41 @@ class SincronizacionController extends TitulacionController
         $base = storage_path('app/' . self::CARPETA . '/' . $token);
 
         return is_file($base . '.xlsx') ? $base . '.xlsx' : $base . '.csv';
+    }
+
+    /** Extrae solo la hoja correspondiente del .xlsx y la guarda como CSV UTF-8 para procesarla con el importador. */
+    private function extraerHojaXlsxACsv(string $rutaXlsx, string $origen, string $destinoCsv): void
+    {
+        @set_time_limit(300);
+        $patron = self::PATRONES_HOJA_XLSX[$origen] ?? null;
+        if (! $patron) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['archivo' => 'Este origen no admite conversión automática desde Excel.']);
+        }
+        try {
+            $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx');
+            $hojas = $reader->listWorksheetNames($rutaXlsx);
+            $hoja = collect($hojas)->first(fn (string $n) => preg_match($patron, trim($n)));
+            if (! $hoja) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'archivo' => 'El Excel no contiene la hoja esperada para «' . self::ORIGENES[$origen]['etiqueta'] . '». Hojas encontradas: ' . implode(', ', $hojas),
+                ]);
+            }
+            $reader->setReadDataOnly(true);
+            $reader->setLoadSheetsOnly([$hoja]);
+            $libro = $reader->load($rutaXlsx);
+            \Illuminate\Support\Facades\File::ensureDirectoryExists(dirname($destinoCsv));
+            $writer = new \PhpOffice\PhpSpreadsheet\Writer\Csv($libro);
+            $writer->setDelimiter(',');
+            $writer->setEnclosure('"');
+            $writer->setLineEnding("\n");
+            $writer->setUseBOM(true);
+            $writer->save($destinoCsv);
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            report($e);
+            throw \Illuminate\Validation\ValidationException::withMessages(['archivo' => 'No se pudo leer el archivo Excel (.xlsx). Verifica que no esté dañado.']);
+        }
     }
 
     /**
@@ -441,16 +490,14 @@ class SincronizacionController extends TitulacionController
             'programa' => $d['programa'] ?? null,
             'expediente' => Expediente::normalizar($d['num_expediente'] ?? null),
             'user_id' => $fila->user_id,
+            'importacion_id' => $fila->id,
             'cambios' => [],
             'diferencias' => [],
             'motivos' => [],
             'propuesta' => null,
         ];
 
-        // Retirados: la hoja los marca en el expediente o en la fecha del PTI.
-        if (self::marcadoRetirado($d)) {
-            return array_merge($item, ['accion' => 'omitido', 'motivos' => ['Retirado(a) según la planilla']]);
-        }
+        $esRetirado = self::marcadoRetirado($d);
 
         if ($fila->user_id) {
             $user = User::with(['alumno', 'alumnoB'])->find($fila->user_id);
@@ -468,9 +515,13 @@ class SincronizacionController extends TitulacionController
                 ['user_id' => $user->id],
                 ['estado_titulacion_id' => EstadoTitulacion::idPorClave('sin_pti')]
             );
+            if ($esRetirado && blank($seguimiento->observaciones)) {
+                $seguimiento->update(['observaciones' => 'Retirado(a) según la planilla']);
+            }
             $item['diferencias'] = $this->aplicarDatosTitulacionDesdeCsv($seguimiento, (string) $fila->dni, true, $lote);
             $item['cambios'] = array_merge(
                 $seguimiento->wasRecentlyCreated ? ['Se inicia su proceso de titulación'] : [],
+                $esRetirado ? ['Marcado como retirado(a) según planilla'] : [],
                 $this->cambios($antes, $this->foto($user->id))
             );
 
@@ -527,9 +578,16 @@ class SincronizacionController extends TitulacionController
         Importacion::whereIn('dni', [$dni, $fila->dni])->whereIn('estado_match', ['sin_match', 'vinculado'])
             ->update(['user_id' => $user->id, 'estado_match' => 'vinculado']);
         $seguimiento = SeguimientoTitulacion::where('user_id', $user->id)->first();
+        if ($esRetirado && $seguimiento && blank($seguimiento->observaciones)) {
+            $seguimiento->update(['observaciones' => 'Retirado(a) según la planilla']);
+        }
         $this->aplicarDatosTitulacionDesdeCsv($seguimiento, (string) $fila->dni, true, $lote);
         $item['user_id'] = $user->id;
-        $item['cambios'] = array_merge([($simular ? 'Se crea su' : 'Se creó su') . ' cuenta de egresado (contraseña inicial: su DNI)'], $this->cambios($this->foto(0), $this->foto($user->id)));
+        $item['cambios'] = array_merge(
+            [($simular ? 'Se crea su' : 'Se creó su') . ' cuenta de egresado (contraseña inicial: su DNI)'],
+            $esRetirado ? ['Marcado como retirado(a) según planilla'] : [],
+            $this->cambios($this->foto(0), $this->foto($user->id))
+        );
 
         return $item + ['accion' => 'crear'];
     }
@@ -1282,5 +1340,98 @@ class SincronizacionController extends TitulacionController
         }
 
         return $lista;
+    }
+
+    /**
+     * Limpia cuentas repetidas por DNI (mantiene siempre las que tienen proceso de titulación o son de personal)
+     * y elimina filas pendientes de importación (sin_match) repetidas o cuyo DNI ya tiene proceso iniciado.
+     */
+    public function limpiarRepetidos()
+    {
+        $cuentasEliminadas = 0;
+        $pendientesEliminados = 0;
+
+        // 1. Cuentas User con DNI repetido: mantener las que tienen seguimientoTitulacion o rol de personal.
+        $dnisRepetidos = DB::table('users')
+            ->select('dni')
+            ->whereNotNull('dni')
+            ->where('dni', '!=', '')
+            ->groupBy('dni')
+            ->havingRaw('COUNT(*) > 1')
+            ->pluck('dni');
+
+        $rolesPersonal = ['super-admin', 'admin', 'adminB', 'docente', 'tutor', 'gestor-titulacion', 'secretaria', 'investigador'];
+        foreach ($dnisRepetidos as $dni) {
+            $usuarios = User::with(['seguimientoTitulacion', 'roles'])->where('dni', $dni)->orderBy('id')->get();
+            $conProceso = $usuarios->filter(fn (User $u) => (bool) $u->seguimientoTitulacion);
+            if ($conProceso->isEmpty()) {
+                continue;
+            }
+            foreach ($usuarios as $u) {
+                if ($u->seguimientoTitulacion || $u->hasAnyRole($rolesPersonal)) {
+                    continue;
+                }
+                Importacion::where('user_id', $u->id)->update(['user_id' => null, 'estado_match' => 'sin_match']);
+                $u->delete();
+                $cuentasEliminadas++;
+            }
+        }
+
+        // 2. Pendientes de importación (sin_match) cuyo DNI (normalizado, o/0 y ceros a la izq.) o nombre ya tiene proceso iniciado.
+        $usuariosConProceso = User::whereHas('seguimientoTitulacion')
+            ->get(['id', 'name', 'apellidos', 'dni']);
+
+        $dnisConProceso = $usuariosConProceso
+            ->map(function (User $u) {
+                $d = preg_replace('/\D/', '', str_ireplace('O', '0', (string) $u->dni));
+
+                return $d !== '' ? str_pad($d, 8, '0', STR_PAD_LEFT) : null;
+            })
+            ->filter()
+            ->flip()
+            ->all();
+
+        $nombresConProceso = $usuariosConProceso
+            ->map(fn (User $u) => trim($u->apellidos.' '.$u->name))
+            ->filter()
+            ->values();
+
+        foreach (Importacion::where('estado_match', 'sin_match')->get(['id', 'dni', 'nombre_estudiante']) as $imp) {
+            $dniImp = preg_replace('/\D/', '', str_ireplace('O', '0', (string) $imp->dni));
+            $dniNorm = strlen($dniImp) >= 7 ? str_pad($dniImp, 8, '0', STR_PAD_LEFT) : '';
+
+            $yaExiste = ($dniNorm !== '' && isset($dnisConProceso[$dniNorm]));
+            if (! $yaExiste && filled($imp->nombre_estudiante)) {
+                $coincide = $nombresConProceso->filter(
+                    fn (string $n) => NombresImportados::mismaPersonaConErratas((string) $imp->nombre_estudiante, $n)
+                );
+                $yaExiste = $coincide->count() === 1;
+            }
+
+            if ($yaExiste) {
+                $imp->delete();
+                $pendientesEliminados++;
+            }
+        }
+
+        // 3. Pendientes de importación (sin_match) repetidos por DNI (conservar el más reciente por DNI).
+        $dnisPendientesRep = Importacion::where('estado_match', 'sin_match')
+            ->whereNotNull('dni')
+            ->where('dni', '!=', '')
+            ->selectRaw('dni, MAX(id) as max_id, COUNT(*) as total')
+            ->groupBy('dni')
+            ->having('total', '>', 1)
+            ->get();
+
+        foreach ($dnisPendientesRep as $row) {
+            $pendientesEliminados += Importacion::where('estado_match', 'sin_match')
+                ->where('dni', $row->dni)
+                ->where('id', '!=', $row->max_id)
+                ->delete();
+        }
+
+        return redirect()
+            ->route('titulacion.sincronizar.form')
+            ->with('success', "Limpieza completada: {$cuentasEliminadas} cuenta(s) repetida(s) sin proceso eliminada(s) y {$pendientesEliminados} registro(s) pendiente(s) de importación repetido(s) eliminado(s).");
     }
 }

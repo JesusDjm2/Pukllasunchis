@@ -99,6 +99,22 @@ class TitulacionController extends Controller
         'sin_grado' => 'Sin grado registrado',
     ];
 
+    /** Criterios de ordenamiento para la vista general de Titulación. */
+    public const ORDENES = [
+        'nombre_asc' => 'Nombre (A–Z)',
+        'nombre_desc' => 'Nombre (Z–A)',
+        'dni_asc' => 'DNI (menor a mayor)',
+        'dni_desc' => 'DNI (mayor a menor)',
+        'registro_desc' => 'Orden de registro (más recientes)',
+        'registro_asc' => 'Orden de registro (más antiguos)',
+        'expediente_asc' => 'N° Expediente (menor a mayor)',
+        'expediente_desc' => 'N° Expediente (mayor a menor)',
+        'rd_fecha_desc' => 'RD — Cronológico (más recientes)',
+        'rd_fecha_asc' => 'RD — Cronológico (más antiguas)',
+        'rd_num_desc' => 'RD — Numeral (mayor a menor)',
+        'rd_num_asc' => 'RD — Numeral (menor a mayor)',
+    ];
+
     /**
      * Retiro de la institución (deserción) según las hojas de expedientes: lo anotan en la columna
      * del expediente ("Retirada"), del correo o del PTI ("2025-II sale"). Misma regla en la
@@ -442,6 +458,7 @@ class TitulacionController extends Controller
                     'accion_label' => $esCompletarFicha ? 'Completar ficha' : 'Crear cuenta',
                     'accion_clase' => 'btn-warning',
                     'filas_origen' => $grupo['filas'],
+                    'importacion_ids' => $grupo['importacion_ids'] ?? [$grupo['importacion_id']],
                     'user_id_importado' => $grupo['user_id'],
                     // Sin cuenta todavía: lo que traen las planillas (a veces el "correo" dice "Retirado").
                     'email' => str_contains((string) $grupo['email'], '@') ? $grupo['email'] : null,
@@ -571,6 +588,42 @@ class TitulacionController extends Controller
             $todos = $todos->filter(fn ($item) => ($item->modalidad ?? null) === $request->input('modalidad'));
         }
 
+        // Filtros específicos por N° de Expediente y N° de RD.
+        $normalizarTexto = fn ($texto) => mb_strtolower(\Illuminate\Support\Str::ascii((string) $texto));
+        $filtroExpediente = trim((string) $request->input('filtro_expediente'));
+        if ($filtroExpediente !== '') {
+            $expNorm = Expediente::normalizar($filtroExpediente);
+            $termExp = $normalizarTexto(preg_replace('/\s+/', ' ', $filtroExpediente));
+            $todos = $todos->filter(function ($item) use ($expNorm, $termExp, $normalizarTexto) {
+                $exp = $item->expediente ?? null;
+                if ($expNorm !== null) {
+                    return $exp === $expNorm;
+                }
+
+                return filled($exp) && str_contains($normalizarTexto($exp), $termExp);
+            });
+        }
+
+        $filtroRd = trim((string) $request->input('filtro_rd'));
+        if ($filtroRd !== '') {
+            $termRd = $normalizarTexto(preg_replace('/\s+/', ' ', $filtroRd));
+            $todos = $todos->filter(function ($item) use ($termRd, $normalizarTexto) {
+                foreach (($item->rds ?? []) as $rd) {
+                    if (filled($rd->numero_rd) && str_contains($normalizarTexto($rd->numero_rd), $termRd)) {
+                        return true;
+                    }
+                }
+                $seg = $item->seguimiento ?? null;
+                foreach ([$seg?->pti?->rd_pti, $seg?->pti?->rd_ampliacion, $seg?->tesis?->rd_ti, $seg?->tesis?->rd_tesis] as $campoRd) {
+                    if (filled($campoRd) && str_contains($normalizarTexto($campoRd), $termRd)) {
+                        return true;
+                    }
+                }
+
+                return false;
+            });
+        }
+
         // Las listas Programa y Promoción solo ofrecen lo que hay con los demás filtros (con su cantidad).
         $conteoPrograma = $todos->countBy(fn ($item) => $item->programa_id ?? 0);
         if ($request->filled('programa_id')) {
@@ -589,10 +642,14 @@ class TitulacionController extends Controller
             $coincidenciasFuera = $soloBusqueda->count();
         }
 
-        // Con filtro de vigencia, primero el que vence (o venció) antes.
-        $todos = $filtroVigencia && $filtroVigencia !== 'sin_fecha' && ! $busquedaGlobal
-            ? $todos->sortBy(fn ($item) => $item->vigencia->vencimiento->format('Ymd').$item->sort_key)->values()
-            : $todos->sortBy('sort_key')->values();
+        $filtroOrden = array_key_exists((string) $request->input('orden'), self::ORDENES) ? (string) $request->input('orden') : '';
+
+        // Con filtro de vigencia (y sin orden explícito), primero el que vence (o venció) antes.
+        if ($filtroVigencia && $filtroVigencia !== 'sin_fecha' && ! $busquedaGlobal && $filtroOrden === '') {
+            $todos = $todos->sortBy(fn ($item) => $item->vigencia->vencimiento->format('Ymd').$item->sort_key)->values();
+        } else {
+            $todos = self::ordenarLista($todos, $filtroOrden);
+        }
 
         // Exportar a Excel exactamente lo filtrado (todas las páginas).
         if ($request->boolean('exportar')) {
@@ -667,8 +724,88 @@ class TitulacionController extends Controller
         return view('titulacion.index', compact(
             'egresados', 'estados', 'docentes', 'asesores', 'conteoPorEstado', 'totalEgresados', 'totalPendientes', 'totalActivosElegibles',
             'programasFiltro', 'conteoPrograma', 'opcionesPromocion', 'reportesDeDatos', 'conteoVigencia', 'filtroVigencia', 'conteoTareas', 'filtroTarea',
-            'totalRetirados', 'filtroGrado', 'busquedaGlobal', 'coincidenciasFuera'
+            'totalRetirados', 'filtroGrado', 'busquedaGlobal', 'coincidenciasFuera', 'filtroOrden', 'filtroExpediente', 'filtroRd'
         ));
+    }
+
+    /** Ordena la lista general según el criterio elegido, dejando al final quienes no tengan ese dato. */
+    private static function ordenarLista($todos, string $orden)
+    {
+        if ($orden === '' || $orden === 'nombre_asc') {
+            return $todos->sortBy('sort_key', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        }
+        if ($orden === 'nombre_desc') {
+            return $todos->sortByDesc('sort_key', SORT_NATURAL | SORT_FLAG_CASE)->values();
+        }
+
+        $desc = str_ends_with($orden, '_desc');
+
+        return $todos->sort(function ($a, $b) use ($orden, $desc) {
+            $va = self::valorOrden($a, $orden);
+            $vb = self::valorOrden($b, $orden);
+
+            if ($va === null && $vb === null) {
+                return strnatcasecmp((string) $a->sort_key, (string) $b->sort_key);
+            }
+            if ($va === null) {
+                return 1;
+            }
+            if ($vb === null) {
+                return -1;
+            }
+
+            $cmp = $va <=> $vb;
+            if ($cmp === 0) {
+                return strnatcasecmp((string) $a->sort_key, (string) $b->sort_key);
+            }
+
+            return $desc ? -$cmp : $cmp;
+        })->values();
+    }
+
+    private static function valorOrden(object $item, string $orden): int|string|null
+    {
+        if (str_starts_with($orden, 'dni_')) {
+            $limpio = preg_replace('/\D/', '', (string) ($item->dni ?? ''));
+
+            return $limpio !== '' ? (int) $limpio : null;
+        }
+
+        if (str_starts_with($orden, 'registro_')) {
+            $seg = $item->seguimiento ?? null;
+
+            return $seg ? ($seg->created_at?->timestamp ?? 0) * 1000000 + (int) $seg->id : null;
+        }
+
+        if (str_starts_with($orden, 'expediente_')) {
+            $exp = $item->expediente ?? null;
+            if (! $exp || ! preg_match('/^(\d+)/', (string) $exp, $m)) {
+                return null;
+            }
+
+            return (int) $m[1];
+        }
+
+        if (str_starts_with($orden, 'rd_fecha_')) {
+            $fechas = collect($item->rds ?? [])->pluck('fecha')->filter()->map->timestamp;
+
+            return $fechas->isNotEmpty() ? $fechas->max() : null;
+        }
+
+        if (str_starts_with($orden, 'rd_num_')) {
+            $nums = [];
+            foreach (($item->rds ?? []) as $rd) {
+                if (preg_match('/(\d{1,4})\s*-\s*(\d{4})/', (string) $rd->numero_rd, $m)) {
+                    $nums[] = ((int) $m[2]) * 100000 + (int) $m[1];
+                } elseif (preg_match('/(\d{1,5})/', (string) $rd->numero_rd, $m)) {
+                    $nums[] = (int) $m[1];
+                }
+            }
+
+            return $nums ? max($nums) : null;
+        }
+
+        return null;
     }
 
     /**
@@ -729,7 +866,7 @@ class TitulacionController extends Controller
      */
     private function vincularSinDniACuentas($grupos)
     {
-        $sinCuenta = $grupos->filter(fn ($g) => blank($g->first()->dni) && ! $g->firstWhere('user_id', '!=', null));
+        $sinCuenta = $grupos->filter(fn ($g) => ! $g->firstWhere('user_id', '!=', null));
         if ($sinCuenta->isEmpty()) {
             return $grupos;
         }
@@ -738,7 +875,9 @@ class TitulacionController extends Controller
             explode(' ', preg_replace('/[^A-Z]+/', ' ', strtoupper(\Illuminate\Support\Str::ascii((string) $t)))),
             fn ($p) => strlen($p) > 2 && ! in_array($p, ['DEL', 'LOS', 'LAS'], true)
         )));
-        $parecida = fn ($a, $b) => $a === $b || (strlen($a) >= 5 && strlen($b) >= 5 && levenshtein($a, $b) <= 1);
+        $parecida = fn ($a, $b) => $a === $b
+            || (strlen($a) >= 5 && strlen($b) >= 5 && levenshtein($a, $b) <= 1)
+            || (strlen($a) >= 6 && strlen($b) >= 6 && $a[0] === $b[0] && levenshtein($a, $b) <= 2);
         // Misma regla que NombresImportados::mismaPersona (todas las palabras del nombre más corto), con erratas.
         $mismaPersona = function (array $pa, array $pb) use ($parecida) {
             [$corto, $largo] = count($pa) <= count($pb) ? [$pa, $pb] : [$pb, $pa];
@@ -778,7 +917,7 @@ class TitulacionController extends Controller
                 $g->each(fn (Importacion $fila) => $fila->user_id = $userId);
                 continue;
             }
-            if (($destino = $unica($nombre, $gruposIndice, $gruposPalabras)) !== null) {
+            if (($destino = $unica($nombre, $gruposIndice, $gruposPalabras)) !== null && (string) $destino !== (string) $clave && $grupos->has($destino)) {
                 $grupos[$destino] = $grupos[$destino]->merge($g);
                 $grupos->forget($clave);
                 continue;
@@ -799,17 +938,29 @@ class TitulacionController extends Controller
      */
     private function pendientesAgrupados()
     {
-        $huella = collect([Importacion::query(), User::query(), Programa::query()])
+        $huella = collect([Importacion::query(), User::query(), Programa::query(), SeguimientoTitulacion::query()])
             ->map(fn ($q) => implode('.', (array) $q->toBase()->selectRaw('COUNT(*) c, MAX(id) i, MAX(updated_at) u')->first()))
             ->implode('|');
 
-        return cache()->remember('titulacion.pendientes.'.md5($huella), now()->addDay(), fn () => $this->calcularPendientesAgrupados());
+        return cache()->remember('titulacion.pendientes.v2.'.md5($huella), now()->addDay(), fn () => $this->calcularPendientesAgrupados());
+    }
+
+    private static function normalizarDniClave(?string $dni): string
+    {
+        $d = preg_replace('/\D/', '', str_ireplace('O', '0', (string) $dni));
+
+        return strlen($d) >= 7 ? str_pad($d, 8, '0', STR_PAD_LEFT) : '';
     }
 
     private function calcularPendientesAgrupados()
     {
         // DNI que ya tienen cuenta: crear otra con el mismo DNI fallaría (ver crearCuentasMasivo).
-        $cuentaPorDni = User::whereNotNull('dni')->where('dni', '!=', '')->pluck('id', 'dni');
+        $cuentaPorDni = User::whereNotNull('dni')->where('dni', '!=', '')->get(['id', 'dni'])
+            ->mapWithKeys(function (User $u) {
+                $k = self::normalizarDniClave($u->dni);
+
+                return $k !== '' ? [$k => $u->id] : [];
+            });
 
         // Sin datos_originales (~6 MB de JSON que aquí no se usa).
         return Importacion::whereIn('estado_match', ['sin_match', 'vinculado'])
@@ -821,11 +972,18 @@ class TitulacionController extends Controller
             // Encabezados de promoción de los expedientes de Marilyn
             // ("2016-I al 2021-II" en la columna de nombre): no son personas.
             ->reject(fn (Importacion $imp) => NombresImportados::esFilaDeEncabezado($imp->nombre_estudiante, $imp->dni))
-            ->groupBy(fn (Importacion $imp) => $imp->dni ?: $imp->nombre_normalizado)
+            ->groupBy(fn (Importacion $imp) => self::normalizarDniClave($imp->dni) ?: ($imp->dni ?: $imp->nombre_normalizado))
             ->pipe(fn ($grupos) => $this->unirFilasSinDni($grupos))
             ->pipe(fn ($grupos) => $this->vincularSinDniACuentas($grupos))
             ->map(function ($grupo) use ($cuentaPorDni) {
                 $vinculado = $grupo->first(fn (Importacion $i) => $i->user_id);
+                if (! $vinculado) {
+                    $dniNorm = self::normalizarDniClave($grupo->first()->dni);
+                    if ($dniNorm !== '' && isset($cuentaPorDni[$dniNorm])) {
+                        $uid = $cuentaPorDni[$dniNorm];
+                        $grupo->each(fn (Importacion $fila) => $fila->user_id = $uid);
+                    }
+                }
                 $conProgramaOPeriodo = $grupo->first(fn (Importacion $i) => ! empty($i->datos_normalizados['programa'] ?? null));
 
                 // Nombres/apellidos separados de forma CONFIABLE: solo si algún
@@ -882,6 +1040,7 @@ class TitulacionController extends Controller
 
                 return [
                     'importacion_id' => ($vinculado ?? $grupo->first())->id,
+                    'importacion_ids' => $grupo->pluck('id')->values()->all(),
                     'expediente' => $this->expedienteDeFilas($grupo),
                     'dni' => $grupo->first()->dni,
                     'nombre' => $grupo->first(fn (Importacion $i) => $i->nombre_estudiante)?->nombre_estudiante,
@@ -1172,6 +1331,24 @@ class TitulacionController extends Controller
             ->header('Pragma', 'no-cache');
     }
 
+    /** Marca o desmarca un seguimiento como PROCAN (Bachiller obtenido en otra institución). */
+    public function toggleProcan(Request $request, User $egresado)
+    {
+        AreasTitulacion::autorizar('seguimiento.procan');
+
+        $seguimiento = $egresado->seguimientoTitulacion;
+        abort_unless($seguimiento, 404);
+
+        $esProcan = $request->boolean('es_procan');
+        $seguimiento->update(['es_procan' => $esProcan]);
+        $seguimiento->recalcularEstado();
+
+        return $this->volverAFicha($egresado->id, $request->input('tab', 'proceso'))
+            ->with('success', $esProcan
+                ? 'Marcado como PROCAN: se exonera el proceso de Bachiller y pasa directo a Licenciatura.'
+                : 'Se quitó la marca PROCAN y se recalculó el avance.');
+    }
+
     /** Filas de los archivos importados que corresponden a esta persona (por cuenta o DNI). */
     private function filasImportadasDe(User $user): \Illuminate\Support\Collection
     {
@@ -1290,11 +1467,9 @@ class TitulacionController extends Controller
         $omitidos = [];
         if ($request->boolean('aplicar_grupo')) {
             foreach ($this->companerosDestino($seguimiento, $request) as $otro) {
-                $otroPti = $otro->ptis()->where('numero', $pti->numero)->first() ?? $otro->pti;
-                if (! $otroPti) {
-                    $omitidos[] = $otro->user?->apellidos.' (sin PTI)';
-                    continue;
-                }
+                $otroPti = $otro->ptis()->where('numero', $pti->numero)->first()
+                    ?? $otro->pti
+                    ?? new Pti(['seguimiento_id' => $otro->id, 'numero' => $pti->numero]);
                 $otroPti->fill($data)->save();
                 $this->registrarRdAmpliacionPti($otro, $otroPti);
                 if (! empty($data['fecha_pti'])) {
@@ -1663,9 +1838,75 @@ class TitulacionController extends Controller
 
     public function resolucionActualizar(Request $request, Resolucion $resolucion)
     {
-        $resolucion->update($this->datosResolucion($request));
+        if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
+            abort(403, 'Solo Secretaría puede actualizar resoluciones.');
+        }
 
-        return $this->volverAlAcordeon($resolucion->seguimiento->user_id, 'Resolución actualizada.', 'resoluciones');
+        $data = $this->datosResolucion($request);
+        if (! $request->hasFile('pdf') && blank($data['archivo'] ?? null)) {
+            unset($data['archivo']);
+        }
+
+        $claveAntes = \App\Services\Titulacion\GrupoTitulacion::claveRd($resolucion->numero_rd);
+        $tipoAntes = $resolucion->tipo;
+        $seg = $resolucion->seguimiento()->with(['pti', 'tesis', 'actas', 'resoluciones'])->first();
+        $userId = $seg?->user_id ?? $resolucion->seguimiento->user_id;
+
+        $actualizarVinculos = function (SeguimientoTitulacion $s) use ($data, $claveAntes, $tipoAntes): void {
+            $nuevoNum = $data['numero_rd'] ?? null;
+            if (! $nuevoNum) {
+                return;
+            }
+            if ($s->pti && ($tipoAntes === 'PTI' && (blank($s->pti->rd_pti) || \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_pti) === $claveAntes))) {
+                $s->pti->update(['rd_pti' => $nuevoNum]);
+            }
+            if ($s->pti && $claveAntes !== '' && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_ampliacion) === $claveAntes) {
+                $s->pti->update(['rd_ampliacion' => $nuevoNum]);
+            }
+            if ($s->tesis && $claveAntes !== '' && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_ti) === $claveAntes) {
+                $s->tesis->update(['rd_ti' => $nuevoNum]);
+            }
+            if ($s->tesis && $claveAntes !== '' && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_tesis) === $claveAntes) {
+                $s->tesis->update(['rd_tesis' => $nuevoNum]);
+            }
+        };
+
+        $resolucion->update($data);
+        $actualizadas = 1;
+        if ($seg) {
+            $actualizarVinculos($seg);
+
+            if ($claveAntes !== '' && in_array($tipoAntes, \App\Services\Titulacion\GrupoTitulacion::TIPOS_RD_GRUPALES, true)) {
+                $compSegIds = \App\Services\Titulacion\GrupoTitulacion::companeros($seg)
+                    ->map(fn ($u) => $u->seguimientoTitulacion?->id)
+                    ->filter()
+                    ->unique();
+
+                if ($compSegIds->isNotEmpty()) {
+                    $seguimientosComp = SeguimientoTitulacion::with(['pti', 'tesis', 'resoluciones'])
+                        ->whereIn('id', $compSegIds)
+                        ->get();
+                    foreach ($seguimientosComp as $compSeg) {
+                        $actualizarVinculos($compSeg);
+                        foreach ($compSeg->resoluciones->where('tipo', $tipoAntes) as $otraRd) {
+                            if (\App\Services\Titulacion\GrupoTitulacion::claveRd($otraRd->numero_rd) === $claveAntes) {
+                                $otraRd->update($data);
+                                $actualizadas++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $tab = in_array($request->input('tab'), ['proceso', 'resoluciones', 'tramites'], true)
+            ? $request->input('tab')
+            : 'resoluciones';
+        $msg = $actualizadas > 1
+            ? "Resolución actualizada para todo el grupo ({$actualizadas} registros)."
+            : 'Resolución actualizada.';
+
+        return $this->volverAlAcordeon($userId, $msg, $tab);
     }
 
     /** Datos validados de una RD; si se sube un PDF, reemplaza al enlace (ver ArchivosRd). */
@@ -1705,7 +1946,8 @@ class TitulacionController extends Controller
     public function asesorGuardar(Request $request)
     {
         $data = $request->validate($this->reglasAsesor());
-        $asesor = Asesor::create($data + ['activo' => true, 'created_by' => auth()->id()]);
+        $asesor = Asesor::create(collect($data)->except(['firma', 'quitar_firma'])->all() + ['activo' => true, 'created_by' => auth()->id()]);
+        $this->guardarFirmaAsesor($request, $asesor);
         $mensaje = 'Asesor(a) '.$asesor->nombreCompleto().' agregado(a). Ya aparece en las listas de asesor y jurado.';
 
         if ($request->filled('volver_a')) {
@@ -1718,7 +1960,8 @@ class TitulacionController extends Controller
     public function asesorActualizar(Request $request, Asesor $asesor)
     {
         $data = $request->validate($this->reglasAsesor() + ['activo' => 'nullable|boolean']);
-        $asesor->update($data + ['activo' => $request->boolean('activo'), 'updated_by' => auth()->id()]);
+        $asesor->update(collect($data)->except(['firma', 'quitar_firma'])->all() + ['activo' => $request->boolean('activo'), 'updated_by' => auth()->id()]);
+        $this->guardarFirmaAsesor($request, $asesor);
 
         return redirect()->route('titulacion.asesores.index')->with('success', 'Datos de '.$asesor->nombreCompleto().' actualizados.');
     }
@@ -1729,17 +1972,144 @@ class TitulacionController extends Controller
             'nombres' => 'required|string|max:120',
             'apellidos' => 'required|string|max:120',
             'dni' => 'nullable|string|max:15',
+            'orcid' => 'nullable|string|max:50',
             'email' => 'nullable|email|max:150',
             'telefono' => 'nullable|string|max:30',
             'institucion' => 'nullable|string|max:150',
+            'firma' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:1024',
+            'quitar_firma' => 'nullable|boolean',
         ];
     }
 
-    /** Las RD emitidas no vencen ni se eliminan (Unidad de Investigación, 30/10): solo se corrigen. */
+    /** Guarda (o quita) la firma digital del asesor en el disco privado; reemplaza la anterior. */
+    private function guardarFirmaAsesor(Request $request, Asesor $asesor): void
+    {
+        $disco = \Illuminate\Support\Facades\Storage::disk('local');
+        $anterior = $asesor->firma;
+
+        if ($request->hasFile('firma')) {
+            $archivo = $request->file('firma');
+            $ruta = $archivo->storeAs(Asesor::CARPETA_FIRMAS, 'asesor-'.$asesor->id.'-'.\Illuminate\Support\Str::random(8).'.'.strtolower($archivo->extension()), 'local');
+            $asesor->forceFill(['firma' => $ruta])->save();
+        } elseif ($request->boolean('quitar_firma')) {
+            $asesor->forceFill(['firma' => null])->save();
+        } else {
+            return;
+        }
+
+        if ($anterior && $anterior !== $asesor->firma) {
+            $disco->delete($anterior);
+        }
+    }
+
+    /** Muestra la firma (solo personal de Titulación; el archivo no es público). */
+    public function asesorFirma(Asesor $asesor)
+    {
+        abort_unless($asesor->tieneFirma(), 404);
+
+        return \Illuminate\Support\Facades\Storage::disk('local')->response($asesor->firma, null, [
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /** Elimina una resolución (exclusivo de Secretaría / Super Admin) y limpia el campo enlazado en el grupo si coincide. */
     public function resolucionEliminar(Resolucion $resolucion)
     {
-        return $this->volverAlAcordeon($resolucion->seguimiento->user_id,
-            'Las resoluciones no se eliminan: corrija su número, fecha o PDF desde «Editar».', 'resoluciones', 'error');
+        if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
+            abort(403, 'Solo Secretaría puede eliminar resoluciones.');
+        }
+
+        $seg = $resolucion->seguimiento()->with(['pti', 'tesis', 'actas', 'resoluciones'])->first();
+        $userId = $seg?->user_id ?? $resolucion->seguimiento->user_id;
+        if ($resolucion->tipo === 'PTI') {
+            return $this->volverAlAcordeon($userId, 'La RD de aprobación del PTI no se elimina: use «Actualizar RD» para corregir sus datos o archivo.', 'proceso', 'error');
+        }
+        $clave = \App\Services\Titulacion\GrupoTitulacion::claveRd($resolucion->numero_rd);
+
+        $limpiarCampos = function (SeguimientoTitulacion $s) use ($clave): void {
+            if ($clave === '') {
+                return;
+            }
+            if ($s->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_pti) === $clave) {
+                $s->pti->update(['rd_pti' => null]);
+            }
+            if ($s->pti && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->pti->rd_ampliacion) === $clave) {
+                $s->pti->update(['rd_ampliacion' => null]);
+            }
+            if ($s->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_ti) === $clave) {
+                $s->tesis->update(['rd_ti' => null]);
+            }
+            if ($s->tesis && \App\Services\Titulacion\GrupoTitulacion::claveRd($s->tesis->rd_tesis) === $clave) {
+                $s->tesis->update(['rd_tesis' => null]);
+            }
+        };
+
+        $eliminadas = 0;
+        if ($seg) {
+            $limpiarCampos($seg);
+
+            // Si es una RD grupal, eliminar también la copia de los compañeros del grupo con el mismo tipo y número.
+            if ($clave !== '' && in_array($resolucion->tipo, \App\Services\Titulacion\GrupoTitulacion::TIPOS_RD_GRUPALES, true)) {
+                $compSegIds = \App\Services\Titulacion\GrupoTitulacion::companeros($seg)
+                    ->map(fn ($u) => $u->seguimientoTitulacion?->id)
+                    ->filter()
+                    ->unique();
+
+                if ($compSegIds->isNotEmpty()) {
+                    $seguimientosComp = SeguimientoTitulacion::with(['pti', 'tesis', 'resoluciones'])
+                        ->whereIn('id', $compSegIds)
+                        ->get();
+                    foreach ($seguimientosComp as $compSeg) {
+                        $limpiarCampos($compSeg);
+                        foreach ($compSeg->resoluciones->where('tipo', $resolucion->tipo) as $otraRd) {
+                            if (\App\Services\Titulacion\GrupoTitulacion::claveRd($otraRd->numero_rd) === $clave) {
+                                $otraRd->delete();
+                                $eliminadas++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        $resolucion->delete();
+        $eliminadas++;
+
+        $msg = $eliminadas > 1
+            ? "Resolución eliminada para todo el grupo ({$eliminadas} registros). Ya puede subir o generar una nueva."
+            : 'Resolución eliminada. Ya puede subir o generar una nueva.';
+
+        return $this->volverAlAcordeon($userId, $msg, 'resoluciones');
+    }
+
+    /** Elimina el registro de PTI de todo el grupo (exclusivo de Secretaría / Super Admin). */
+    public function ptiEliminar(Pti $pti)
+    {
+        if (! \App\Services\Titulacion\AreasTitulacion::puede(\App\Services\Titulacion\AreasTitulacion::SECRETARIA)) {
+            abort(403, 'Solo Secretaría puede eliminar registros de PTI.');
+        }
+
+        $seguimiento = $pti->seguimiento->loadMissing(['actas', 'resoluciones']);
+        $userId = $seguimiento->user_id;
+        $companeros = \App\Services\Titulacion\GrupoTitulacion::companeros($seguimiento);
+        $segIds = collect([$seguimiento->id])
+            ->merge($companeros->map(fn ($u) => $u->seguimientoTitulacion?->id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $eliminados = 0;
+        foreach (Pti::whereIn('seguimiento_id', $segIds)->get() as $registro) {
+            $registro->delete();
+            $eliminados++;
+        }
+
+        $msg = $eliminados > 1
+            ? "Registro de PTI eliminado para todo el grupo ({$eliminados} integrantes)."
+            : 'Registro de PTI eliminado.';
+
+        return redirect()->route('titulacion.index', ['ver' => $userId, 'tab' => 'proceso', 'paso' => 'pti_datos'])
+            ->with('success', $msg);
     }
 
     /**
@@ -1817,30 +2187,90 @@ class TitulacionController extends Controller
     {
         $data = $request->validate([
             'tipo' => 'required|string|max:50',
-            'url' => 'nullable|string|max:500|required_without:archivo',
+            'url' => 'nullable|string|max:500',
             'archivo' => 'nullable|file|mimes:pdf|max:20480',
+            'archivo_originalidad' => 'nullable|file|mimes:pdf|max:20480',
+            'archivo_ia' => 'nullable|file|mimes:pdf|max:20480',
             'descripcion' => 'nullable|string|max:255',
+            'descripcion_ia' => 'nullable|string|max:255',
         ], [
-            'url.required_without' => 'Pegue un enlace o suba el PDF del documento.',
             'archivo.mimes' => 'El documento debe ser un PDF.',
             'archivo.max' => 'El PDF no puede pesar más de 20 MB.',
+            'archivo_originalidad.mimes' => 'El reporte de originalidad debe ser un PDF.',
+            'archivo_originalidad.max' => 'El reporte de originalidad no puede pesar más de 20 MB.',
+            'archivo_ia.mimes' => 'El reporte de IA debe ser un PDF.',
+            'archivo_ia.max' => 'El reporte de IA no puede pesar más de 20 MB.',
         ]);
-        // El PDF se guarda igual que las RD (privado, se abre con la misma ruta protegida).
-        if ($request->hasFile('archivo')) {
-            $data['url'] = \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo'));
+
+        $porGuardar = [];
+        if ($request->hasFile('archivo_originalidad')) {
+            $porGuardar[] = [
+                'tipo' => 'Originalidad',
+                'url' => \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo_originalidad')),
+                'descripcion' => filled($data['descripcion'] ?? null) ? trim($data['descripcion']) : 'Reporte de originalidad (Turnitin)',
+            ];
         }
-        unset($data['archivo']);
+        if ($request->hasFile('archivo_ia')) {
+            $porGuardar[] = [
+                'tipo' => 'Reporte IA',
+                'url' => \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo_ia')),
+                'descripcion' => filled($data['descripcion_ia'] ?? null) ? trim($data['descripcion_ia']) : 'Reporte de IA',
+            ];
+        }
+        if ($porGuardar === []) {
+            if ($request->hasFile('archivo')) {
+                $porGuardar[] = [
+                    'tipo' => $data['tipo'],
+                    'url' => \App\Services\Titulacion\ArchivosRd::guardarSubido($request->file('archivo')),
+                    'descripcion' => $data['descripcion'] ?? null,
+                ];
+            } elseif (filled($data['url'] ?? null)) {
+                $porGuardar[] = [
+                    'tipo' => $data['tipo'],
+                    'url' => trim($data['url']),
+                    'descripcion' => $data['descripcion'] ?? null,
+                ];
+            } else {
+                return back()->withErrors(['archivo' => 'Pegue un enlace o suba al menos un PDF.']);
+            }
+        }
 
         $seguimiento = SeguimientoTitulacion::where('user_id', $egresado->id)->firstOrFail();
-        $seguimiento->documentos()->create($data);
+        $companeros = $request->boolean('aplicar_grupo') ? \App\Services\Titulacion\GrupoTitulacion::companeros($seguimiento) : collect();
 
-        return $this->volverAlAcordeon($egresado->id, 'Documento agregado.', 'resoluciones');
+        $aplicados = 0;
+        foreach ($porGuardar as $docData) {
+            $seguimiento->documentos()->create($docData);
+        }
+        foreach ($companeros as $otroUser) {
+            if ($otroSeg = $otroUser->seguimientoTitulacion) {
+                foreach ($porGuardar as $docData) {
+                    $otroSeg->documentos()->create($docData);
+                }
+                $aplicados++;
+            }
+        }
+
+        $msg = (count($porGuardar) > 1 ? 'Reportes agregados.' : 'Documento agregado.')
+            .($aplicados ? " (también a {$aplicados} integrante(s) del grupo)" : '');
+        if ($request->input('volver_a') === 'proceso') {
+            return redirect()->route('titulacion.index', ['ver' => $egresado->id, 'tab' => 'proceso', 'paso' => 'tesis_enlace'])
+                ->with('success', $msg);
+        }
+
+        return $this->volverAlAcordeon($egresado->id, $msg, 'resoluciones');
     }
 
-    public function documentoEliminar(Documento $documento)
+    public function documentoEliminar(Request $request, Documento $documento)
     {
         $userId = $documento->seguimiento->user_id;
         $documento->delete();
+
+        if ($request->input('volver_a') === 'proceso') {
+            return redirect()->route('titulacion.index', ['ver' => $userId, 'tab' => 'proceso', 'paso' => 'tesis_enlace'])
+                ->with('success', 'Documento eliminado.');
+        }
+
         return $this->volverAlAcordeon($userId, 'Documento eliminado.', 'resoluciones');
     }
 
@@ -2051,7 +2481,7 @@ class TitulacionController extends Controller
         // su primer apellido, se recomienda la cuenta propia; si los lleva, completar en la misma.
         $local = strtolower(\Illuminate\Support\Str::ascii(strstr((string) $user->email, '@', true) ?: ''));
         $palabras = collect(preg_split('/\s+/', strtolower(\Illuminate\Support\Str::ascii($nombresPrefill.' '.$apellidosPrefill))))->filter(fn ($p) => strlen($p) >= 4);
-        $modoSugerido = $esCuentaDeTrabajo && $palabras->every(fn ($p) => ! str_contains($local, $p)) ? 'cuenta_propia' : 'misma';
+        $modoSugerido = $esCuentaDeTrabajo ? 'cuenta_propia' : 'misma';
 
         return view('titulacion.importaciones-completar-ficha', compact(
             'importacion', 'user', 'nombresPrefill', 'apellidosPrefill', 'programas', 'tipo', 'programaSugerido', 'esCuentaDeTrabajo', 'correoSugerido', 'modoSugerido'
@@ -2063,6 +2493,35 @@ class TitulacionController extends Controller
     {
         return ! $user->hasAnyRole(['alumno', 'alumnoB'])
             && $user->hasAnyRole(['super-admin', 'admin', 'adminB', 'docente', 'tutor', 'gestor-titulacion', 'secretaria', 'investigador']);
+    }
+
+    /** Quita manualmente una persona de «Pendientes de importación» (solo filas sin_match/vinculado, sin tocar cuentas). */
+    public function eliminarPendiente(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $muestra = Importacion::whereIn('id', $data['ids'])->get(['id', 'dni', 'nombre_normalizado']);
+        $dnis = $muestra->pluck('dni')->filter()->unique()->values()->all();
+        $nombres = $muestra->filter(fn ($i) => blank($i->dni))->pluck('nombre_normalizado')->filter()->unique()->values()->all();
+
+        $eliminados = Importacion::whereIn('estado_match', ['sin_match', 'vinculado'])
+            ->where(function ($q) use ($data, $dnis, $nombres) {
+                $q->whereIn('id', $data['ids']);
+                if ($dnis !== []) {
+                    $q->orWhereIn('dni', $dnis);
+                }
+                if ($nombres !== []) {
+                    $q->orWhere(fn ($nq) => $nq->where(fn ($dq) => $dq->whereNull('dni')->orWhere('dni', ''))->whereIn('nombre_normalizado', $nombres));
+                }
+            })
+            ->delete();
+
+        return back()->with('success', $eliminados
+            ? "Se quitó el registro de Pendientes de importación ({$eliminados} fila(s))."
+            : 'No había filas pendientes para quitar.');
     }
 
     /**
@@ -2633,5 +3092,35 @@ class TitulacionController extends Controller
         }
 
         return $defaults;
+    }
+
+    /** Super Admin configura el aviso de fechas de atención (vacaciones / receso) visible para estudiantes. */
+    public function guardarAtencion(Request $request)
+    {
+        $activo = $request->boolean('activo');
+        $data = $request->validate([
+            'fecha_inicio' => ($activo ? 'required' : 'nullable').'|date',
+            'fecha_comunicado' => 'nullable|date',
+            'mensaje' => 'nullable|string|max:1000',
+            'mensaje_envio' => 'nullable|string|max:1000',
+        ], [
+            'fecha_inicio.required' => 'Selecciona la fecha desde la cual se atenderán las solicitudes.',
+            'fecha_inicio.date' => 'Ingresa una fecha válida.',
+            'fecha_comunicado.date' => 'Ingresa una fecha de comunicado válida.',
+        ]);
+
+        $cfg = \App\Services\Titulacion\AtencionTitulacion::guardar([
+            'activo' => $activo,
+            'fecha_inicio' => $data['fecha_inicio'] ?? null,
+            'fecha_comunicado' => $data['fecha_comunicado'] ?? '2026-11-25',
+            'mensaje' => $data['mensaje'] ?? null,
+            'mensaje_envio' => $data['mensaje_envio'] ?? null,
+        ], $request->user());
+
+        $msg = $cfg['activo']
+            ? 'Aviso de fechas de atención activado: los estudiantes verán que sus solicitudes serán respondidas desde el '.\App\Services\Titulacion\AtencionTitulacion::fechaFormateada($cfg['fecha_inicio']).'.'
+            : 'Aviso de fechas de atención desactivado.';
+
+        return back()->with('success', $msg);
     }
 }

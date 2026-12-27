@@ -150,7 +150,19 @@ class CicloController extends Controller
 
         $cantidadAlumnos = $alumnos->count() + $alumnosB->count();
 
-        $ciclosDisponibles = Ciclo::where('programa_id', $ciclo->programa_id)->get();
+        $ciclosDisponibles = Ciclo::where('programa_id', $ciclo->programa_id)
+            ->get()
+            ->sortBy(fn (Ciclo $c) => sprintf('%03d-%06d', $c->ordenCiclo(), $c->id))
+            ->values();
+
+        $indiceActual = $ciclosDisponibles->search(fn (Ciclo $c) => $c->id === $ciclo->id);
+        $cicloAnterior = ($indiceActual !== false && $indiceActual > 0)
+            ? $ciclosDisponibles->get($indiceActual - 1)
+            : null;
+        $cicloSiguiente = ($indiceActual !== false && $indiceActual < $ciclosDisponibles->count() - 1)
+            ? $ciclosDisponibles->get($indiceActual + 1)
+            : null;
+
         $cursosConDocentes = $ciclo->cursos()->with('docentes')->get();
 
         return view('admin.ciclo.show', compact(
@@ -159,6 +171,8 @@ class CicloController extends Controller
             'alumnosB',
             'cantidadAlumnos',
             'ciclosDisponibles',
+            'cicloAnterior',
+            'cicloSiguiente',
             'cursosConDocentes'
         ));
     }

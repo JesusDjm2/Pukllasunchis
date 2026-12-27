@@ -84,8 +84,10 @@
             </div>
             @error('docentes.*')<div class="al-aviso is-mal mb-2"><i class="fas fa-times-circle"></i><div>{{ $message }}</div></div>@enderror
             <div class="pi-docentes">
+                <div class="pi-docentes-elegidos {{ $rolesDocentes->isEmpty() ? 'd-none' : '' }}" id="pi-docentes-elegidos"></div>
                 <div class="pi-docentes-cab">
                     <input type="search" id="pi-buscar-docente" class="form-control" placeholder="Buscar docente por nombre o correo…" autocomplete="off">
+                    <button type="button" class="pi-docentes-filtro-btn" id="pi-solo-seleccionados">Solo a cargo</button>
                     <span class="pi-docentes-cuenta" id="pi-docentes-cuenta">{{ $rolesDocentes->count() }} a cargo</span>
                 </div>
                 <div class="pi-docentes-lista">
@@ -120,31 +122,91 @@
 @push('scripts')
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            // Docentes: filtro por nombre/correo (sin tildes) y contador de quiénes están a cargo.
+            // Docentes: filtro por nombre/correo (sin tildes), chips de elegidos y limpieza automática tras elegir.
             var buscar = document.getElementById('pi-buscar-docente');
             var filas = Array.prototype.slice.call(document.querySelectorAll('.pi-docente'));
             var cuenta = document.getElementById('pi-docentes-cuenta');
             var vacio = document.getElementById('pi-docentes-vacio');
-            var normalizar = function (t) { return t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
-            if (buscar) {
-                buscar.addEventListener('input', function () {
-                    var q = normalizar(buscar.value.trim()), visibles = 0;
-                    filas.forEach(function (f) {
-                        var ver = !q || f.dataset.buscar.indexOf(q) !== -1;
-                        f.classList.toggle('d-none', !ver);
-                        if (ver) visibles++;
-                    });
-                    vacio.classList.toggle('d-none', visibles > 0);
+            var elegidosBox = document.getElementById('pi-docentes-elegidos');
+            var btnSolo = document.getElementById('pi-solo-seleccionados');
+            var soloSeleccionados = false;
+            var normalizar = function (t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+
+            function aplicarFiltros() {
+                var q = buscar ? normalizar(buscar.value.trim()) : '';
+                var visibles = 0;
+                filas.forEach(function (f) {
+                    var sel = f.querySelector('select');
+                    var coincideTexto = !q || f.dataset.buscar.indexOf(q) !== -1;
+                    var coincideSolo = !soloSeleccionados || (sel && sel.value !== '');
+                    var ver = coincideTexto && coincideSolo;
+                    f.classList.toggle('d-none', !ver);
+                    if (ver) visibles++;
                 });
+                if (vacio) vacio.classList.toggle('d-none', visibles > 0);
+            }
+
+            function renderElegidos() {
+                if (!elegidosBox) return;
+                elegidosBox.innerHTML = '';
+                var seleccionados = [];
+                filas.forEach(function (f) {
+                    var sel = f.querySelector('select');
+                    if (sel && sel.value !== '') {
+                        var nombre = f.querySelector('.pi-docente-datos strong').textContent.trim();
+                        var etiquetaRol = sel.options[sel.selectedIndex].textContent.trim();
+                        seleccionados.push({ fila: f, sel: sel, nombre: nombre, rol: etiquetaRol });
+                    }
+                });
+                cuenta.textContent = seleccionados.length + ' a cargo';
+                elegidosBox.classList.toggle('d-none', seleccionados.length === 0);
+                seleccionados.forEach(function (item) {
+                    var chip = document.createElement('span');
+                    chip.className = 'pi-chip-doc';
+                    chip.appendChild(document.createTextNode(item.nombre + ' · '));
+                    var sm = document.createElement('small');
+                    sm.textContent = item.rol;
+                    chip.appendChild(sm);
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = 'Quitar de este proyecto';
+                    btn.setAttribute('aria-label', 'Quitar a ' + item.nombre);
+                    btn.textContent = '×';
+                    btn.addEventListener('click', function () {
+                        item.sel.value = '';
+                        item.fila.classList.remove('is-activo');
+                        renderElegidos();
+                        aplicarFiltros();
+                    });
+                    chip.appendChild(btn);
+                    elegidosBox.appendChild(chip);
+                });
+            }
+
+            if (buscar) {
+                buscar.addEventListener('input', aplicarFiltros);
                 // Enter en el buscador no debe enviar el formulario
                 buscar.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+            }
+            if (btnSolo) {
+                btnSolo.addEventListener('click', function () {
+                    soloSeleccionados = !soloSeleccionados;
+                    btnSolo.classList.toggle('is-activo', soloSeleccionados);
+                    aplicarFiltros();
+                });
             }
             filas.forEach(function (f) {
                 f.querySelector('select').addEventListener('change', function () {
                     f.classList.toggle('is-activo', this.value !== '');
-                    cuenta.textContent = filas.filter(function (x) { return x.querySelector('select').value !== ''; }).length + ' a cargo';
+                    renderElegidos();
+                    // Si estaba buscando y eligió un rol, limpia el filtro para seguir eligiendo fácilmente.
+                    if (this.value !== '' && buscar && buscar.value.trim() !== '') {
+                        buscar.value = '';
+                    }
+                    aplicarFiltros();
                 });
             });
+            renderElegidos();
 
             // Sin CKEditor (CDN caído) el textarea sigue funcionando como texto plano.
             if (typeof CKEDITOR === 'undefined' || !document.getElementById('descripcion')) return;

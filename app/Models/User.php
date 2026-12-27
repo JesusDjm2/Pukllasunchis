@@ -22,6 +22,7 @@ class User extends Authenticatable
         'pendiente',
         'perfil',
         'beca',
+        'exonerado_pago',
         'email',
         'genero',
         'etnicoidad',

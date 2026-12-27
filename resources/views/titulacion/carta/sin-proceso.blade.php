@@ -1,12 +1,12 @@
 {{-- Formulario de la carta abierto por un estudiante que todavía no tiene proceso de titulación registrado
      (CartaAceptacionController::sinProceso). En lugar de un error, explica qué falta y qué hacer. --}}
 @extends($layout)
-@section('titulo', 'Carta de aceptación')
+@section('titulo', 'Carta de presentación')
 @section('contenido')
 @include('alumnos.partials.ui')
 @php
     $contactos = collect(config('titulacion.contactos', []))
-        ->map(fn ($c) => [$c[0], $c[1], \App\Support\Telefono::whatsapp($c[1] ?? null, 'Hola, quiero solicitar la carta de aceptación para mi investigación, pero el sistema dice que no tengo un proceso de titulación registrado. Mi correo es '.$user->email.'.')])
+        ->map(fn ($c) => [$c[0], $c[1], \App\Support\Telefono::whatsapp($c[1] ?? null, 'Hola, quiero solicitar la carta de presentación para mi investigación, pero el sistema dice que no tengo un proceso de titulación registrado. Mi correo es '.$user->email.'.')])
         ->filter(fn ($c) => $c[2]);
 @endphp
 
@@ -17,7 +17,7 @@
         <div class="al-hero-fila">
             <div class="al-hero-texto">
                 <span class="al-kicker">Proceso de titulación · Trabajo de Investigación</span>
-                <h1>Carta de aceptación de la Institución Educativa</h1>
+                <h1>Carta de presentación para la Institución Educativa</h1>
                 <p class="al-hero-sub">Con esta carta la Institución Educativa autoriza que realices tu investigación allí. Se solicita cuando tu Plan de Trabajo de Investigación (PTI) ya está aprobado.</p>
             </div>
         </div>

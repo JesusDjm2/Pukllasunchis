@@ -276,8 +276,10 @@
                         @if (! $pti)
                             <div class="tp-vacio tp-vacio--accion">
                                 <i class="fas fa-play-circle"></i>
-                                <p>Aún no tiene PTI. Al iniciar el proceso se registran los datos del PTI, se genera su <strong>N° de expediente</strong> y se arma el grupo (o se hace individual).</p>
-                                <a href="{{ route('titulacion.inicio.crear', $egresado->id) }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('investigacion')) hidden @endunless class="btn tp-btn"><i class="fas fa-play mr-1"></i>Iniciar proceso</a>
+                                <p>Aún no tiene PTI activo. Al registrar el PTI se guardan sus datos, su <strong>N° de expediente</strong> y su grupo (o individual).</p>
+                                <a href="{{ route('titulacion.inicio.crear', $egresado->id) }}" @unless (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.inicio.crear')) hidden @endunless class="btn tp-btn">
+                                    <i class="fas fa-play mr-1"></i>{{ $seguimiento->numero_expediente ? 'Registrar nuevo PTI' : 'Iniciar proceso' }}
+                                </a>
                             </div>
                         @else
                             @php
@@ -332,6 +334,18 @@
                                 <div><dt>Vence</dt><dd>{{ $vigencia->conocida() ? $vigencia->vencimiento->format('d/m/Y') : '—' }}@if ($pti->vencimiento_ampliado) <span class="tp-mini">(ampliado)</span>@endif</dd></div>
                                 <div><dt>PTI</dt><dd>N° {{ $pti->numero }} · {{ \App\Models\Titulacion\Pti::ETAPAS[$pti->etapa] ?? $pti->etapa }}</dd></div>
                             </dl>
+
+                            @if (\App\Services\Titulacion\AreasTitulacion::puede('secretaria'))
+                                <div class="mb-3">
+                                    <form method="POST" action="{{ route('titulacion.pti.eliminar', $pti->id) }}" class="d-inline"
+                                          data-confirm="Se eliminará este registro de PTI (N° {{ $pti->numero }}) para todo el grupo. Esta acción es exclusiva de Secretaría." data-confirm-danger data-confirm-titulo="¿Eliminar registro de PTI?">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                            <i class="fas fa-trash-alt mr-1"></i>Eliminar registro de PTI (Secretaría)
+                                        </button>
+                                    </form>
+                                </div>
+                            @endif
 
                             <div class="tp-subtitulo">RD de aprobación del PTI</div>
                             @include('titulacion._rd_slot', [
@@ -516,10 +530,9 @@
 
                     @case('ti_bachiller')
                         @include('titulacion._paso_form', [
-                            'id' => $idPaso('bachiller'), 'plano' => true, 'requiere' => 'ti_repositorio', 'titulo' => 'Bachiller inscrito en SUNEDU', 'hecho' => (bool) ($tesis?->fecha_bachiller_sunedu || $tesis?->bachiller_sunedu),
+                            'id' => $idPaso('bachiller'), 'plano' => true, 'bloquearSiHecho' => true, 'requiere' => 'ti_repositorio', 'titulo' => 'Bachiller inscrito en SUNEDU', 'hecho' => (bool) ($tesis?->fecha_bachiller_sunedu || $tesis?->bachiller_sunedu),
                             'campos' => [
                                 ['fecha_bachiller_sunedu', 'Fecha de inscripción', 'date', $tesis?->fecha_bachiller_sunedu?->format('Y-m-d')],
-                                ['bachiller_sunedu', 'N° de registro SUNEDU', 'text', $tesis?->bachiller_sunedu],
                             ],
                             'nota' => 'Con el Bachiller termina el TI y se habilita la Tesis (Licenciatura).',
                         ])
@@ -552,6 +565,7 @@
                         @break
 
                     @case('tesis_dictaminantes')
+                        @include('titulacion._flujo_dictamen', ['seguimiento' => $seguimiento, 'egresado' => $egresado, 'tesis' => $tesis])
                         @include('titulacion._participantes', ['lista' => $dictaminantes, 'funcion' => 'jurado', 'etapaP' => 'tesis', 'idP' => $idPaso('dictaminantes'), 'plano' => true,
                             'asesorPrevio' => null, 'cargoFijo' => 'Dictaminante', 'nombreFuncion' => 'dictaminante'])
                         @include('titulacion._correo_jurado', ['jurado' => $dictaminantes, 'idC' => $idPaso('correodictamen'), 'motivo' => 'dictamen'])

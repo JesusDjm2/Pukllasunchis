@@ -294,10 +294,6 @@ class CalificacionController extends Controller
 
     public function guardarPeriodoTres(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
 
         $request->validate([
@@ -417,10 +413,6 @@ class CalificacionController extends Controller
     {
         \App\Services\AccesoCalificaciones::autorizar($request->input('docente_id'), $request->input('curso_id'));
 
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
         $request->validate([
             'curso_id' => 'required|exists:cursos,id',
@@ -510,10 +502,6 @@ class CalificacionController extends Controller
 
     public function publicarPeriodoUno(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial1Habilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 1 no está habilitado en este momento.');
-        }
 
 
         $curso = Curso::findOrFail($request->curso_id);
@@ -566,10 +554,6 @@ class CalificacionController extends Controller
     {
         \App\Services\AccesoCalificaciones::autorizar($request->input('docente_id'), $request->input('curso_id'));
 
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial1Habilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 1 no está habilitado en este momento.');
-        }
 
         $request->validate([
             'curso_id' => 'required|exists:cursos,id',
@@ -693,10 +677,6 @@ class CalificacionController extends Controller
 
     public function storePeriodoDos(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
 
         $alumnos = Alumno::whereHas('user.roles', function ($query) {
@@ -759,10 +739,6 @@ class CalificacionController extends Controller
 
     public function storePeriodoTres(Request $request)
     {
-        $periodoActual = PeriodoActual::where('actual', true)->first();
-        if (! auth()->user()->hasAnyRole(['admin', 'super-admin']) && $periodoActual && ! $periodoActual->parcial2DesempenoHabilitado()) {
-            return back()->withInput()->with('error', 'El registro de Parcial 2 y Desempeño no está habilitado en este momento.');
-        }
 
 
         $alumnos = Alumno::whereHas('user.roles', function ($query) {
@@ -957,6 +933,70 @@ class CalificacionController extends Controller
         $periodoActual = PeriodoActual::where('actual', true)->first();
         $nombreZip = 'Calificaciones_FID_'.($periodoActual->nombre ?? 'PeriodoActual').'.zip';
         $rutaZip = storage_path('app/'.uniqid('export_periodo_actual_').'.zip');
+
+        $zip = new \ZipArchive();
+        $zip->open($rutaZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
+        foreach ($archivosPorNombre as $nombreArchivo => $contenido) {
+            $zip->addFromString($nombreArchivo, $contenido);
+        }
+        $zip->close();
+
+        return response()->download($rutaZip, $nombreZip)->deleteFileAfterSend(true);
+    }
+
+    /**
+     * Exporta las calificaciones de TODOS los cursos PPD asignados en el periodo actual:
+     * un .xlsx por curso con el formato senior de CursoPpdSheet (Curso, Docente, Programa,
+     * Ciclo, Periodo actual PPD, competencias 40%+60%, nivel, nota y resumen), empaquetados en .zip.
+     */
+    public function exportarPeriodoActualPPD()
+    {
+        $cursoIdsActuales = \DB::table('curso_docente')->distinct()->pluck('curso_id');
+
+        $cursos = Curso::with(['ciclo.programa', 'competencias'])
+            ->whereIn('id', $cursoIdsActuales)
+            ->get()
+            ->filter(fn ($curso) => $curso->esPpd())
+            ->reject(fn ($curso) => str_contains(strtolower($curso->cc ?? ''), 'extracurricular'))
+            ->sortBy([
+                fn ($a, $b) => ($a->ciclo?->ordenCiclo() ?? 999) <=> ($b->ciclo?->ordenCiclo() ?? 999),
+                fn ($a, $b) => $a->nombre <=> $b->nombre,
+            ]);
+
+        $periodoActualPpd = \App\Models\PeriodoActualPpd::actual();
+        $limpiar = fn ($t) => trim(preg_replace('/\s+/', ' ', preg_replace('/[\/\\\\:*?"<>|]+/', ' ', (string) $t)));
+        $archivosPorNombre = [];
+
+        foreach ($cursos as $curso) {
+            $docenteId = \DB::table('curso_docente')->where('curso_id', $curso->id)->value('docente_id');
+            $docente = $docenteId ? Docente::find($docenteId) : null;
+            if (! $docente) {
+                continue;
+            }
+
+            $datos = \App\Services\CalificacionesPpdService::datosCurso($curso);
+            if ($datos['competencias']->isEmpty() || empty($datos['filas'])) {
+                continue;
+            }
+
+            $nombreCurso = $limpiar($curso->nombre);
+            $nombrePrograma = $limpiar($curso->ciclo->programa->nombre ?? 'Sin programa');
+            $nombreCiclo = $limpiar(trim(str_ireplace('Ciclo', '', $curso->ciclo->nombre ?? '-')));
+            $nombreDocente = $limpiar($docente->nombre);
+            $nombreArchivo = "{$nombreCurso} - {$nombrePrograma} - Ciclo {$nombreCiclo} - {$nombreDocente} ({$curso->id}).xlsx";
+
+            $archivosPorNombre[$nombreArchivo] = Excel::raw(
+                new \App\Exports\Docente\CursoPpdSheet($docente, $periodoActualPpd, $datos),
+                \Maatwebsite\Excel\Excel::XLSX
+            );
+        }
+
+        if (empty($archivosPorNombre)) {
+            return back()->with('error', 'No hay cursos PPD con calificaciones para exportar en el periodo actual.');
+        }
+
+        $nombreZip = 'Calificaciones_PPD_'.$limpiar($periodoActualPpd->nombre ?? 'PeriodoActual').'.zip';
+        $rutaZip = storage_path('app/'.uniqid('export_ppd_periodo_actual_').'.zip');
 
         $zip = new \ZipArchive();
         $zip->open($rutaZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);

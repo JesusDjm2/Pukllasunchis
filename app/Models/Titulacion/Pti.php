@@ -23,7 +23,7 @@ class Pti extends Model
     protected $table = 'titulacion_ptis';
 
     protected $fillable = [
-        'seguimiento_id', 'numero', 'etapa', 'titulo', 'asesor_id', 'asesor_externo_id', 'fecha_pti', 'rd_pti',
+        'seguimiento_id', 'numero', 'etapa', 'titulo', 'tipo_trabajo', 'asesor_id', 'asesor_externo_id', 'fecha_pti', 'rd_pti',
         'link_iti', 'fecha_iti', 'estado', 'fecha_vencimiento', 'rd_ampliacion', 'fecha_ampliacion', 'vencimiento_ampliado',
     ];
 

@@ -1,4 +1,5 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Sincronizar planilla — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -42,12 +43,24 @@
                     @endif
                 </p>
             </div>
-            <div class="tl-hero__acciones">
+            <div class="tl-hero__acciones d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.sincronizar.limpiar-repetidos'))
+                    <form method="POST" action="{{ route('titulacion.sincronizar.limpiar-repetidos') }}"
+                          onsubmit="return confirm('Se eliminarán las cuentas duplicadas sin proceso de titulación (por DNI repetido) y los pendientes de importación repetidos. Los registros con proceso de titulación y cuentas de personal se mantienen. ¿Continuar?');">
+                        @csrf
+                        <button type="submit" class="tl-hero__btn" style="background:rgba(220,53,69,.15);border-color:rgba(220,53,69,.35);color:#fff;">
+                            <i class="fas fa-broom"></i>Limpiar repetidos por DNI
+                        </button>
+                    </form>
+                @endif
                 <a href="{{ route('titulacion.index') }}" class="tl-hero__btn"><i class="fas fa-arrow-left"></i>Volver a Titulación</a>
             </div>
         </header>
 
         <div class="al-ui">
+            @if (session('success'))
+                <div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>
+            @endif
             @if ($errors->any())
                 <div class="al-aviso is-mal"><i class="fas fa-exclamation-circle"></i><div>{{ $errors->first() }}</div></div>
             @endif
@@ -57,9 +70,9 @@
                     <div class="col-lg-7">
                         <form method="POST" action="{{ route('titulacion.sincronizar.previa') }}" enctype="multipart/form-data" class="al-card">
                             @csrf
-                            <div class="al-card-cab">
+                                <div class="al-card-cab">
                                 <span class="al-card-cab-icono"><i class="fas fa-upload"></i></span>
-                                <div><h2>1. Sube la planilla</h2><p>Desde Google Sheets: Archivo › Descargar › Valores separados por comas (.csv), de la hoja correspondiente.</p></div>
+                                <div><h2>1. Sube la planilla</h2><p>Sube directamente el archivo Excel (.xlsx) o la hoja exportada en CSV (.csv).</p></div>
                             </div>
                             <div class="al-card-cuerpo">
                                 <div class="form-group">
@@ -72,8 +85,8 @@
                                     @endforeach
                                 </div>
                                 <div class="form-group">
-                                    <label class="font-weight-bold small text-uppercase text-muted" for="archivo">Archivo CSV (para «Enlaces de las RD», Excel .xlsx)</label>
-                                    <input type="file" name="archivo" id="archivo" accept=".csv,text/csv,.xlsx" class="form-control-file" required>
+                                    <label class="font-weight-bold small text-uppercase text-muted" for="archivo">Archivo Excel (.xlsx) o CSV (.csv)</label>
+                                    <input type="file" name="archivo" id="archivo" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="form-control-file" required>
                                 </div>
                                 <button type="submit" class="al-btn al-btn-petroleo" data-cargando="Analizando la planilla…"><i class="fas fa-search"></i> Ver vista previa</button>
                             </div>
@@ -211,6 +224,19 @@
                                                     <ul class="sy-detalle {{ in_array($clave, ['revisar', 'diferencias']) ? 'is-alerta' : '' }}">
                                                         @foreach ($lineas as $l)<li>{{ $l }}</li>@endforeach
                                                     </ul>
+                                                @endif
+                                                @if ($clave === 'revisar' && ! empty($i['importacion_id']))
+                                                    <div class="mt-2">
+                                                        @if (! empty($i['user_id']))
+                                                            <a href="{{ route('titulacion.importaciones.completar-ficha.form', $i['importacion_id']) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                                                <i class="fas fa-user-check mr-1"></i>Completar ficha / importar
+                                                            </a>
+                                                        @else
+                                                            <a href="{{ route('titulacion.importaciones.crear-cuenta.form', $i['importacion_id']) }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2">
+                                                                <i class="fas fa-user-plus mr-1"></i>Crear cuenta / importar
+                                                            </a>
+                                                        @endif
+                                                    </div>
                                                 @endif
                                             </div>
                                         </li>

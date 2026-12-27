@@ -21,6 +21,56 @@
         .pg-move-card .pg-label {
             margin-bottom: .4rem;
         }
+
+        .pg-hero-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .5rem;
+        }
+
+        .pg-hero-nav {
+            display: inline-flex;
+            align-items: stretch;
+            background: rgba(255, 255, 255, .12);
+            border: 1px solid rgba(255, 255, 255, .28);
+            border-radius: .5rem;
+            overflow: hidden;
+        }
+
+        .pg-hero-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .38rem;
+            padding: .38rem .78rem;
+            font-size: .78rem;
+            font-weight: 600;
+            color: #fff !important;
+            text-decoration: none !important;
+            transition: background .18s ease, opacity .18s ease;
+            white-space: nowrap;
+        }
+
+        .pg-hero-nav-btn + .pg-hero-nav-btn {
+            border-left: 1px solid rgba(255, 255, 255, .22);
+        }
+
+        .pg-hero-nav-btn:hover:not(.is-disabled) {
+            background: rgba(255, 255, 255, .22);
+        }
+
+        .pg-hero-nav-btn.is-disabled {
+            opacity: .42;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        @media (max-width: 575.98px) {
+            .pg-hero-actions {
+                width: 100%;
+                justify-content: space-between;
+            }
+        }
     </style>
 
     @php
@@ -38,6 +88,12 @@
                 };
             }
         }
+        $formatNombreCiclo = fn (? \App\Models\Ciclo $item) => $item
+            ? (preg_match('/^[IVX]+$/', trim($item->nombre)) ? 'Ciclo ' . trim($item->nombre) : trim($item->nombre))
+            : null;
+        $nombreCicloActual = $formatNombreCiclo($ciclo);
+        $nombreCicloAnterior = $formatNombreCiclo($cicloAnterior ?? null);
+        $nombreCicloSiguiente = $formatNombreCiclo($cicloSiguiente ?? null);
         $totalAlumnos = $alumnos->count() + (isset($alumnosB) ? $alumnosB->count() : 0);
     @endphp
 
@@ -50,7 +106,7 @@
                     style="gap:1rem; position:relative; z-index:1;">
                     <div>
                         <div class="pg-hero-label">
-                            <i class="fas fa-university"></i> {{ $ciclo->programa->nombre }} · {{ preg_match('/^[IVX]+$/', trim($ciclo->nombre)) ? 'Ciclo '.trim($ciclo->nombre) : $ciclo->nombre }}
+                            <i class="fas fa-university"></i> {{ $ciclo->programa->nombre }} · {{ $nombreCicloActual }}
                         </div>
                         <p class="pg-hero-sub">
                             @if (!str_contains($ciclo->nombre, 'Egresados'))
@@ -62,9 +118,44 @@
                             {{ $totalAlumnos }} {{ $totalAlumnos == 1 ? 'alumno' : 'alumnos' }}
                         </p>
                     </div>
-                    <a href="{{ route('ciclo.index') }}" class="pg-hero-btn align-self-start">
-                        <i class="fas fa-arrow-left fa-xs"></i> Volver
-                    </a>
+                    <div class="pg-hero-actions align-self-start">
+                        <nav class="pg-hero-nav" aria-label="Navegación entre ciclos">
+                            @if ($cicloAnterior)
+                                <a href="{{ route('ciclo.show', $cicloAnterior) }}"
+                                    class="pg-hero-nav-btn"
+                                    title="Ir a {{ $nombreCicloAnterior }} (←)"
+                                    aria-label="Ciclo anterior: {{ $nombreCicloAnterior }}"
+                                    data-ciclo-nav="prev">
+                                    <i class="fas fa-chevron-left fa-xs"></i>
+                                    <span>{{ $nombreCicloAnterior }}</span>
+                                </a>
+                            @else
+                                <span class="pg-hero-nav-btn is-disabled" aria-disabled="true" title="No hay ciclo anterior">
+                                    <i class="fas fa-chevron-left fa-xs"></i>
+                                    <span>Anterior</span>
+                                </span>
+                            @endif
+
+                            @if ($cicloSiguiente)
+                                <a href="{{ route('ciclo.show', $cicloSiguiente) }}"
+                                    class="pg-hero-nav-btn"
+                                    title="Ir a {{ $nombreCicloSiguiente }} (→)"
+                                    aria-label="Ciclo siguiente: {{ $nombreCicloSiguiente }}"
+                                    data-ciclo-nav="next">
+                                    <span>{{ $nombreCicloSiguiente }}</span>
+                                    <i class="fas fa-chevron-right fa-xs"></i>
+                                </a>
+                            @else
+                                <span class="pg-hero-nav-btn is-disabled" aria-disabled="true" title="No hay ciclo siguiente">
+                                    <span>Siguiente</span>
+                                    <i class="fas fa-chevron-right fa-xs"></i>
+                                </span>
+                            @endif
+                        </nav>
+                        <a href="{{ route('ciclo.index') }}" class="pg-hero-btn">
+                            <i class="fas fa-arrow-left fa-xs"></i> Volver
+                        </a>
+                    </div>
                 </div>
             </div>
 
@@ -221,6 +312,20 @@
                     ease: 'back.out(1.3)'
                 }, '-=.1');
             }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+                var tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+
+                if (e.key === 'ArrowLeft') {
+                    var prev = document.querySelector('[data-ciclo-nav="prev"]');
+                    if (prev) window.location.href = prev.href;
+                } else if (e.key === 'ArrowRight') {
+                    var next = document.querySelector('[data-ciclo-nav="next"]');
+                    if (next) window.location.href = next.href;
+                }
+            });
         });
     </script>
 

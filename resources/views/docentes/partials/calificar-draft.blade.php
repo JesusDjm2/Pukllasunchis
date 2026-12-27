@@ -59,17 +59,38 @@
                 return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             }
 
+            function getFieldValue(el) {
+                if (el.type === 'checkbox' || el.type === 'radio') {
+                    return el.checked ? el.value : '';
+                }
+                return el.value;
+            }
+
+            var initialValues = {};
+            getTrackableFields().forEach(function(el) {
+                initialValues[el.getAttribute('name')] = getFieldValue(el);
+            });
+
             function saveDraft() {
                 var payload = { updatedAt: Date.now(), fields: {} };
+                var count = 0;
                 getTrackableFields().forEach(function(el) {
                     var name = el.getAttribute('name');
-                    if (el.type === 'checkbox' || el.type === 'radio') {
-                        if (el.checked) payload.fields[name] = el.value;
-                    } else {
-                        payload.fields[name] = el.value;
+                    var val = getFieldValue(el);
+                    // Guardar solo campos modificados respecto al valor inicial de BD,
+                    // evitando llenar el borrador con vacíos que luego pisen notas reales.
+                    if (String(val) !== String(initialValues[name] ?? '')) {
+                        payload.fields[name] = val;
+                        count++;
                     }
                 });
                 try {
+                    if (count === 0) {
+                        localStorage.removeItem(DRAFT_KEY);
+                        isDirty = false;
+                        statusEl.textContent = '';
+                        return;
+                    }
                     localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
                     isDirty = true;
                     statusEl.textContent = 'Borrador local guardado (' + formatTime(payload.updatedAt) + ')';
@@ -105,6 +126,10 @@
                                         restoredCount++;
                                     }
                                 } else if (String(el.value) !== String(savedVal)) {
+                                    // Nunca sobrescribir una nota ya cargada desde BD con un valor vacío de un borrador antiguo.
+                                    if (String(savedVal) === '' && String(el.value) !== '') {
+                                        return;
+                                    }
                                     el.value = savedVal;
                                     el.dispatchEvent(new Event('input', { bubbles: true }));
                                     el.dispatchEvent(new Event('change', { bubbles: true }));

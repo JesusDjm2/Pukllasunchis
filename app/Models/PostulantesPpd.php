@@ -12,6 +12,14 @@ class PostulantesPpd extends Model
 
     protected $table = 'postulantes_ppds';
 
+    public const CAMPOS_ARCHIVO = [
+        'dni_adjunto',
+        'certificado',
+        'foto',
+        'titulo',
+        'voucher',
+    ];
+
     protected $fillable = [
         // Datos principales
         'email',
@@ -64,7 +72,33 @@ class PostulantesPpd extends Model
         'titulo',
         'voucher',
         'admin_ppds_id',
+        'observaciones',
+        'motivo_observacion',
+        'observado_at',
+        'enviado',
+        'constancia',
     ];
+
+    protected $casts = [
+        'apto' => 'boolean',
+        'apto2' => 'boolean',
+        'convertido' => 'boolean',
+        'observaciones' => 'boolean',
+        'enviado' => 'boolean',
+        'observado_at' => 'datetime',
+    ];
+
+    public function urlArchivo(string $campo): ?string
+    {
+        $valor = $this->$campo ?? null;
+        if (! $valor) {
+            return null;
+        }
+
+        return str_starts_with($valor, 'local:')
+            ? route('admision.archivo.ppd', [$this->id, $campo])
+            : asset($valor);
+    }
 
     public function scopeMasRecientes($query)
     {

@@ -306,8 +306,10 @@ body.dim-mode .ft-ficha, body.dim-mode .tc {
 }
 .tp-btn:hover { filter: brightness(1.06); }
 .tp-btn--claro { background: var(--t-fondo-2); color: var(--t-texto) !important; box-shadow: none; border: 1px solid var(--t-borde); }
-body.dim-mode .tp-btn { color: #241a24 !important; }
-body.dark-mode .tp-btn { color: #0d1117 !important; box-shadow: none; }
+body.dim-mode .tp-btn:not(.tp-btn--claro) { color: #241a24 !important; }
+body.dark-mode .tp-btn:not(.tp-btn--claro) { color: #0d1117 !important; box-shadow: none; }
+body.dark-mode .tp-btn.tp-btn--claro,
+body.dim-mode .tp-btn.tp-btn--claro { background: var(--t-fondo-2); color: var(--t-texto) !important; border-color: var(--t-borde); box-shadow: none; }
 
 .tp-buscar { margin-bottom: .35rem; }
 .tp-form select[size]:not([size="0"]) { min-height: 0; height: auto; padding: .25rem; }
@@ -932,15 +934,35 @@ body.tl-sin-scroll { overflow: hidden; }
 .tl .as-fila.is-inactivo .tit-c-nombre, .tl .as-fila.is-inactivo .as-c-inst { color: var(--t-tenue); }
 .tl .as-editar { width: auto; padding: 0 .6rem; gap: .35rem; font-size: .8rem; font-weight: 700; background: transparent; cursor: pointer; }
 .tl .as-tabla tr[hidden] { display: none; }
-.tl .as-tabla .as-detalle > td { background-color: var(--t-fondo-2) !important; padding: 1rem 1.1rem 1.1rem; }
-.tl .as-campos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .8rem 1rem; }
+.tl .as-tabla .as-detalle > td { background-color: var(--t-fondo-2) !important; padding: .95rem 1.15rem 1.1rem; }
+.tl .as-tabla .as-detalle form.al-form { background: #fff; border: 1px solid var(--t-borde); border-left: 3px solid var(--t-azul); border-radius: 12px; padding: 1.1rem 1.25rem; box-shadow: 0 4px 14px rgba(15, 23, 42, .05); }
+.tl .as-campos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .85rem 1rem; }
+.tl .as-campo--ancho { grid-column: span 2; }
 .tl .as-campo label { display: block; margin-bottom: .3rem; font-size: .72rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--t-suave); }
+.tl .as-campo .al-campo { width: 100%; }
 .tl .as-req { color: var(--t-rojo); }
-.tl .as-switch { margin-top: .9rem; }
-.tl .as-switch label { font-size: .86rem; color: var(--t-texto); }
+.tl .as-switch { margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--t-borde); }
+.tl .as-switch label { font-size: .86rem; color: var(--t-texto); font-weight: 600; }
 .tl .as-switch small { display: block; font-size: .76rem; color: var(--t-suave); }
-.tl .as-acciones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.tl .as-acciones { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; margin-top: 1rem; padding-top: .85rem; border-top: 1px solid var(--t-borde); }
+@media (max-width: 991.98px) {
+    .tl .as-campos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 575.98px) {
+    .tl .as-campos { grid-template-columns: 1fr; }
+    .tl .as-campo--ancho { grid-column: span 1; }
+}
 .tl #as-alta[hidden] { display: none; }
+/* Firma digital del asesor */
+.tl .as-firma { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.tl .as-firma__vista { display: inline-flex; align-items: center; justify-content: center; width: 9rem; height: 4.5rem; padding: .3rem; border: 1px dashed var(--t-borde); border-radius: 10px;
+    background: #fff repeating-conic-gradient(#f1f5f9 0% 25%, transparent 0% 50%) 50% / 14px 14px; }
+.tl .as-firma__vista img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.tl .as-firma__campos { flex: 1 1 14rem; min-width: 0; }
+.tl .as-firma__campos small { display: block; margin-top: .25rem; font-size: .76rem; color: var(--t-suave); }
+.tl .as-campo .as-firma__quitar { display: inline-flex; align-items: center; gap: .35rem; margin: .35rem 0 0; font-size: .8rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--t-rojo); cursor: pointer; }
+.tl .as-chip-firma { text-decoration: none; }
+.tl .as-chip-firma i { margin-right: .2rem; }
 
 @media (max-width: 767.98px) {
     .tl .as-tabla thead { display: none; }
@@ -970,6 +992,24 @@ body.tl-sin-scroll { overflow: hidden; }
 
 /* Áreas (Secretaría / Investigación): lo que no le corresponde se ve, pero no se modifica. display:contents: el fieldset no altera el diseño del formulario. */
 fieldset.ft-area { display: contents; }
+fieldset.ft-area:disabled { display: block; border: 0; padding: 0; margin: 0; min-width: 0; }
+fieldset.ft-area:disabled::before {
+    content: attr(data-ft-aviso);
+    display: block;
+    margin-bottom: .55rem;
+    padding: .42rem .7rem;
+    border-radius: 8px;
+    background: var(--t-fondo-2, #f8fafc);
+    border: 1px solid var(--t-borde, #e2e8f0);
+    color: var(--t-suave, #64748b);
+    font-size: .78rem;
+    font-weight: 600;
+}
+fieldset.ft-area:disabled:not([data-ft-aviso])::before {
+    content: "Solo lectura · Este paso lo gestiona la otra área (Secretaría / Investigación).";
+}
+form.d-inline fieldset.ft-area:disabled::before,
+.ft-sin-aviso fieldset.ft-area:disabled::before { display: none; }
 fieldset.ft-area:disabled button, fieldset.ft-area:disabled input[type="submit"], fieldset.ft-area:disabled input[type="file"] { display: none; }
 .ft-solo-editor:has(fieldset.ft-area:disabled) { display: none; }
 .tl-hero__btn[hidden], .ft-hist__nuevo[hidden], .ft-jurado[hidden], .tp-btn[hidden] { display: none !important; }
@@ -1039,9 +1079,16 @@ fieldset.ft-area:disabled button, fieldset.ft-area:disabled input[type="submit"]
 .tp-carta-externa { margin-top: .5rem; font-size: .84rem; }
 .tp-carta-externa > summary { cursor: pointer; color: var(--t-azul); font-weight: 600; }
 /* Registros de cartas de aceptación (titulacion/carta/registros) */
-.ca-filtros { flex-wrap: wrap; }
-.ca-filtros .tl-filtro { min-width: 9rem; }
-.ca-filtros__botones { display: flex; align-items: flex-end; gap: .4rem; }
+.ca-filtros { flex-wrap: wrap; gap: .5rem .6rem; padding: .75rem 1rem; align-items: flex-end; }
+.ca-filtros .tl-filtro { min-width: 8.2rem; }
+.ca-filtros .tl-filtro label { font-size: .68rem; margin-bottom: .2rem; }
+.ca-filtros .form-control { height: 36px; min-height: 36px; padding: .3rem .6rem; font-size: .82rem; }
+.ca-filtros__botones { display: flex; flex-direction: row !important; align-items: center; gap: .4rem; min-width: auto !important; flex: 0 0 auto !important; }
+.ca-filtros__botones .btn,
+.ca-filtros__botones .tp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+    height: 36px; min-height: 36px; padding: 0 .85rem; font-size: .82rem; line-height: 1; white-space: nowrap;
+}
 .ca-tabla td { vertical-align: top; }
 .ca-c-fecha strong, .ca-c-fecha small { display: block; }
 .ca-c-fecha small { color: var(--t-suave); font-size: .74rem; }
@@ -1294,3 +1341,26 @@ body.dim-mode .tl-hero__grupo { color: var(--lm-acento-claro, #f8b9d4); border-l
 .tl .ca-tabla:has(.ca-detalle, .ca-detalle-fila) tbody tr.ca-fila:nth-child(4n+3) > td,
 .tl .ca-tabla:not(:has(.ca-detalle, .ca-detalle-fila)) tbody tr.ca-fila:nth-child(even) > td { background-color: color-mix(in srgb, var(--t-azul) 6%, var(--t-fondo)) !important; }
 .tl .ca-tabla tbody tr.ca-fila:hover > td { background-color: color-mix(in srgb, var(--t-azul) 13%, var(--t-fondo)) !important; }
+/* Pestaña activa bien diferenciada en las bandejas de solicitudes */
+.al-ui .tl-sol-tabs .al-tab.is-activa {
+    background: var(--al-petroleo, #1e3a5f) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .18);
+}
+.al-ui .tl-sol-tabs .al-tab.is-activa i { color: #fbbf24 !important; }
+.al-ui .tl-sol-tabs .al-tab.is-activa .al-tab-marca {
+    background: rgba(255, 255, 255, .22) !important;
+    color: #fff !important;
+}
+body.dark-mode .al-ui .tl-sol-tabs .al-tab.is-activa,
+body.dim-mode .al-ui .tl-sol-tabs .al-tab.is-activa {
+    background: var(--al-oro, #c9963b) !important;
+    color: #0f172a !important;
+}
+body.dark-mode .al-ui .tl-sol-tabs .al-tab.is-activa i,
+body.dim-mode .al-ui .tl-sol-tabs .al-tab.is-activa i { color: #0f172a !important; }
+body.dark-mode .al-ui .tl-sol-tabs .al-tab.is-activa .al-tab-marca,
+body.dim-mode .al-ui .tl-sol-tabs .al-tab.is-activa .al-tab-marca {
+    background: rgba(15, 23, 42, .18) !important;
+    color: #0f172a !important;
+}

@@ -35,8 +35,16 @@
     .pi-ciclo label.is-otro small { color: var(--al-warn); }
     /* Docentes a cargo */
     .pi-docentes { border: 1px solid var(--al-borde); border-radius: 12px; overflow: hidden; }
-    .pi-docentes-cab { display: flex; align-items: center; gap: .6rem; padding: .6rem .75rem; border-bottom: 1px solid var(--al-borde); background: var(--al-fondo); }
-    .pi-docentes-cab .form-control { flex: 1; }
+    .pi-docentes-elegidos { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .55rem .75rem; border-bottom: 1px solid var(--al-borde); background: rgba(205, 146, 68, .06); }
+    .pi-docentes-elegidos.d-none { display: none !important; }
+    .pi-chip-doc { display: inline-flex; align-items: center; gap: .35rem; font-size: .76rem; font-weight: 700; color: var(--al-texto); background: var(--al-superficie, #fff); border: 1px solid var(--al-oro); border-radius: 999px; padding: .2rem .55rem; }
+    .pi-chip-doc small { font-weight: 600; color: var(--al-oro-oscuro, #9a671f); }
+    .pi-chip-doc button { border: 0; background: transparent; color: var(--al-suave); cursor: pointer; padding: 0 .15rem; font-size: .85rem; line-height: 1; }
+    .pi-chip-doc button:hover { color: #dc2626; }
+    .pi-docentes-cab { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .6rem .75rem; border-bottom: 1px solid var(--al-borde); background: var(--al-fondo); }
+    .pi-docentes-cab .form-control { flex: 1; min-width: 180px; }
+    .pi-docentes-filtro-btn { flex-shrink: 0; font-size: .74rem; font-weight: 700; border: 1px solid var(--al-borde); background: var(--al-superficie, #fff); color: var(--al-texto); border-radius: 999px; padding: .25rem .65rem; cursor: pointer; }
+    .pi-docentes-filtro-btn.is-activo { background: var(--al-petroleo); color: #fff; border-color: var(--al-petroleo); }
     .pi-docentes-cuenta { flex-shrink: 0; font-size: .74rem; font-weight: 800; color: var(--al-petroleo); background: rgba(51, 68, 90, .08); border-radius: 999px; padding: .25rem .65rem; }
     .pi-docentes-lista { max-height: 340px; overflow-y: auto; }
     .pi-docente { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .5rem .75rem; border-bottom: 1px solid var(--al-borde); }

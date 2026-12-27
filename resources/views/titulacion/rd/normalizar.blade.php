@@ -2,6 +2,7 @@
      guarda hasta confirmar. Solo se corrigen las que traen el año en el texto; las demás se completan a mano
      desde la ficha (filtro «RD del PTI por completar»). Los casos que cambiarían un grupo no se tocan. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Normalizar RD — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

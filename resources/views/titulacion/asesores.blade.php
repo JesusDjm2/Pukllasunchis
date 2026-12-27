@@ -1,4 +1,5 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Asesores — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -55,7 +56,7 @@
                 <div class="al-aviso is-mal"><i class="fas fa-exclamation-circle"></i><div>{{ $errors->first() }}</div></div>
             @endif
 
-            <form method="POST" action="{{ route('titulacion.asesores.guardar') }}" id="as-alta" class="al-card al-form" @unless ($abrirAlta) hidden @endunless>
+            <form method="POST" action="{{ route('titulacion.asesores.guardar') }}" id="as-alta" class="al-card al-form" enctype="multipart/form-data" @unless ($abrirAlta) hidden @endunless>
 <fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.asesores.guardar'))>
                 @csrf
                 <div class="al-card-cab">
@@ -98,7 +99,8 @@
                                 $abierto = $editando === $a->id;
                                 $part = $participaciones[$a->id] ?? null;
                                 $iniciales = mb_strtoupper(mb_substr($a->apellidos, 0, 1).mb_substr($a->nombres, 0, 1));
-                                $buscable = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(implode(' ', [$a->apellidos, $a->nombres, $a->dni, $a->email, $a->telefono, $a->institucion, $part['texto'] ?? ''])));
+                                $orcidCodigo = $a->orcid ? preg_replace('#^https?://(?:www\.)?orcid\.org/#i', '', trim($a->orcid)) : null;
+                                $buscable = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii(implode(' ', [$a->apellidos, $a->nombres, $a->dni, $a->orcid, $a->email, $a->telefono, $a->institucion, $part['texto'] ?? ''])));
                             @endphp
                             <tr class="as-fila {{ $a->activo ? '' : 'is-inactivo' }}" data-as-texto="{{ $buscable }}"
                                 data-as-estado="{{ $a->activo ? 'activo' : 'inactivo' }}" data-as-sin-correo="{{ $a->activo && blank($a->email) ? '1' : '0' }}">
@@ -109,6 +111,12 @@
                                             <span class="tl-persona__linea">
                                                 <span class="tit-c-nombre">{{ $a->apellidos }}, {{ $a->nombres }}</span>
                                                 @if ($a->dni)<span class="tl-persona__dni" title="DNI">{{ $a->dni }}</span>@endif
+                                                @if ($orcidCodigo)
+                                                    <a href="https://orcid.org/{{ $orcidCodigo }}" target="_blank" rel="noopener noreferrer" class="tl-persona__dni" title="Código ORCID (abrir perfil)">ORCID: {{ $orcidCodigo }}</a>
+                                                @endif
+                                                @if ($a->firma)
+                                                    <a href="{{ route('titulacion.asesores.firma', $a->id) }}" target="_blank" rel="noopener" class="tl-persona__dni as-chip-firma" title="Ver firma digital"><i class="fas fa-signature"></i> Firma</a>
+                                                @endif
                                             </span>
                                             @if ($a->telefono || $a->email)
                                                 <span class="tl-contacto">
@@ -132,7 +140,7 @@
                                                     @endif
                                                 </span>
                                             @else
-                                                <span class="as-falta">Sin datos de contacto</span>
+                                                <span class="as-falta"><i class="far fa-envelope"></i> Sin correo · agrégalo en «Editar» para enviarle los avisos</span>
                                             @endif
                                         </span>
                                     </div>
@@ -166,7 +174,7 @@
                             @endif
                             <tr class="as-detalle" id="as-editar-{{ $a->id }}" @unless ($abierto) hidden @endunless>
                                 <td colspan="5">
-                                    <form method="POST" action="{{ route('titulacion.asesores.actualizar', $a->id) }}" class="al-ui al-form">
+                                    <form method="POST" action="{{ route('titulacion.asesores.actualizar', $a->id) }}" class="al-ui al-form" enctype="multipart/form-data">
 <fieldset class="ft-area" @disabled(! \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.asesores.actualizar'))>
                                         @csrf @method('PUT')
                                         <input type="hidden" name="editando" value="{{ $a->id }}">

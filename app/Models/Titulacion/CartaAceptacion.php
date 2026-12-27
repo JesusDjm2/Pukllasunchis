@@ -69,7 +69,7 @@ class CartaAceptacion extends Model
 
     /**
      * Correo de aprobación que Secretaría envía al grupo (texto oficial de Secretaría, 05/11; se puede
-     * editar antes de enviar). Van adjuntas la Carta de Presentación (Word, llena) y el modelo de Carta de
+     * editar antes de enviar). Van adjuntas la Carta de Presentación (PDF, llena) y el modelo de Carta de
      * Aceptación. Marcadores disponibles: {institucion}, {director}, {titulo}.
      */
     public const MENSAJE_APROBACION = "Estimados/as:\n\n"

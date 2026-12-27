@@ -185,7 +185,7 @@
                     <div class="pk-milestone-item">
                         <div class="pk-milestone-item__bullet">2</div>
                         <div class="pk-milestone-header">
-                            <h4>Solicitud de Carta de Aplicación</h4>
+                            <h4>Solicitud de Carta de Presentación</h4>
                             <div class="pk-milestone-meta">
                                 <span class="pk-badge-fee"><i class="fa fa-receipt"></i> S/ 10.00</span>
                                 <span class="pk-badge-time"><i class="fa fa-tag"></i> Código: 31</span>
@@ -235,7 +235,7 @@
                                         @if ($cartaAuth && $cartaAuth->estado === 'emitida')
                                             <div class="pk-milestone-result mb-3">
                                                 <i class="fa fa-check-circle"></i>
-                                                <span><strong>Tu Carta de Aplicación ya fue aprobada.</strong> No necesitas volver a solicitarla.</span>
+                                                <span><strong>Tu Carta de Presentación ya fue aprobada.</strong> No necesitas volver a solicitarla.</span>
                                             </div>
                                             <a href="{{ route('mi-titulacion.carta') }}" class="pk-btn-intranet-cta">
                                                 <i class="fa fa-file-check"></i>
@@ -441,7 +441,7 @@
             <div class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 1rem 3rem rgba(0,0,0,0.25); overflow: hidden; font-family: 'Poppins', sans-serif;">
                 <div class="modal-header border-0 text-white" style="background: linear-gradient(135deg, #364651, #243038); padding: 1.25rem 1.5rem;">
                     <h5 class="modal-title d-flex align-items-center gap-2 mb-0" id="modalCartaIntranetLabel" style="font-size: 1.15rem; font-weight: 600; color: #fff;">
-                        <i class="fa fa-envelope-open-text" style="color: #cd9244;"></i> Solicitud de Carta de Aplicación
+                        <i class="fa fa-envelope-open-text" style="color: #cd9244;"></i> Solicitud de Carta de Presentación
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
@@ -453,7 +453,7 @@
                     </div>
                     <h5 class="font-weight-bold text-dark mb-2">Ingreso a la Intranet Institucional</h5>
                     <p class="text-muted mb-3" style="font-size: 15px; line-height: 24px;">
-                        El <strong>Formulario de Carta de Aplicación</strong> debe ser completado exclusivamente desde tu <strong>Intranet</strong> utilizando tu <strong>correo institucional (@pukllavirtual.edu.pe)</strong>.
+                        El <strong>Formulario de Carta de Presentación</strong> debe ser completado exclusivamente desde tu <strong>Intranet</strong> utilizando tu <strong>correo institucional (@pukllavirtual.edu.pe)</strong>.
                     </p>
                     <div class="alert alert-warning text-start mb-0 py-2 px-3" style="font-size: 14px; border-radius: 8px; border-left: 4px solid #cd9244; background-color: #fff9ed; color: #856404;">
                         <i class="fa fa-info-circle me-1"></i> Recuerda adjuntar tu <strong>boleta electrónica oficial</strong> de <strong class="caja-cusco-brand" style="color: #d3141b;">Caja Cusco</strong> (Concepto: Carta de presentación para INV | Código: 31 | Monto: S/ 10.00), no el voucher impreso de ventanilla.

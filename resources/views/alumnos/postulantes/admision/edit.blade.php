@@ -64,7 +64,7 @@
                 @enderror
             </div>
 
-            <div class="col-lg-12 mb-3 ml-3">
+            <div class="col-lg-12 mb-2 ml-3">
                 <div class="form-check">
                     <input 
                         type="checkbox" 
@@ -75,6 +75,20 @@
                         {{ old('estado', $adminFid->estado) ? 'checked' : '' }}
                     >
                     <label for="estado" class="form-check-label">Periodo activo</label>
+                </div>
+            </div>
+
+            <div class="col-lg-12 mb-3 ml-3">
+                <div class="form-check">
+                    <input 
+                        type="checkbox" 
+                        name="beca_habilitada" 
+                        value="1" 
+                        class="form-check-input" 
+                        id="beca_habilitada"
+                        {{ old('beca_habilitada', $adminFid->beca_habilitada) ? 'checked' : '' }}
+                    >
+                    <label for="beca_habilitada" class="form-check-label">Habilitar postulación por BECA 18 en el formulario</label>
                 </div>
             </div>
         </div>

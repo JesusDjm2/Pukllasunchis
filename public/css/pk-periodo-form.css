@@ -1,0 +1,347 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Formulario de período (admin): crear/editar período PPD. Mobile first: una columna
+   en el celular; desde 576 px los campos cortos van de a dos y desde 992 px la página
+   usa dos columnas (datos a la izquierda, publicación de notas a la derecha).
+   Colores por variables --pf-* con variantes para body.dark-mode y body.dim-mode.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.pf {
+    --pf-fondo: #fff;
+    --pf-fondo-2: #f6f8fb;
+    --pf-borde: #e3e8ef;
+    --pf-texto: #1f2b3a;
+    --pf-suave: #66758a;
+    --pf-acento: var(--pk-acento, #33445a);
+    --pf-ok: var(--pk-ok, #0e9467);
+    --pf-ok-fondo: #e7f6ef;
+    --pf-warn: var(--pk-warn, #a76d00);
+    --pf-warn-fondo: #fdf3e1;
+    --pf-mudo-fondo: #eef1f5;
+
+    width: 100%;
+    max-width: 1180px;
+    margin-inline: auto;
+    padding: 1rem .75rem 0;
+    color: var(--pf-texto);
+}
+
+body.dark-mode .pf {
+    --pf-fondo: #161b22;
+    --pf-fondo-2: #0d1117;
+    --pf-borde: #30363d;
+    --pf-texto: #e6edf3;
+    --pf-suave: #8b949e;
+    --pf-acento: #6f8ff0;
+    --pf-ok: #3fb950;
+    --pf-ok-fondo: rgba(63, 185, 80, .12);
+    --pf-warn: #d29922;
+    --pf-warn-fondo: rgba(210, 153, 34, .12);
+    --pf-mudo-fondo: #21262d;
+}
+
+body.dim-mode .pf {
+    --pf-fondo: var(--lm-superficie, #2f2230);
+    --pf-fondo-2: var(--lm-bg-hondo, #1d151d);
+    --pf-borde: var(--lm-borde, #4b394c);
+    --pf-texto: var(--lm-texto, #f6e9f1);
+    --pf-suave: var(--lm-suave, #c9adbf);
+    --pf-acento: var(--lm-acento, #f49ac1);
+    --pf-ok: #7fd3a8;
+    --pf-ok-fondo: rgba(127, 211, 168, .12);
+    --pf-warn: #f0c27a;
+    --pf-warn-fondo: rgba(240, 194, 122, .12);
+    --pf-mudo-fondo: var(--lm-superficie-2, #382938);
+}
+
+/* ── Cabecera ── */
+.pf-cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem .75rem;
+    margin-bottom: 1rem;
+}
+
+.pf-cab__texto { flex: 1 1 14rem; min-width: 0; }
+
+.pf-kicker {
+    font-size: .75rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--pf-suave);
+}
+
+.pf-titulo {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.5vw + .8rem, 1.6rem);
+    font-weight: 700;
+    color: var(--pf-texto);
+    overflow-wrap: anywhere;
+}
+
+.pf-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .35rem;
+    padding: .2rem .65rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    background: var(--pf-mudo-fondo);
+    color: var(--pf-suave);
+}
+
+.pf-chip.is-ok { background: var(--pf-ok-fondo); color: var(--pf-ok); }
+
+.pf-volver {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    padding: 0 .9rem;
+    border-radius: var(--pk-radio-sm, 8px);
+    border: 1px solid var(--pf-borde);
+    background: var(--pf-fondo);
+    color: var(--pf-texto);
+    font-size: .9rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* ── Rejilla de la página ── */
+.pf-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.pf-grid > * { min-width: 0; }
+.pf-campo, .pf-campos > * { min-width: 0; }
+.pf-campo .form-control { width: 100%; max-width: 100%; }
+
+.pf-card {
+    background: var(--pf-fondo);
+    border: 1px solid var(--pf-borde);
+    border-radius: var(--pk-radio, 12px);
+    box-shadow: var(--pk-sombra, 0 4px 24px rgba(15, 23, 42, .06));
+    padding: 1rem;
+    min-width: 0;
+}
+
+.pf-card + .pf-card { margin-top: 1rem; }
+
+.pf-card__cab {
+    display: flex;
+    align-items: flex-start;
+    gap: .65rem;
+    margin-bottom: 1rem;
+}
+
+.pf-card__icono {
+    flex: 0 0 auto;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 10px;
+    background: var(--pf-mudo-fondo);
+    color: var(--pf-acento);
+}
+
+.pf-card__titulo { margin: 0; font-size: 1rem; font-weight: 700; color: var(--pf-texto); }
+.pf-card__ayuda { margin: .15rem 0 0; font-size: .85rem; color: var(--pf-suave); line-height: 1.45; }
+
+/* ── Campos ── */
+.pf-campos { display: grid; gap: .9rem; }
+
+.pf-campo label,
+.pf-campo .pf-etiqueta {
+    display: block;
+    margin-bottom: .3rem;
+    font-size: .85rem;
+    font-weight: 600;
+    color: var(--pf-texto);
+}
+
+/* 16 px en el celular: con menos, iOS hace zoom al enfocar. */
+.pf-campo .form-control {
+    min-height: 44px;
+    font-size: 1rem;
+    border-radius: var(--pk-radio-sm, 8px);
+}
+
+.pf-campo input[type="file"].form-control { padding: .45rem .6rem; height: auto; }
+
+.pf-nota { display: block; margin-top: .3rem; font-size: .8rem; color: var(--pf-suave); line-height: 1.4; }
+
+/* Interruptor «período actual» */
+.pf-switch {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .75rem .85rem;
+    border: 1px solid var(--pf-borde);
+    border-radius: var(--pk-radio-sm, 8px);
+    background: var(--pf-fondo-2);
+    cursor: pointer;
+    margin: 0;
+}
+
+.pf-switch input { width: 1.25rem; height: 1.25rem; margin-top: .1rem; flex: 0 0 auto; accent-color: var(--pf-acento); }
+.pf-switch strong { display: block; font-size: .92rem; color: var(--pf-texto); }
+.pf-switch small { display: block; font-size: .8rem; color: var(--pf-suave); }
+
+/* Calendario actual: miniatura + enlace (antes ocupaba media pantalla) */
+.pf-archivo {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    margin-top: .6rem;
+    padding: .6rem;
+    border: 1px dashed var(--pf-borde);
+    border-radius: var(--pk-radio-sm, 8px);
+    background: var(--pf-fondo-2);
+}
+
+.pf-archivo__mini {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--pf-borde);
+    background: #fff;
+}
+
+.pf-archivo__mini--pdf { display: grid; place-items: center; font-size: 1.4rem; color: #c0392b; }
+.pf-archivo__texto { flex: 1; min-width: 0; font-size: .85rem; color: var(--pf-suave); }
+.pf-archivo__texto a { font-weight: 600; color: var(--pf-acento); }
+
+/* ── Publicación de notas: una tarjeta por semestre ── */
+.pf-sems { display: grid; gap: .85rem; }
+
+.pf-sem {
+    border: 1px solid var(--pf-borde);
+    border-left: 4px solid var(--pf-suave);
+    border-radius: var(--pk-radio-sm, 8px);
+    padding: .85rem;
+    background: var(--pf-fondo-2);
+}
+
+.pf-sem.is-ok { border-left-color: var(--pf-ok); }
+.pf-sem.is-prog { border-left-color: var(--pf-warn); }
+
+.pf-sem__cab {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .75rem;
+    margin-bottom: .6rem;
+}
+
+.pf-sem__titulo { margin: 0; font-size: .95rem; font-weight: 700; color: var(--pf-texto); }
+.pf-sem__titulo small { font-weight: 500; color: var(--pf-suave); }
+
+.pf-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .2rem .6rem;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    background: var(--pf-mudo-fondo);
+    color: var(--pf-suave);
+}
+
+.pf-sem.is-ok .pf-estado { background: var(--pf-ok-fondo); color: var(--pf-ok); }
+.pf-sem.is-prog .pf-estado { background: var(--pf-warn-fondo); color: var(--pf-warn); }
+
+.pf-sem__fila { display: grid; gap: .5rem; }
+
+.pf-sem__atajos { display: flex; gap: .5rem; }
+
+.pf-atajo {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 .75rem;
+    border: 1px solid var(--pf-borde);
+    border-radius: var(--pk-radio-sm, 8px);
+    background: var(--pf-fondo);
+    color: var(--pf-texto);
+    font-size: .85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.pf-atajo:focus-visible { outline: 2px solid var(--pf-acento); outline-offset: 2px; }
+
+.pf-recuerda {
+    display: flex;
+    gap: .6rem;
+    margin-top: .9rem;
+    padding: .7rem .8rem;
+    border-radius: var(--pk-radio-sm, 8px);
+    background: var(--pf-mudo-fondo);
+    font-size: .82rem;
+    line-height: 1.45;
+    color: var(--pf-suave);
+}
+
+.pf-recuerda i { margin-top: .15rem; color: var(--pf-acento); }
+
+/* ── Acciones: fijas abajo en el celular (al alcance del pulgar) ── */
+.pf-acciones {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    gap: .6rem;
+    margin: 1rem -.75rem 0;
+    padding: .75rem;
+    padding-bottom: max(.75rem, env(safe-area-inset-bottom));
+    background: var(--pf-fondo);
+    border-top: 1px solid var(--pf-borde);
+}
+
+.pf-acciones .btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    font-size: 1rem;
+    font-weight: 600;
+    border-radius: var(--pk-radio-sm, 8px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+}
+
+@media (hover: hover) {
+    .pf-atajo:hover,
+    .pf-volver:hover { border-color: var(--pf-acento); color: var(--pf-acento); text-decoration: none; }
+}
+
+/* ── Desde 576 px: campos cortos de a dos, atajos al lado de la fecha ── */
+@media (min-width: 576px) {
+    .pf { padding-inline: 1rem; }
+    .pf-card { padding: 1.25rem; }
+    .pf-campos--2 { grid-template-columns: 1fr 1fr; }
+    .pf-campos--2 > .pf-campo--total { grid-column: 1 / -1; }
+    .pf-sem__fila { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+    .pf-atajo { flex: 0 0 auto; }
+    .pf-acciones { margin-inline: -1rem; padding-inline: 1rem; }
+}
+
+/* ── Desde 992 px: dos columnas y acciones al pie, sin fijar ── */
+@media (min-width: 992px) {
+    .pf-grid { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: start; }
+    .pf-campo .form-control { font-size: .92rem; }
+    .pf-acciones {
+        position: static;
+        margin: 1.25rem 0 1.5rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        justify-content: flex-start;
+    }
+    .pf-acciones .btn { flex: 0 0 auto; padding-inline: 1.6rem; }
+}

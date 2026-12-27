@@ -1,4 +1,5 @@
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Proceso de Titulación')
 @section('contenido')
     {{-- Diseño del listado en css/pk-titulacion.css (sección "Listado"). --}}
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
@@ -22,12 +23,22 @@
                 <a href="{{ route('titulacion.demograficos') }}" class="tl-hero__btn" title="Perfil demográfico de quienes están en el proceso">
                     <i class="fas fa-chart-pie"></i>Datos demográficos
                 </a>
+                <a href="{{ route('titulacion.reportes-minedu.index') }}" class="tl-hero__btn" title="Generar las 3 plantillas Excel oficiales para el MINEDU">
+                    <i class="fas fa-file-excel"></i>Reportes MINEDU
+                </a>
                 <a href="{{ route('titulacion.sincronizar.form') }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('super-admin')) hidden @endunless class="tl-hero__btn" title="Completar el proceso de cada persona desde la planilla de expedientes (EXP. PPD / FID)">
                     <i class="fas fa-file-import"></i>Sincronizar planilla
                 </a>
                 <a href="{{ route('titulacion.rdpti.normalizar') }}" @unless (\App\Services\Titulacion\AreasTitulacion::puede('super-admin')) hidden @endunless class="tl-hero__btn" title="Dejar la RD del PTI importada del Excel en formato «088-2021», con vista previa">
                     <i class="fas fa-broom"></i>Normalizar RD del PTI
                 </a>
+                @if (\App\Services\Titulacion\AreasTitulacion::puede('super-admin'))
+                    @php $atencionCfg = \App\Services\Titulacion\AtencionTitulacion::obtener(); @endphp
+                    <button type="button" class="tl-hero__btn {{ ! empty($atencionCfg['activo']) ? 'tl-hero__btn--oro' : '' }}" data-toggle="modal" data-target="#modalAtencionTitulacion" title="Designar fecha de inicio de atención de solicitudes (ej. vacaciones)">
+                        <i class="fas fa-calendar-alt"></i>Fechas de atención
+                        @if (! empty($atencionCfg['activo']))<span class="badge badge-dark ml-1">Activo</span>@endif
+                    </button>
+                @endif
                 @if ($totalPendientes > 0 && \App\Services\Titulacion\AreasTitulacion::puedeRuta('crear-cuentas-masivo.preview'))
                     <a href="{{ route('titulacion.crear-cuentas-masivo.preview') }}" class="tl-hero__btn tl-hero__btn--oro">
                         <i class="fas fa-users"></i>Crear cuentas pendientes
@@ -228,6 +239,22 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="tl-filtro">
+                    <label for="tlFiltroExp">N° Expediente</label>
+                    <input type="text" name="filtro_expediente" id="tlFiltroExp" class="form-control" value="{{ $filtroExpediente }}" placeholder="Ej.: 0074 o 0074-T/PUK">
+                </div>
+                <div class="tl-filtro">
+                    <label for="tlFiltroRd">N° de RD</label>
+                    <input type="text" name="filtro_rd" id="tlFiltroRd" class="form-control" value="{{ $filtroRd }}" placeholder="Ej.: 0419 o 045-2026">
+                </div>
+                <div class="tl-filtro">
+                    <label for="tlOrden">Ordenar por</label>
+                    <select name="orden" id="tlOrden" class="form-control" data-tl-auto>
+                        @foreach (\App\Http\Controllers\Titulacion\TitulacionController::ORDENES as $clave => $etiqueta)
+                            <option value="{{ $clave }}" {{ ($filtroOrden ?: 'nombre_asc') === $clave ? 'selected' : '' }}>{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="tl-filtro tl-filtro--botones">
                     <button type="submit" class="tl-btn tl-btn--primario" title="Las listas se aplican solas; este botón busca lo escrito"><i class="fas fa-search"></i>Buscar</button>
                     <a href="{{ request()->fullUrlWithQuery(['exportar' => 1, 'page' => null, 'ver' => null, 'tab' => null]) }}" class="tl-btn tl-btn--excel"
@@ -241,7 +268,7 @@
                 <span><strong>{{ $egresados->total() }}</strong> {{ $egresados->total() === 1 ? 'persona' : 'personas' }}
                     @if ($egresados->lastPage() > 1)<span class="tl-resumen__suave">· página {{ $egresados->currentPage() }} de {{ $egresados->lastPage() }}</span>@endif
                 </span>
-                @if (request()->filled('search') || request()->filled('estado_titulacion_id') || request()->filled('estado') || request()->filled('modalidad') || request()->filled('programa_id') || request()->filled('anio') || $filtroVigencia || $filtroTarea || $filtroGrado)
+                @if (request()->filled('search') || request()->filled('estado_titulacion_id') || request()->filled('estado') || request()->filled('modalidad') || request()->filled('programa_id') || request()->filled('anio') || $filtroVigencia || $filtroTarea || $filtroGrado || $filtroExpediente !== '' || $filtroRd !== '' || $filtroOrden !== '')
                     <a href="{{ route('titulacion.index') }}" class="tl-resumen__limpiar"><i class="fas fa-eraser"></i> Limpiar filtros</a>
                 @endif
             </div>
@@ -258,10 +285,31 @@
         <div class="table-responsive">
             <table class="table titulacion-tabla">
                 <thead>
+                    @php
+                        $ordActual = $filtroOrden ?: 'nombre_asc';
+                        $linkOrden = fn (string $asc, string $desc) => request()->fullUrlWithQuery([
+                            'orden' => $ordActual === $asc ? $desc : $asc,
+                            'page' => null,
+                        ]);
+                        $icoOrden = fn (string $asc, string $desc) => $ordActual === $asc
+                            ? 'fa-sort-up text-primary'
+                            : ($ordActual === $desc ? 'fa-sort-down text-primary' : 'fa-sort text-muted');
+                    @endphp
                     <tr>
                         <th style="width:36px;"></th>
-                        <th>Titulando(a)</th>
-                        <th style="white-space:nowrap;">N° Expediente</th>
+                        <th>
+                            <a href="{{ $linkOrden('nombre_asc', 'nombre_desc') }}" class="text-reset text-decoration-none mr-2" title="Ordenar por nombre">
+                                Titulando(a) <i class="fas {{ $icoOrden('nombre_asc', 'nombre_desc') }} fa-xs"></i>
+                            </a>
+                            <a href="{{ $linkOrden('dni_asc', 'dni_desc') }}" class="text-muted text-decoration-none small" title="Ordenar por DNI">
+                                · DNI <i class="fas {{ $icoOrden('dni_asc', 'dni_desc') }} fa-xs"></i>
+                            </a>
+                        </th>
+                        <th style="white-space:nowrap;">
+                            <a href="{{ $linkOrden('expediente_asc', 'expediente_desc') }}" class="text-reset text-decoration-none" title="Ordenar por N° de expediente">
+                                N° Expediente <i class="fas {{ $icoOrden('expediente_asc', 'expediente_desc') }} fa-xs"></i>
+                            </a>
+                        </th>
                         <th>Programa</th>
                         <th>Promoción / ciclo</th>
                         <th>Estado del proceso</th>
@@ -293,7 +341,7 @@
                                     <span class="tl-avatar">{{ $iniciales ?: '?' }}</span>
                                     <span class="tl-persona__texto">
                                         <span class="tl-persona__linea">
-                                            <span class="tit-c-nombre">{{ $item->nombre }}</span>
+                                            <span class="tit-c-nombre">{{ mb_strtoupper((string) $item->nombre, 'UTF-8') }}</span>
                                             <span class="tl-persona__dni" title="DNI">{{ $item->dni ?: 'Sin DNI' }}</span>
                                         </span>
                                         {{-- Contacto a un clic: el dato se copia; WhatsApp y correo abren aparte. No abre la ficha. --}}
@@ -438,9 +486,23 @@
                                 @else
                                     {{-- La acción vive aquí (antes en una columna "Acciones"): la fila
                                          entera ya abre este detalle, así que es el paso natural. --}}
-                                    <a href="{{ $item->accion_url }}" class="btn btn-sm {{ $item->accion_clase }} mb-3">
-                                        <i class="fa fa-user-plus fa-sm"></i> {{ $item->accion_label }}
-                                    </a>
+                                    <div class="d-flex flex-wrap align-items-center mb-3" style="gap:.5rem;">
+                                        <a href="{{ $item->accion_url }}" class="btn btn-sm {{ $item->accion_clase }}">
+                                            <i class="fa fa-user-plus fa-sm"></i> {{ $item->accion_label }}
+                                        </a>
+                                        @if (\App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.importaciones.eliminar-pendiente') && ! empty($item->importacion_ids))
+                                            <form method="POST" action="{{ route('titulacion.importaciones.eliminar-pendiente') }}"
+                                                  onsubmit="return confirm('¿Quitar a {{ addslashes($item->nombre) }} de Pendientes de importación?');">
+                                                @csrf
+                                                @foreach ($item->importacion_ids as $impId)
+                                                    <input type="hidden" name="ids[]" value="{{ $impId }}">
+                                                @endforeach
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="fas fa-trash-alt fa-sm mr-1"></i>Quitar de pendientes
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                     <p class="small font-weight-bold text-secondary mb-2">
                                         <i class="fas fa-file-import mr-1"></i>Viene de {{ $item->filas_origen->count() }} archivo(s) importado(s):
                                     </p>
@@ -675,4 +737,112 @@
             });
         });
     </script>
+
+    @if (\App\Services\Titulacion\AreasTitulacion::puede('super-admin'))
+        @php
+            $atencionCfg = $atencionCfg ?? \App\Services\Titulacion\AtencionTitulacion::obtener();
+            $comunicadoIso = \App\Services\Titulacion\AtencionTitulacion::fechaComunicadoIso($atencionCfg['fecha_comunicado'] ?? null);
+            $textoAvisoVal = filled($atencionCfg['mensaje'] ?? null) ? $atencionCfg['mensaje'] : \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_AVISO;
+            $textoEnvioVal = filled($atencionCfg['mensaje_envio'] ?? null) ? $atencionCfg['mensaje_envio'] : \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_ENVIO;
+        @endphp
+        <div class="modal fade" id="modalAtencionTitulacion" tabindex="-1" role="dialog" aria-labelledby="modalAtencionTitulacionLabel" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+                <form method="POST" action="{{ route('titulacion.atencion.guardar') }}" class="modal-content">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="modalAtencionTitulacionLabel"><i class="fas fa-calendar-alt mr-2 text-primary"></i>Fechas de atención de Titulación</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted mb-3">
+                            Cuando esté activo, los estudiantes verán el aviso en su intranet y en los formularios de solicitud, y al enviar un trámite recibirán el mensaje de confirmación con la fecha designada.
+                        </p>
+                        <div class="custom-control custom-switch mb-3">
+                            <input type="checkbox" class="custom-control-input" id="atencionActivo" name="activo" value="1" @checked(! empty($atencionCfg['activo']))>
+                            <label class="custom-control-label font-weight-bold" for="atencionActivo">Mostrar aviso de vacaciones / fecha de atención</label>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-6">
+                                <label for="atencionFechaInicio" class="font-weight-bold small">Atención de solicitudes desde el:</label>
+                                <input type="date" id="atencionFechaInicio" name="fecha_inicio" class="form-control" value="{{ $atencionCfg['fecha_inicio'] ?? '' }}">
+                            </div>
+                            <div class="form-group col-md-6">
+                                <label for="atencionFechaComunicado" class="font-weight-bold small">Comunicado UI del:</label>
+                                <input type="date" id="atencionFechaComunicado" name="fecha_comunicado" class="form-control" value="{{ $comunicadoIso }}">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="atencionMensaje" class="font-weight-bold small mb-0">1. Aviso en intranet y formularios</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 js-restaurar-msg" data-target="#atencionMensaje" data-defecto="{{ \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_AVISO }}">Restaurar predeterminado</button>
+                            </div>
+                            <textarea id="atencionMensaje" name="mensaje" rows="2" maxlength="1000" class="form-control form-control-sm">{{ $textoAvisoVal }}</textarea>
+                        </div>
+                        <div class="form-group">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="atencionMensajeEnvio" class="font-weight-bold small mb-0">2. Mensaje al enviar la solicitud</label>
+                                <button type="button" class="btn btn-link btn-sm p-0 js-restaurar-msg" data-target="#atencionMensajeEnvio" data-defecto="{{ \App\Services\Titulacion\AtencionTitulacion::PLANTILLA_ENVIO }}">Restaurar predeterminado</button>
+                            </div>
+                            <textarea id="atencionMensajeEnvio" name="mensaje_envio" rows="2" maxlength="1000" class="form-control form-control-sm">{{ $textoEnvioVal }}</textarea>
+                            <small class="form-text text-muted">Variables disponibles: <code>{fecha}</code> (ej. «11 de enero de 2027») y <code>{comunicado}</code> (ej. «25/11/2026»).</small>
+                        </div>
+                        <div class="border rounded p-2 bg-light">
+                            <div class="small font-weight-bold text-secondary mb-2"><i class="fas fa-eye mr-1"></i>Vista previa para el estudiante</div>
+                            <div class="alert alert-warning small py-2 mb-2" style="border-left:4px solid #d97706;">
+                                <strong class="d-block">Aviso sobre fechas de atención en Titulación</strong>
+                                <span id="prevAtencionAviso"></span>
+                            </div>
+                            <div class="alert alert-success small py-2 mb-0">
+                                <i class="fas fa-check-circle mr-1"></i>
+                                <span id="prevAtencionEnvio"></span>
+                            </div>
+                        </div>
+                        @if (! empty($atencionCfg['actualizado_en']))
+                            <div class="small text-muted mt-3 pt-2 border-top">
+                                Última actualización: {{ $atencionCfg['actualizado_en'] }}@if (! empty($atencionCfg['actualizado_por'])) por {{ $atencionCfg['actualizado_por'] }}@endif.
+                            </div>
+                        @endif
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-light" data-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i>Guardar configuración</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+                function fmtLarga(iso) {
+                    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '[fecha de atención]';
+                    var p = iso.split('-');
+                    return p[2] + ' de ' + meses[parseInt(p[1], 10) - 1] + ' de ' + p[0];
+                }
+                function fmtCorta(iso) {
+                    if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '25/11/2026';
+                    var p = iso.split('-');
+                    return p[2] + '/' + p[1] + '/' + p[0];
+                }
+                function actualizarVistaPrevia() {
+                    var fIni = document.getElementById('atencionFechaInicio')?.value || '';
+                    var fCom = document.getElementById('atencionFechaComunicado')?.value || '';
+                    var m1 = document.getElementById('atencionMensaje')?.value || '';
+                    var m2 = document.getElementById('atencionMensajeEnvio')?.value || '';
+                    var larga = fmtLarga(fIni), corta = fmtCorta(fIni), com = fmtCorta(fCom);
+                    document.getElementById('prevAtencionAviso').textContent = m1.replace(/\{fecha\}/g, larga).replace(/\{fecha_corta\}/g, corta).replace(/\{comunicado\}/g, com);
+                    document.getElementById('prevAtencionEnvio').textContent = m2.replace(/\{fecha\}/g, larga).replace(/\{fecha_corta\}/g, corta).replace(/\{comunicado\}/g, com);
+                }
+                ['atencionFechaInicio','atencionFechaComunicado','atencionMensaje','atencionMensajeEnvio'].forEach(function (id) {
+                    document.getElementById(id)?.addEventListener('input', actualizarVistaPrevia);
+                });
+                document.querySelectorAll('.js-restaurar-msg').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var el = document.querySelector(btn.dataset.target);
+                        if (el) { el.value = btn.dataset.defecto || ''; actualizarVistaPrevia(); }
+                    });
+                });
+                actualizarVistaPrevia();
+            })();
+        </script>
+    @endif
 @endsection

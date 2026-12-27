@@ -315,6 +315,7 @@
                     @csrf
                     <input type="hidden" name="curso_id" value="{{ $curso->id }}">
                     <input type="hidden" name="docente_id" value="{{ $docente->id }}">
+                    <input type="hidden" name="alumnos_json" id="ppd-alumnos-json">
                     @foreach ($competenciasSeleccionadas as $competencia)
                         <input type="hidden" name="competencias[]" value="{{ $competencia->id }}">
                     @endforeach
@@ -1548,6 +1549,44 @@
         document.querySelectorAll('[data-ppd-sec]').forEach(btn => {
             btn.addEventListener('click', () => setSection(btn.dataset.ppdSec));
         });
+
+        // Empaquetar todos los campos alumnos[...] en un único JSON antes de enviar para evitar
+        // el límite max_input_vars de PHP (1000 variables) en cursos PPD numerosos.
+        if (ppdForm) {
+            ppdForm.addEventListener('submit', function () {
+                const jsonField = document.getElementById('ppd-alumnos-json');
+                if (!jsonField) return;
+
+                const alumnosPayload = {};
+                const inputs = Array.from(ppdForm.querySelectorAll('[name^="alumnos["]'));
+                inputs.forEach(el => {
+                    const name = el.getAttribute('name');
+                    if (!name) return;
+                    const parts = [];
+                    const re = /\[([^\]]*)\]/g;
+                    let m;
+                    while ((m = re.exec(name)) !== null) {
+                        parts.push(m[1]);
+                    }
+                    if (!parts.length) return;
+
+                    let cursor = alumnosPayload;
+                    for (let i = 0; i < parts.length - 1; i++) {
+                        const k = parts[i];
+                        if (!cursor[k] || typeof cursor[k] !== 'object') {
+                            cursor[k] = {};
+                        }
+                        cursor = cursor[k];
+                    }
+                    cursor[parts[parts.length - 1]] = el.value === '' ? null : el.value;
+                });
+
+                jsonField.value = JSON.stringify(alumnosPayload);
+                inputs.forEach(el => {
+                    el.disabled = true;
+                });
+            });
+        }
 
         // En pantallas pequeñas (<768px) iniciar en Vista por alumno; en medianas (<1200px) en Modo compacto
         if (window.innerWidth < 768) {

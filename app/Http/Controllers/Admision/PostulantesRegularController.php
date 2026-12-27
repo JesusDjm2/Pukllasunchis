@@ -1,7 +1,8 @@
 <?php
 
-namespace App\Http\Controllers;
+namespace App\Http\Controllers\Admision;
 
+use App\Http\Controllers\Controller;
 use App\Enums\NivelPrograma;
 use App\Exports\PostulantesRegularExport;
 use App\Mail\ConfirmacionInscripcionMail;
@@ -16,6 +17,9 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 
 class PostulantesRegularController extends Controller
@@ -23,7 +27,7 @@ class PostulantesRegularController extends Controller
     public function form()
     {
         $departamentos = Departamento::orderBy('nombre')->get();
-        $admision = AdminFid::where('estado', true)->first();
+        $admision = AdminFid::abiertos()->first();
         if (! $admision) {
             return redirect()
                 ->route('index')
@@ -34,7 +38,7 @@ class PostulantesRegularController extends Controller
     ');
         }
 
-        return view('alumnos.postulantes.regulares.formulario', compact('departamentos'));
+        return view('alumnos.postulantes.regulares.formulario', compact('departamentos', 'admision'));
     }
     /* public function form()
     {
@@ -43,7 +47,7 @@ class PostulantesRegularController extends Controller
          if (!$admision) {
         return redirect()->route('index');
         }
-        return view('alumnos.postulantes.regulares.formulario', compact('departamentos'));
+        return view('alumnos.postulantes.regulares.formulario', compact('departamentos', 'admision'));
     } */
 
     public function getProvincias($departamentoId)
@@ -60,15 +64,42 @@ class PostulantesRegularController extends Controller
         return response()->json($distritos);
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $postulantes = PostulantesRegular::whereNull('admin_fids_id')->get();
-        $admision = AdminFid::where('estado', true)->first();
+        $periodos = AdminFid::withCount('postulantes')->orderByDesc('anio')->orderByDesc('id')->get();
+        $sinPeriodoCount = PostulantesRegular::whereNull('admin_fids_id')->count();
+        $periodoParam = $request->input('periodo_id');
+
+        if ($periodoParam === 'sin_periodo') {
+            $admision = null;
+            $periodoSeleccionado = 'sin_periodo';
+            $postulantes = PostulantesRegular::whereNull('admin_fids_id')->orderBy('apellidos')->get();
+        } elseif ($periodoParam && ($encontrado = $periodos->firstWhere('id', (int) $periodoParam))) {
+            $admision = $encontrado;
+            $periodoSeleccionado = (string) $admision->id;
+            $postulantes = PostulantesRegular::where('admin_fids_id', $admision->id)->orderBy('apellidos')->get();
+        } else {
+            $admision = $periodos->firstWhere('estado', true) ?? $periodos->first();
+            if ($admision) {
+                $periodoSeleccionado = (string) $admision->id;
+                $postulantes = PostulantesRegular::where('admin_fids_id', $admision->id)->orderBy('apellidos')->get();
+            } else {
+                $periodoSeleccionado = 'sin_periodo';
+                $postulantes = PostulantesRegular::whereNull('admin_fids_id')->orderBy('apellidos')->get();
+            }
+        }
+
         foreach ($postulantes as $postulante) {
             $postulante->faltantes = $this->calcularCamposFaltantes($postulante);
         }
 
-        return view('alumnos.postulantes.regulares.index', compact('postulantes', 'admision'));
+        return view('alumnos.postulantes.regulares.index', compact(
+            'postulantes',
+            'admision',
+            'periodos',
+            'periodoSeleccionado',
+            'sinPeriodoCount'
+        ));
     }
 
     private function calcularCamposFaltantes($postulante)
@@ -125,13 +156,29 @@ class PostulantesRegularController extends Controller
 
     public function store(Request $request)
     {
+        $admision = AdminFid::abiertos()->first();
+        if (! $admision) {
+            return redirect()
+                ->route('index')
+                ->with('success', 'Nuestro proceso de admisión FID ha concluido.');
+        }
+
         $validated = $request->validate([
-            'email' => 'required|email|unique:postulantes_regulars,email',
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('postulantes_regulars', 'email')->where('admin_fids_id', $admision->id),
+            ],
             'programa' => 'required|string',
             'estudio_beca' => 'required|boolean',
             'apellidos' => 'required|string|max:255',
             'nombres' => 'required|string|max:255',
-            'dni' => 'required',
+            'dni' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('postulantes_regulars', 'dni')->where('admin_fids_id', $admision->id),
+            ],
             'genero' => 'required|boolean',
             'direccion' => 'required|string|max:255',
             'numero' => 'required|string',
@@ -175,31 +222,30 @@ class PostulantesRegularController extends Controller
             'observaciones' => 'nullable|string|max:1000',
         ]);
 
-        $uploadPath = public_path('postulantes/regulares/');
-
-        if (! file_exists($uploadPath)) {
-            mkdir($uploadPath, 0777, true);
+        if ($request->boolean('estudio_beca') && ! $admision->beca_habilitada) {
+            return back()
+                ->withInput()
+                ->withErrors(['estudio_beca' => 'La postulación por BECA 18 no está habilitada para esta convocatoria.']);
         }
 
         $documentPaths = [];
-        $fileFields = [
-            'dni_pdf',
-            'partida_nacimiento_pdf',
-            'certificado_secundaria_pdf',
-            'foto',
-            'voucher_pago',
-        ];
+        $fileFields = PostulantesRegular::CAMPOS_ARCHIVO;
+
+        $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $validated['dni'] ?? 'sin_dni');
 
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $filename = $file->getClientOriginalName();
-                $file->move($uploadPath, $filename);
-                $documentPaths[$field] = 'postulantes/regulares/'.$filename;
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+                $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
+                Storage::disk('local')->putFileAs('admision/fid', $file, $filename);
+                $documentPaths[$field] = 'local:admision/fid/'.$filename;
             }
         }
 
-        $data = array_merge($validated, $documentPaths);
+        $data = array_merge($validated, $documentPaths, [
+            'admin_fids_id' => $admision->id,
+        ]);
 
         PostulantesRegular::create($data);
 
@@ -227,17 +273,30 @@ class PostulantesRegularController extends Controller
 
         // Reglas de validación base
         $rules = [
-            'email' => 'required|email|unique:postulantes_regulars,email,'.$postulante->id,
+            'email' => [
+                'required',
+                'email',
+                Rule::unique('postulantes_regulars', 'email')
+                    ->where('admin_fids_id', $postulante->admin_fids_id)
+                    ->ignore($postulante->id),
+            ],
             'programa' => 'required|string',
             'estudio_beca' => 'required|boolean',
             'apellidos' => 'required|string|max:255',
             'nombres' => 'required|string|max:255',
-            'dni' => 'required|unique:postulantes_regulars,dni,'.$postulante->id,
+            'dni' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('postulantes_regulars', 'dni')
+                    ->where('admin_fids_id', $postulante->admin_fids_id)
+                    ->ignore($postulante->id),
+            ],
             'nivel_quechua_hablado' => 'nullable|string',
             'nivel_quechua_escrito' => 'nullable|string',
             'genero' => 'required|boolean',
             'direccion' => 'required|string|max:255',
-            'numero' => 'required|numeric',
+            'numero' => 'required|string|max:30',
             'fecha_nacimiento' => 'required|date',
             'lugar_nacimiento' => 'nullable|string|max:255',
             'colegio' => 'required|string|max:255',
@@ -297,32 +356,30 @@ class PostulantesRegularController extends Controller
             unset($data['departamento_colegio'], $data['provincia_colegio'], $data['distrito_colegio']);
         }
 
-        // Procesar archivos
-        $uploadPath = public_path('postulantes/regulares/');
-
-        if (! file_exists($uploadPath)) {
-            mkdir($uploadPath, 0777, true);
-        }
-
+        // Procesar archivos en disco privado
         $documentPaths = [];
-        $fileFields = [
-            'dni_pdf',
-            'partida_nacimiento_pdf',
-            'certificado_secundaria_pdf',
-            'foto',
-            'voucher_pago',
-        ];
+        $fileFields = PostulantesRegular::CAMPOS_ARCHIVO;
+
+        $dniSlug = preg_replace('/[^a-zA-Z0-9]/', '', $validated['dni'] ?? $postulante->dni ?? 'sin_dni');
 
         foreach ($fileFields as $field) {
             if ($request->hasFile($field)) {
                 $file = $request->file($field);
-                $filename = time().'_'.$file->getClientOriginalName();
-                $file->move($uploadPath, $filename);
-                $documentPaths[$field] = 'postulantes/regulares/'.$filename;
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'bin');
+                $filename = "{$dniSlug}_{$field}_".Str::uuid().".{$ext}";
+                Storage::disk('local')->putFileAs('admision/fid', $file, $filename);
+                $documentPaths[$field] = 'local:admision/fid/'.$filename;
 
-                // Eliminar el archivo anterior si existe
-                if (! empty($postulante->$field) && file_exists(public_path($postulante->$field))) {
-                    unlink(public_path($postulante->$field));
+                // Eliminar el archivo anterior solo si ningún otro registro lo referencia
+                $anterior = $postulante->$field;
+                if (! empty($anterior)
+                    && ! PostulantesRegular::where('id', '!=', $postulante->id)->where($field, $anterior)->exists()
+                ) {
+                    if (str_starts_with($anterior, 'local:')) {
+                        Storage::disk('local')->delete(substr($anterior, 6));
+                    } elseif (file_exists(public_path($anterior))) {
+                        unlink(public_path($anterior));
+                    }
                 }
             } else {
                 // Mantener el archivo anterior si no se subió uno nuevo
@@ -352,22 +409,26 @@ class PostulantesRegularController extends Controller
         return Excel::download(new PostulantesRegularExport, 'postulantes.csv');
     }
 
-    public function crearIngresantes()
+    public function crearIngresantes(Request $request)
     {
-        $postulantesInicial = $this->obtenerPostulantesFiltrados('Educación Inicial');
-        $postulantesPrimaria = $this->obtenerPostulantesFiltrados('Educación Primaria EIB');
+        $admision = $request->filled('periodo_id')
+            ? AdminFid::find($request->input('periodo_id'))
+            : (AdminFid::where('estado', true)->first() ?? AdminFid::orderByDesc('anio')->orderByDesc('id')->first());
 
-        return view('alumnos.postulantes.ingresantes', compact('postulantesInicial', 'postulantesPrimaria'));
+        $postulantesInicial = $this->obtenerPostulantesFiltrados('Educación Inicial', $admision?->id);
+        $postulantesPrimaria = $this->obtenerPostulantesFiltrados('Educación Primaria EIB', $admision?->id);
+
+        return view('alumnos.postulantes.ingresantes', compact('postulantesInicial', 'postulantesPrimaria', 'admision'));
     }
 
-    private function obtenerPostulantesFiltrados($programa)
+    private function obtenerPostulantesFiltrados($programa, ?int $adminFidId = null)
     {
         return PostulantesRegular::where('programa', $programa)
             ->where(function ($query) {
                 $query->where('estudio_beca', false)
                     ->orWhereNull('estudio_beca');
             })
-            ->whereNull('admin_fids_id')
+            ->when($adminFidId, fn ($q) => $q->where('admin_fids_id', $adminFidId), fn ($q) => $q->whereNull('admin_fids_id'))
             ->where('convertido', false)
             ->orderBy('apellidos', 'asc')
             ->orderBy('nombres', 'asc')
@@ -487,7 +548,7 @@ class PostulantesRegularController extends Controller
             'beca' => false,
             'email' => $email,
             'password' => Hash::make($postulante->dni),
-            'foto' => null,
+            'foto' => $this->moverFotoAEstudiantes($postulante->foto),
             'estadoCivil' => $postulante->estado_civil,
             'fecha_nacimiento' => $postulante->fecha_nacimiento,
             'edad' => $postulante->edad,
@@ -618,7 +679,13 @@ class PostulantesRegularController extends Controller
         if (! $postulante->apto || ! $postulante->apto2) {
             return redirect()->back()->with('error', 'El postulante aún no está completamente verificado.');
         }
-        $adminFid = AdminFid::where('estado', 'si')->first();
+        $adminFid = AdminFid::where('estado', true)->first()
+            ?? $postulante->periodoAdmision
+            ?? AdminFid::orderByDesc('anio')->first();
+
+        if (! $adminFid) {
+            return redirect()->back()->with('error', 'No hay un periodo de admisión FID configurado para generar la constancia.');
+        }
 
         if (! $postulante->constancia) {
             $postulante->constancia = PostulantesRegular::generarConstancia();
@@ -633,5 +700,88 @@ class PostulantesRegularController extends Controller
         $postulante->save();
 
         return back()->with('success', 'Correo enviado correctamente a '.$postulante->email);
+    }
+
+    public function archivo(Request $request, PostulantesRegular $postulante, string $campo)
+    {
+        abort_unless(in_array($campo, PostulantesRegular::CAMPOS_ARCHIVO, true), 404);
+        $valor = $postulante->$campo;
+        abort_if(empty($valor), 404);
+
+        $descargar = $request->boolean('download');
+
+        if (str_starts_with($valor, 'local:')) {
+            $rel = substr($valor, 6);
+            abort_unless(Storage::disk('local')->exists($rel), 404);
+
+            return $descargar
+                ? Storage::disk('local')->download($rel)
+                : Storage::disk('local')->response($rel);
+        }
+
+        $rutaPublica = public_path($valor);
+        abort_unless(file_exists($rutaPublica), 404);
+
+        return $descargar
+            ? response()->download($rutaPublica)
+            : response()->file($rutaPublica);
+    }
+
+    public function observar(Request $request, $id)
+    {
+        $request->validate([
+            'motivo_observacion' => 'required|string|max:1000',
+            'notificar' => 'nullable|boolean',
+        ]);
+
+        $postulante = PostulantesRegular::findOrFail($id);
+        $postulante->observaciones = true;
+        $postulante->motivo_observacion = $request->motivo_observacion;
+        $postulante->observado_at = now();
+        $postulante->save();
+
+        if ($request->boolean('notificar') && $postulante->email) {
+            try {
+                $nombreCompleto = trim("{$postulante->nombres} {$postulante->apellidos}");
+                $motivo = e($request->motivo_observacion);
+                Mail::html(
+                    "<p>Estimado/a <strong>{$nombreCompleto}</strong>,</p>".
+                    "<p>Tu inscripción al proceso de Admisión FID presenta una observación que requiere atención:</p>".
+                    "<blockquote style='border-left:4px solid #cd9244;padding:8px 12px;background:#f8f9fa;'>{$motivo}</blockquote>".
+                    "<p>Por favor responde o regulariza la documentación a la brevedad.</p>".
+                    "<p>Atentamente,<br>Área de Admisión — EESP Pukllasunchis</p>",
+                    fn ($m) => $m->to($postulante->email)->subject('Observación en tu inscripción — Admisión FID')
+                );
+            } catch (\Throwable $e) {
+                \Log::warning("No se pudo enviar correo de observación FID #{$postulante->id}: {$e->getMessage()}");
+            }
+        }
+
+        return back()->with('success', "Observación registrada para {$postulante->nombres} {$postulante->apellidos}.");
+    }
+
+    private function moverFotoAEstudiantes(?string $rutaRelativa): ?string
+    {
+        if (! $rutaRelativa) {
+            return null;
+        }
+
+        $origen = str_starts_with($rutaRelativa, 'local:')
+            ? Storage::disk('local')->path(substr($rutaRelativa, 6))
+            : public_path($rutaRelativa);
+
+        if (! file_exists($origen)) {
+            return null;
+        }
+
+        $destinoDir = public_path('img/estudiantes');
+        if (! file_exists($destinoDir)) {
+            mkdir($destinoDir, 0755, true);
+        }
+
+        $nombre = basename($origen);
+        copy($origen, $destinoDir.DIRECTORY_SEPARATOR.$nombre);
+
+        return $nombre;
     }
 }

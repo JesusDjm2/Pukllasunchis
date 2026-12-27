@@ -21,9 +21,15 @@ class NotificacionesPorRol
         \App\Notifications\TitulacionPtiSolicitada::class,
         \App\Notifications\TitulacionPtiParaRd::class,
         \App\Notifications\TitulacionOriginalidadSolicitada::class,
+        \App\Notifications\TitulacionDictamenObservacionesLevantadas::class,
         \App\Notifications\TitulacionAmpliacionSolicitada::class,
         \App\Notifications\TitulacionRevisionTiSolicitada::class,
         \App\Notifications\TitulacionFechaExposicionSolicitada::class,
+        \App\Notifications\TitulacionFechaSustentacionSolicitada::class,
+        \App\Notifications\TitulacionRdTiSolicitada::class,
+        \App\Notifications\TitulacionRevisionTesisSolicitada::class,
+        \App\Notifications\TitulacionRdTesisSolicitada::class,
+        \App\Notifications\TitulacionRepositorioTiSolicitada::class,
     ];
 
     /** Rol de área con filtro => tipos de aviso que ve. */

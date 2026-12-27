@@ -190,6 +190,11 @@
                 </div>
             </div>
 
+            {{-- ── Progreso en Lengua Indígena (solo FID Inicial) ── --}}
+            @if (! empty($progresoLenguaIndigena))
+                @include('alumnos.vistasAlumnos._progreso_lengua_indigena', ['progreso' => $progresoLenguaIndigena])
+            @endif
+
             {{-- ── Avance de titulación (solo si ya se inició su proceso, Ciclo IX+) ── --}}
             @if (! empty($seguimientoTitulacion))
                 @include('titulacion._avance_alumno', ['seguimiento' => $seguimientoTitulacion])

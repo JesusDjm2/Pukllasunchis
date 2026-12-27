@@ -13,6 +13,7 @@ use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use App\Services\Titulacion\ArchivosRd;
 use App\Services\Titulacion\GrupoTitulacion;
+use App\Services\Titulacion\PasosProceso;
 use App\Services\Titulacion\PlantillasRd;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -56,17 +57,38 @@ class ResolucionDirectoralController extends Controller
         $anio = (int) now()->year;
         $asesores = Asesor::orderBy('apellidos')->orderBy('nombres')->get();
         $docentes = User::role('docente')->orderBy('apellidos')->orderBy('name')->get(['id', 'name', 'apellidos']);
+        $docentesFid = \App\Services\Titulacion\FlujoDictamenTesis::docentesFidDisponibilidad();
+
+        // Si Secretaría eliminó una RD de este mismo tipo para corregirla, se conserva su N° de RD y fecha.
+        $rdReemplazo = null;
+        $rdEliminada = $seguimiento->resoluciones()->onlyTrashed()
+            ->where('tipo', $def['tipo'])
+            ->whereNotNull('numero_rd')
+            ->latest('deleted_at')
+            ->first();
+        if ($rdEliminada && filled($rdEliminada->numero_rd)) {
+            $claveElim = GrupoTitulacion::claveRd($rdEliminada->numero_rd);
+            $segGrupoIds = $preseleccion->map(fn (User $u) => $u->seguimientoTitulacion?->id)->filter()->all();
+            $ocupadaPorOtro = Resolucion::where('tipo', $def['tipo'])
+                ->whereNotIn('seguimiento_id', $segGrupoIds)
+                ->whereNotNull('numero_rd')
+                ->pluck('numero_rd')
+                ->contains(fn ($n) => GrupoTitulacion::claveRd($n) === $claveElim);
+            if (! $ocupadaPorOtro) {
+                $rdReemplazo = $rdEliminada->numero_rd;
+            }
+        }
 
         $valores = [
-            'numero_rd' => PlantillasRd::numeroSugerido($anio),
-            'fecha' => now()->toDateString(),
+            'numero_rd' => $rdReemplazo ?: PlantillasRd::numeroSugerido($anio),
+            'fecha' => ($rdReemplazo && $rdEliminada?->fecha) ? $rdEliminada->fecha->toDateString() : now()->toDateString(),
             'genero' => PlantillasRd::generoSugerido($preseleccion),
             'programa' => PlantillasRd::programaOficial($egresado->programa),
             'lema' => PlantillasRd::lema($anio),
         ] + $this->valoresIniciales($plantilla, $seguimiento, $preseleccion);
 
         return view('titulacion.rd.crear', compact(
-            'egresado', 'seguimiento', 'plantilla', 'def', 'campos', 'preseleccion', 'candidatos', 'valores', 'asesores', 'docentes'
+            'egresado', 'seguimiento', 'plantilla', 'def', 'campos', 'preseleccion', 'candidatos', 'valores', 'asesores', 'docentes', 'docentesFid', 'rdReemplazo'
         ));
     }
 
@@ -365,6 +387,64 @@ class ResolucionDirectoralController extends Controller
             'presidente' => 'Presidente(a)', 'jurado1' => 'Primer Dictaminante', 'jurado2' => 'Primer Replicante y secretario', 'jurado3' => 'Jurado',
         ][$j->rol] ?? ucfirst((string) $j->rol))->values();
 
+        $d2Nombre = $tesis?->flujoDictamen('d2')['nombre']
+            ?? $seguimiento->participantes
+                ->where('etapa', 'tesis')
+                ->where('funcion', 'jurado')
+                ->first(fn ($p) => str_contains(mb_strtolower((string) $p->cargo), 'dictaminante 2'))
+                ?->asesorNombre()
+            ?? '';
+
+        // Dictaminantes adicionales (Dictaminante 3, 4…) y jurado de sustentación asignado por Secretaría.
+        $ordinales = ['Segundo', 'Tercer', 'Cuarto', 'Quinto', 'Sexto', 'Séptimo'];
+        $juradoActo = $seguimiento->participantes
+            ->where('etapa', 'tesis')
+            ->where('funcion', 'jurado')
+            ->reject(fn ($p) => PasosProceso::esDictaminante($p->cargo))
+            ->values();
+
+        $usados = [];
+        $buscarJurado = function (array $palabras) use ($juradoActo, &$usados): ?Participante {
+            foreach ($juradoActo as $p) {
+                if (in_array($p->id, $usados, true)) {
+                    continue;
+                }
+                $c = mb_strtolower((string) $p->cargo);
+                foreach ($palabras as $pal) {
+                    if ($c !== '' && str_contains($c, $pal)) {
+                        $usados[] = $p->id;
+
+                        return $p;
+                    }
+                }
+            }
+
+            return null;
+        };
+
+        $presidente = $buscarJurado(['presidente']);
+        $secretario = $buscarJurado(['secretario', 'replicante']);
+
+        $lineasJurado = [
+            'Presidente(a): '.($presidente?->asesorNombre() ?? ''),
+            "Primer Dictaminante: {$d2Nombre}",
+        ];
+        foreach (collect((array) ($tesis?->flujo_dictamen['dictaminantes_extra'] ?? []))->filter(fn ($e) => is_array($e) && filled($e['nombre'] ?? null))->values() as $i => $e) {
+            $lineasJurado[] = ($ordinales[$i] ?? ($i + 2).'.º').' Dictaminante: '.$e['nombre'];
+        }
+        $lineasJurado[] = 'Primer Replicante y secretario: '.($secretario?->asesorNombre() ?? '');
+        foreach ($juradoActo as $p) {
+            if (in_array($p->id, $usados, true)) {
+                continue;
+            }
+            $cargo = filled($p->cargo) ? trim((string) $p->cargo) : 'Jurado';
+            $lineasJurado[] = $cargo.': '.($p->asesorNombre() ?? '');
+        }
+
+        $juradoPorDefecto = $actaTesis && $actaTesis->jurados->isNotEmpty()
+            ? $actaTesis->jurados->map(fn ($j, $i) => $jurado[$i].': '.$j->asesorNombre())->implode("\n")
+            : implode("\n", $lineasJurado);
+
         return [
             'expedientes' => $preseleccion->map(fn ($u) => $u->seguimientoTitulacion?->numero_expediente)->filter()->unique()->implode(', '),
             'numero_informe' => '',
@@ -391,14 +471,12 @@ class ResolucionDirectoralController extends Controller
             'acta' => ($plantilla === 'aprobacion_exposicion' ? $actaExpo : $actaTesis)?->numero_acta ?? '',
             'fecha_acto' => match ($plantilla) {
                 'aprobacion_exposicion' => ($tesis?->fecha_exposicion ?? $actaExpo?->fecha)?->toDateString(),
-                'aprobacion_sustentacion' => ($tesis?->fecha_sustentacion ?? $actaTesis?->fecha)?->toDateString(),
+                'fecha_sustentacion', 'aprobacion_sustentacion' => ($tesis?->fecha_sustentacion ?? $actaTesis?->fecha)?->toDateString(),
                 default => null,
             } ?? '',
             'hora' => '09:00',
             'lugar' => 'en las instalaciones de la institución',
-            'jurado' => $actaTesis && $actaTesis->jurados->isNotEmpty()
-                ? $actaTesis->jurados->map(fn ($j, $i) => $jurado[$i].': '.$j->asesorNombre())->implode("\n")
-                : "Presidente(a): \nPrimer Dictaminante: \nPrimer Replicante y secretario: ",
+            'jurado' => $juradoPorDefecto,
         ];
     }
 

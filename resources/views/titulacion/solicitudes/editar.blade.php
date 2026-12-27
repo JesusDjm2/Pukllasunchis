@@ -1,6 +1,7 @@
 {{-- Editar una solicitud de los formularios de titulación (SolicitudesController::editar), para Secretaría: corregir datos,
      vincular integrantes con su cuenta (DNI) y cambiar el estado. Campos según el tipo (PTI u originalidad). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Editar solicitud — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -15,7 +16,11 @@
             Solicitud::ORIGINALIDAD => 'Revisión de originalidad',
             Solicitud::AMPLIACION_PTI => 'Ampliación de plazo de PTI',
             Solicitud::REVISION_TI => 'Revisión del TI por asesor/a',
+            Solicitud::REVISION_TESIS => 'Revisión de Tesis (Dictaminantes)',
             Solicitud::FECHA_EXPOSICION => 'Fecha de exposición de TI',
+            Solicitud::FECHA_SUSTENTACION => 'Fecha de sustentación de Tesis',
+            Solicitud::RD_TESIS => 'R.D. de Sustentación de Tesis',
+            Solicitud::RD_TI => 'R.D. de aprobación de TI',
             default => 'Solicitud',
         };
         $ediciones = collect($s->datos['ediciones'] ?? [])->reverse();
@@ -29,6 +34,16 @@
                 <p class="tl-hero__sub">{{ $nombreTipo }} recibida el {{ $s->created_at->format('d/m/Y H:i') }}{{ $s->origen === 'formulario' ? ' (formulario de Google)' : '' }}. Corrija lo que haga falta: no se envía ningún aviso a los estudiantes.</p>
             </div>
             <div class="tl-hero__acciones">
+                @if ($s->estado !== 'recibida' && \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.solicitudes.habilitar-reenvio'))
+                    @if (\App\Services\Titulacion\ReenvioSolicitud::habilitado($s))
+                        <span class="badge badge-warning px-3 py-2"><i class="fas fa-redo mr-1"></i>Nuevo envío habilitado para el estudiante</span>
+                    @else
+                        <form method="POST" action="{{ route('titulacion.solicitudes.habilitar-reenvio', $s->id) }}" class="d-inline" onsubmit="return confirm('¿Habilitar que el estudiante vuelva a llenar y enviar este formulario? La solicitud actual y sus documentos/RD anteriores se conservarán en el historial.');">
+                            @csrf
+                            <button type="submit" class="tl-hero__btn tl-hero__btn--oro"><i class="fas fa-redo"></i>Habilitar nuevo envío</button>
+                        </form>
+                    @endif
+                @endif
                 <a href="{{ $volver }}" class="tl-hero__btn"><i class="fas fa-arrow-left"></i>Volver sin guardar</a>
             </div>
         </header>

@@ -11,6 +11,7 @@ class Remitente
     public const OPCIONES = [
         'investigacion' => ['Área de Investigación — EESP Pukllasunchis', 'Área de Investigación'],
         'secretaria' => ['Secretaría — EESP Pukllasunchis', 'Secretaría'],
+        'titulacion' => ['Titulación — EESP Pukllasunchis', 'Área de Titulación'],
     ];
 
     public const POR_DEFECTO = 'investigacion';
@@ -33,7 +34,13 @@ class Remitente
     /** Dirección que se muestra como remitente y a la que llegan las respuestas. */
     public static function direccion(?string $clave): string
     {
-        return config('services.titulacion.correo_'.($clave === 'secretaria' ? 'secretaria' : 'investigacion'));
+        $sufijo = match ($clave) {
+            'secretaria' => 'secretaria',
+            'titulacion' => 'titulacion',
+            default => 'investigacion',
+        };
+
+        return config('services.titulacion.correo_'.$sufijo);
     }
 
     /**

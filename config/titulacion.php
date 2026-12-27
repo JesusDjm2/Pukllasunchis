@@ -12,11 +12,10 @@
 
 return [
     /*
-     * Revisión de originalidad (Turnitin) desde la intranet del alumno: APAGADA por ahora (12/11). Los alumnos
-     * siguen con el formulario de Google; la bandeja de Investigación (importar y atender) funciona igual.
-     * Para encenderla: TITULACION_ORIGINALIDAD_ALUMNOS=true en el .env.
+     * Revisión de originalidad (Turnitin) desde la intranet del alumno.
+     * Para volver al formulario de Google sin subir código: TITULACION_ORIGINALIDAD_ALUMNOS=false en el .env.
      */
-    'originalidad_alumnos' => (bool) env('TITULACION_ORIGINALIDAD_ALUMNOS', false),
+    'originalidad_alumnos' => (bool) env('TITULACION_ORIGINALIDAD_ALUMNOS', true),
 
     /*
      * Revisión del TI por asesor/a (cód. 15) desde la intranet del alumno: PUBLICADA el 27/11/2026 (tarjeta en la
@@ -26,10 +25,36 @@ return [
     'revision_ti_alumnos' => (bool) env('TITULACION_REVISION_TI_ALUMNOS', true),
 
     /*
+     * Solicitud de revisión de Tesis por Docentes Dictaminantes (cód. 32) desde la intranet del alumno.
+     */
+    'revision_tesis_alumnos' => (bool) env('TITULACION_REVISION_TESIS_ALUMNOS', true),
+
+    /*
      * Solicitud de fecha de exposición pública del TI (cód. 55) desde la intranet del alumno.
      * Para volver al formulario de Google sin subir código: TITULACION_FECHA_EXPOSICION_ALUMNOS=false en el .env.
      */
     'fecha_exposicion_alumnos' => (bool) env('TITULACION_FECHA_EXPOSICION_ALUMNOS', true),
+
+    /*
+     * Solicitud de fecha y hora de sustentación de Tesis (cód. 21) desde la intranet del alumno.
+     * Para desactivar sin subir código: TITULACION_FECHA_SUSTENTACION_ALUMNOS=false en el .env.
+     */
+    'fecha_sustentacion_alumnos' => (bool) env('TITULACION_FECHA_SUSTENTACION_ALUMNOS', true),
+
+    /*
+     * Solicitud de R.D. de aprobación del TI (cód. 17) desde la intranet del alumno.
+     */
+    'rd_ti_alumnos' => (bool) env('TITULACION_RD_TI_ALUMNOS', true),
+
+    /*
+     * Solicitud de R.D. de aprobación de sustentación de Tesis (cód. 33) desde la intranet del alumno.
+     */
+    'rd_tesis_alumnos' => (bool) env('TITULACION_RD_TESIS_ALUMNOS', true),
+
+    /*
+     * Solicitud de registro en el Repositorio Institucional Digital (cód. 19) desde la intranet del alumno.
+     */
+    'repositorio_ti_alumnos' => (bool) env('TITULACION_REPOSITORIO_TI_ALUMNOS', true),
 
     'guias' => [
         'pti' => env('TITULACION_GUIA_PTI'),
@@ -83,7 +108,7 @@ return [
 
         // ── Fase 2 · TI (Grado de Bachiller) ──
         'carta_aplicacion' => [
-            'titulo' => 'Solicitar la carta de aplicación del TI',
+            'titulo' => 'Solicitar la carta de presentación del TI',
             'opcional' => 'Hazlo apenas tengas tu PTI aprobado, antes de aplicar tu investigación en la I.E.',
             'pago' => ['10.00', '31', 'Carta de presentación para INV'],
             'pasos' => [
@@ -91,7 +116,7 @@ return [
                 'Llena el formulario de tu Intranet con tu correo institucional y adjunta tu boleta electrónica.',
             ],
             // Formulario propio del sistema (06/11); reemplaza al de Google.
-            'formulario' => ['Solicitar carta de aplicación', 'mi-titulacion.carta'],
+            'formulario' => ['Solicitar carta de presentación', 'mi-titulacion.carta'],
             'adjuntar' => ['Boleta electrónica oficial de la EESPP (no voucher de ventanilla)'],
             'resultado' => 'Recibirás la carta de presentación y una carta modelo de aceptación por correo institucional y en tu intranet.',
             'plazo' => 'Hasta 3 días hábiles.',
@@ -164,7 +189,9 @@ return [
                 'Después de aprobar tu exposición, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de aprobación de TI y adjunta los documentos.',
             ],
-            'formulario' => ['Formulario de aprobación de TI', 'https://docs.google.com/forms/d/e/1FAIpQLSeGQ3XQAjWD2IPRUQnHIGfreOzNmgs-GceyKXgaGPsRg4EngQ/viewform'],
+            'formulario' => env('TITULACION_RD_TI_ALUMNOS', true)
+                ? ['Formulario de aprobación de TI', 'mi-titulacion.rd-ti']
+                : ['Formulario de aprobación de TI', 'https://docs.google.com/forms/d/e/1FAIpQLSeGQ3XQAjWD2IPRUQnHIGfreOzNmgs-GceyKXgaGPsRg4EngQ/viewform'],
             'adjuntar' => [
                 'Informe de TI Apto en PDF',
                 'Acta de aprobación de exposición de TI en PDF',
@@ -196,7 +223,9 @@ return [
                 ['Autorización de registro en repositorio (.docx)', 'pdf/Autorizacion-Puklla.docx'],
                 ['Declaración jurada de autenticidad (.docx)', 'pdf/Declaración-jurada-de-autenticidad.docx'],
             ],
-            'formulario' => ['Formulario de registro en repositorio', 'https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform'],
+            'formulario' => env('TITULACION_REPOSITORIO_TI_ALUMNOS', true)
+                ? ['Formulario de registro en repositorio', 'mi-titulacion.repositorio-ti']
+                : ['Formulario de registro en repositorio', 'https://docs.google.com/forms/d/e/1FAIpQLScT8tet1JGXD9XT8psVS5XR15L4gdwZsVwGktL5Bbl4eSoRjQ/viewform'],
             'adjuntar' => [
                 'Enlace a la versión final del TI en Word',
                 'Autorización de depósito en repositorio en Word',
@@ -265,7 +294,9 @@ return [
                 'Con tu reporte Turnitin aprobado (≤ 20 %), haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de revisión por dictaminantes adjuntando tu tesis, reporte Turnitin y boleta.',
             ],
-            'formulario' => ['Solicitar revisión de dictaminantes', 'https://docs.google.com/forms/d/e/1FAIpQLSfU1nSpAs5WnyxP6rcmsQ8DIZlwetYSLyWRTqJ1srFtVCo5HQ/viewform'],
+            'formulario' => env('TITULACION_REVISION_TESIS_ALUMNOS', true)
+                ? ['Solicitar revisión de dictaminantes', 'mi-titulacion.revision-tesis']
+                : ['Solicitar revisión de dictaminantes', 'https://docs.google.com/forms/d/e/1FAIpQLSfU1nSpAs5WnyxP6rcmsQ8DIZlwetYSLyWRTqJ1srFtVCo5HQ/viewform'],
             'adjuntar' => [
                 'Tesis completa en Word (.docx)',
                 'Reporte de originalidad Turnitin adjunto (≤ 20 % de similitud)',
@@ -281,7 +312,9 @@ return [
                 'Con tu Informe de Tesis Apta y tu Constancia SUNEDU de Bachiller, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de solicitud de fecha de sustentación y adjunta todos los documentos.',
             ],
-            'formulario' => ['Solicitar fecha de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSf4DRlwjTV-vK5FVud94tUxTHi8h61brejjn9bzxBpv7ouqpQ/viewform'],
+            'formulario' => env('TITULACION_FECHA_SUSTENTACION_ALUMNOS', true)
+                ? ['Solicitar fecha de sustentación', 'mi-titulacion.fecha-sustentacion']
+                : ['Solicitar fecha de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSf4DRlwjTV-vK5FVud94tUxTHi8h61brejjn9bzxBpv7ouqpQ/viewform'],
             'adjuntar' => [
                 'Informe de Tesis Apta (Word o PDF)',
                 'Reporte Turnitin aprobado (≤ 20 %)',
@@ -298,7 +331,9 @@ return [
                 'Tras aprobar tu sustentación, haz el pago ordinario en Caja Cusco.',
                 'Llena el formulario de solicitud de R.D. adjuntando el acta de sustentación, informe y boleta.',
             ],
-            'formulario' => ['Solicitar R.D. de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSc8k02uEAuRt9OdrGpj1Xe6OIBdXXCZ2j7pNToBxhdktq_smQ/viewform'],
+            'formulario' => env('TITULACION_RD_TESIS_ALUMNOS', true)
+                ? ['Solicitar R.D. de sustentación', 'mi-titulacion.rd-tesis']
+                : ['Solicitar R.D. de sustentación', 'https://docs.google.com/forms/d/e/1FAIpQLSc8k02uEAuRt9OdrGpj1Xe6OIBdXXCZ2j7pNToBxhdktq_smQ/viewform'],
             'adjuntar' => [
                 'Acta oficial de sustentación firmada por el jurado',
                 'Informe de Tesis Apta',

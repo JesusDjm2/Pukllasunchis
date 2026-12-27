@@ -235,6 +235,7 @@ class MiSolicitudAmpliacionPtiController extends Controller
                 'rd_pti_actual' => $seguimiento->pti?->rd_pti,
             ],
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
 
         try {
             $destinatarios = AreasTitulacion::destinatarios([AreasTitulacion::SECRETARIA]);
@@ -247,7 +248,7 @@ class MiSolicitudAmpliacionPtiController extends Controller
         }
 
         return redirect()->route('mi-titulacion.ampliacion-pti')
-            ->with('success', 'Tu solicitud de ampliación de plazo fue enviada con éxito. Secretaría General evaluará tu justificativo y pago; recibirás aquí y en tu correo institucional la R.D. de prórroga.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud de ampliación de plazo fue enviada con éxito. Secretaría General evaluará tu justificativo y pago; recibirás aquí y en tu correo institucional la R.D. de prórroga.'));
     }
 
     public function archivo(Request $request, Solicitud $solicitud, string $cual, int $n)

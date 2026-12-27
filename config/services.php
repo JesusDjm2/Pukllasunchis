@@ -77,5 +77,7 @@ return [
         'correo_secretaria' => env('TITULACION_CORREO_SECRETARIA', 'eespp@pukllasunchis.org'),
         // Área de Investigación: remitente de sus correos y destino de sus respuestas.
         'correo_investigacion' => env('TITULACION_CORREO_INVESTIGACION', 'u.investigacion.eesp@pukllavirtual.edu.pe'),
+        // Titulación (Turnitin): remitente exclusivo para respuestas de Revisión de Originalidad.
+        'correo_titulacion' => env('TITULACION_CORREO_TITULACION', 'titulacion@pukllavirtual.edu.pe'),
     ],
 ];

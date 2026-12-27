@@ -110,6 +110,16 @@
                                                     </select>
                                                     @error('beca')<div class="invalid-feedback">{{ $message }}</div>@enderror
                                                 </div>
+                                                @if (auth()->user()?->hasRole('super-admin'))
+                                                    <div class="col-md-3 mb-2">
+                                                        <label for="admin_exonerado_pago" class="small font-weight-bold">¿Exonerado de pagos?:</label>
+                                                        <select name="exonerado_pago" id="admin_exonerado_pago" class="form-control form-control-sm @error('exonerado_pago') is-invalid @enderror">
+                                                            <option value="0" {{ (int) old('exonerado_pago', $usuarioEstudiante?->exonerado_pago ?? 0) === 0 ? 'selected' : '' }}>No</option>
+                                                            <option value="1" {{ (int) old('exonerado_pago', $usuarioEstudiante?->exonerado_pago ?? 0) === 1 ? 'selected' : '' }}>Sí (Exonerado como beca)</option>
+                                                        </select>
+                                                        @error('exonerado_pago')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                                    </div>
+                                                @endif
                                                 <div class="col-md-3 mb-2">
                                                     <label for="admin_programa_selector" class="small font-weight-bold">Programa:</label>
                                                     <select name="programa_id" id="admin_programa_selector" class="form-control form-control-sm @error('programa_id') is-invalid @enderror">

@@ -10,8 +10,9 @@
     $v = fn ($campo) => old($campo, $valores[$campo] ?? '');
     $estado = $ultima?->estado;
     [$codigo, $monto, $concepto] = Solicitud::PAGO_FECHA_EXPOSICION;
-    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada');
-    $formPlegado = $tiAbierto && $ultima && $estado === 'atendida';
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $reenvioHabilitado);
+    $formPlegado = $tiAbierto && $ultima && $estado === 'atendida' && ! $reenvioHabilitado;
     $fechaAsig = $ultima?->datos['fecha_exposicion'] ?? null;
     $horaAsig = $ultima?->datos['hora_exposicion'] ?? null;
 @endphp
@@ -38,12 +39,13 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
     @unless ($tiAbierto)
-        <div class="al-aviso is-warn"><i class="fas fa-lock"></i><div><strong>Todavía no puedes solicitar la fecha de exposición.</strong> El Trabajo de Investigación se abre cuando Secretaría aprueba tu Carta de aceptación de la Institución Educativa.
-            <a href="{{ route('mi-titulacion.carta') }}">Ver mi carta de aceptación</a></div></div>
+        <div class="al-aviso is-warn"><i class="fas fa-lock"></i><div><strong>Todavía no puedes solicitar la fecha de exposición.</strong> El Trabajo de Investigación se abre cuando Secretaría aprueba tu Carta de presentación para la Institución Educativa.
+            <a href="{{ route('mi-titulacion.carta') }}">Ver mi carta de presentación</a></div></div>
     @endunless
 
     {{-- ── Última solicitud ── --}}
@@ -194,6 +196,9 @@
                             <input type="url" name="link_tesis" class="al-campo @error('link_tesis') is-invalid @enderror" value="{{ $v('link_tesis') }}" required maxlength="1000" placeholder="https://docs.google.com/document/d/...">
                             <span class="cr-ayuda">Asegúrate de abrir el permiso para todos (cualquier usuario con el enlace).</span>
                         </label>
+                        <div class="al-form-ancho">
+                            @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-1 mb-0'])
+                        </div>
                         <label class="al-form-ancho">
                             Anexo 5: Link de tu carpeta en Drive con videos y fotos de la investigación <span class="cr-req">*</span>
                             <input type="url" name="link_anexo5" class="al-campo @error('link_anexo5') is-invalid @enderror" value="{{ $v('link_anexo5') }}" required maxlength="1000" placeholder="https://drive.google.com/drive/folders/...">
@@ -203,22 +208,26 @@
 
                     <hr class="my-4">
 
-                    <div class="al-form-grid">
-                        <label class="al-form-ancho">
-                            Número de boleta electrónica oficial <span class="cr-req">*</span>
-                            <small class="ml-1"><a href="#" data-toggle="modal" data-target="#modalEjemploBoleta" data-bs-toggle="modal" data-bs-target="#modalEjemploBoleta"><i class="fas fa-image"></i> Ver ejemplo de dónde está el número</a></small>
-                            <input type="text" name="numero_boleta" class="al-campo @error('numero_boleta') is-invalid @enderror" value="{{ $v('numero_boleta') }}" required maxlength="60" placeholder="Ej.: BB02-000073">
-                            <span class="cr-ayuda">Cada boleta electrónica puede usarse una sola vez en el sistema.</span>
-                        </label>
-                    </div>
+                    @if (! empty($exoneradoBeca))
+                        @include('titulacion._aviso_beca_exonerado')
+                    @else
+                        <div class="al-form-grid">
+                            <label class="al-form-ancho">
+                                Número de boleta electrónica oficial <span class="cr-req">*</span>
+                                <small class="ml-1"><a href="#" data-toggle="modal" data-target="#modalEjemploBoleta" data-bs-toggle="modal" data-bs-target="#modalEjemploBoleta"><i class="fas fa-image"></i> Ver ejemplo de dónde está el número</a></small>
+                                <input type="text" name="numero_boleta" class="al-campo @error('numero_boleta') is-invalid @enderror" value="{{ $v('numero_boleta') }}" required maxlength="60" placeholder="Ej.: BB02-000073">
+                                <span class="cr-ayuda">Cada boleta electrónica puede usarse una sola vez en el sistema.</span>
+                            </label>
+                        </div>
 
-                    <label class="cr-archivo js-fe-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5">
-                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto"><strong>Boleta electrónica oficial por Fecha de Exposición de TI <span class="cr-req">*</span></strong><small class="js-fe-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Adjunta la boleta electrónica emitida por la EESPP (llega a tu correo en 2 días hábiles); <u>no vale el voucher de ventanilla</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
-                    </label>
-                    @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
-                    @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                        <label class="cr-archivo js-fe-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5">
+                            <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
+                            <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
+                            <span class="cr-archivo-texto"><strong>Boleta electrónica oficial por Fecha de Exposición de TI <span class="cr-req">*</span></strong><small class="js-fe-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Adjunta la boleta electrónica emitida por la EESPP (llega a tu correo en 2 días hábiles); <u>no vale el voucher de ventanilla</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
+                        </label>
+                        @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
+                        @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                    @endif
                 </div>
             </div>
 

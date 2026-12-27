@@ -2,6 +2,7 @@
      Paso 1: subir el Excel o CSV. Paso 2: vista previa (a quién se reconoció y cómo; nada se guarda). Paso 3: importar,
      sin correos. $cfg: kicker, titulo, sub, bandeja, ruta, estados. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Importar solicitudes — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')

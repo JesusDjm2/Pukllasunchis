@@ -71,9 +71,12 @@ class AlumnoController extends Controller
             // Sin proceso todavía pero ya en edad de iniciarlo (Ciclo IX+): se le muestra la guía.
             $guiaTitulacion = ! $seguimientoTitulacion && $usuario && \App\Http\Controllers\Titulacion\TitulacionController::puedeIniciar($usuario);
 
+            $progresoLenguaIndigena = \App\Services\Alumno\ProgresoLenguaIndigena::para($alumno, $periodoActual, $cursosDelAlumno);
+
             return view('alumnos.vistasAlumnos.index', compact(
                 'alumno', 'usuario', 'periodoActual', 'yaMatriculado', 'cursosDelAlumno',
-                'misTutorias', 'misSugerencias', 'seguimientoTitulacion', 'guiaTitulacion'
+                'misTutorias', 'misSugerencias', 'seguimientoTitulacion', 'guiaTitulacion',
+                'progresoLenguaIndigena'
             ));
         } else {
             return view('alumnos.vistasAlumnos.index');
@@ -447,6 +450,7 @@ class AlumnoController extends Controller
                 'email' => ['nullable', 'email', 'max:255', \Illuminate\Validation\Rule::unique('users', 'email')->ignore($user?->id ?? 0)],
                 'condicion' => 'nullable|string|max:40',
                 'beca' => 'nullable|boolean',
+                'exonerado_pago' => 'nullable|boolean',
                 'programa_id' => 'nullable|exists:programas,id',
                 'ciclo_id' => 'nullable|exists:ciclos,id',
                 'password' => 'nullable|string|min:7',
@@ -501,6 +505,9 @@ class AlumnoController extends Controller
                 if ($request->filled('email')) $user->email = $request->input('email');
                 if ($request->has('condicion')) $user->condicion = $request->input('condicion');
                 if ($request->has('beca')) $user->beca = (int) $request->input('beca');
+                if (auth()->user()?->hasRole('super-admin') && $request->has('exonerado_pago')) {
+                    $user->exonerado_pago = (bool) $request->input('exonerado_pago');
+                }
                 if ($request->filled('programa_id')) $user->programa_id = (int) $request->input('programa_id');
                 if ($request->filled('ciclo_id')) $user->ciclo_id = (int) $request->input('ciclo_id');
                 if ($request->filled('password')) $user->password = Hash::make($request->input('password'));
@@ -513,15 +520,17 @@ class AlumnoController extends Controller
                 $user->save();
             }
 
-            // 2. Actualizar ficha Alumno
+            // 2. Actualizar ficha Alumno (las columnas NOT NULL de alumnos no aceptan null cuando llegan vacías)
             $campos = [
                 'numero', 'numero_referencia', 'fecha_nacimiento', 'genero',
-                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion'
+                'trabajas', 'departamento', 'provincia', 'distrito', 'direccion',
             ];
+            $noNulos = ['numero', 'numero_referencia', 'trabajas', 'direccion'];
             $alumnoData = [];
             foreach ($campos as $c) {
                 if ($request->has($c)) {
-                    $alumnoData[$c] = $request->input($c);
+                    $val = $request->input($c);
+                    $alumnoData[$c] = in_array($c, $noNulos, true) ? ($val ?? '') : $val;
                 }
             }
             if ($request->has('num_hijos')) {
@@ -663,7 +672,7 @@ class AlumnoController extends Controller
             ? $alumno->matriculas()->where('periodo_actual_id', $periodoActual->id)->first()
             : null;
 
-        $esBecado = (bool) auth()->user()->beca;
+        $esBecado = (bool) (auth()->user()->beca || auth()->user()->exonerado_pago);
 
         $rules = [
             'foto'               => 'nullable|image|mimes:jpg,jpeg,png,webp|max:3048',

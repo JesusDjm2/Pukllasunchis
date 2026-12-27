@@ -3,7 +3,7 @@
 {{-- Texto de Secretaría tal cual (ya trae su saludo «Estimados/as:»). --}}
 {!! nl2br(e($carta->observacion)) !!}
 
-**Adjuntos:** Carta de Presentación (Word) y modelo de Carta de Aceptación (Word). También puede descargarlos desde su intranet.
+**Adjuntos:** Carta de Presentación (PDF) y modelo de Carta de Aceptación (PDF). También puede descargarlos desde su intranet.
 @else
 {{ $saludo }}:
 

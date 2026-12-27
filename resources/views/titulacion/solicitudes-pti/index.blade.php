@@ -2,6 +2,7 @@
      de Google (importadas); Investigación atiende cada una iniciando el proceso desde la solicitud. Mismo
      diseño que los registros de cartas de aceptación (css/pk-titulacion.css, clases tl-* y ca-*). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Solicitudes de PTI — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -246,6 +247,31 @@
                                                         </form>
                                                     </details>
                                                 @endif
+                                            @endif
+                                            @if ($puedeIniciar)
+                                                <span class="ca-lateral__titulo mt-2">Cambiar estado</span>
+                                                <form method="POST" action="{{ route('titulacion.solicitudes-pti.estado', $r->id) }}" class="mt-1">
+                                                    @csrf
+                                                    <div class="d-flex flex-wrap" style="gap:.35rem;">
+                                                        <button type="submit" name="estado" value="recibida" class="btn btn-sm {{ $r->estado === 'recibida' ? 'btn-secondary' : 'btn-outline-secondary' }}">
+                                                            Por atender
+                                                        </button>
+                                                        <button type="submit" name="estado" value="atendida" class="btn btn-sm {{ $r->estado === 'atendida' ? 'btn-success' : 'btn-outline-success' }}">
+                                                            Atendida
+                                                        </button>
+                                                        <button type="button" class="btn btn-sm {{ $r->estado === 'observada' ? 'btn-warning' : 'btn-outline-warning' }}"
+                                                                onclick="var b=document.getElementById('{{ $idFila }}-obs-box');b.hidden=false;b.querySelector('textarea').focus();">
+                                                            Observada
+                                                        </button>
+                                                    </div>
+                                                    <div id="{{ $idFila }}-obs-box" class="mt-2" @if ($r->estado !== 'observada') hidden @endif>
+                                                        <textarea name="observacion" rows="2" maxlength="1500" class="form-control form-control-sm mb-2" placeholder="Razón de la observación…">{{ $r->observacion }}</textarea>
+                                                        <button type="submit" name="estado" value="observada" class="btn btn-sm btn-warning"
+                                                                onclick="var ta=this.previousElementSibling;if(!ta.value.trim()){ta.setAttribute('required','required');ta.focus();}else{ta.removeAttribute('required');}">
+                                                            <i class="fas fa-check mr-1"></i>Guardar observación
+                                                        </button>
+                                                    </div>
+                                                </form>
                                             @endif
                                             @if ($fichaDe || $puedeEditar)
                                                 <div class="ca-enlaces">

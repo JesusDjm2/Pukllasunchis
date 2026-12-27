@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Models\Titulacion\Solicitud;
+use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\BandejasSolicitudes;
 use App\Services\Titulacion\ReconocerPersonas;
 use Illuminate\Http\Request;
@@ -25,7 +26,12 @@ class SolicitudesController extends Controller
         Solicitud::ORIGINALIDAD => 'titulacion.solicitudes-originalidad.index',
         Solicitud::AMPLIACION_PTI => 'titulacion.solicitudes-ampliacion.index',
         Solicitud::REVISION_TI => 'titulacion.solicitudes-revision-ti.index',
+        Solicitud::REVISION_TESIS => 'titulacion.solicitudes-revision-tesis.index',
         Solicitud::FECHA_EXPOSICION => 'titulacion.solicitudes-fecha-exposicion.index',
+        Solicitud::FECHA_SUSTENTACION => 'titulacion.solicitudes-fecha-sustentacion.index',
+        Solicitud::RD_TESIS => 'titulacion.solicitudes-rd-tesis.index',
+        Solicitud::RD_TI => 'titulacion.solicitudes-rd-ti.index',
+        Solicitud::REPOSITORIO_TI => 'titulacion.solicitudes-repositorio-ti.index',
     ];
 
     /** Integrantes que se pueden registrar en una solicitud. */
@@ -33,7 +39,18 @@ class SolicitudesController extends Controller
 
     public function index()
     {
-        return view('titulacion.solicitudes.index', ['pendientes' => BandejasSolicitudes::porAtender()]);
+        $pendientes = BandejasSolicitudes::porAtender();
+        $rdTiSolicitudes = $pendientes->where('tipo', 'rd-ti')->pluck('solicitud')->filter()->values();
+        [$rdsPorSolicitud, $destinatariosPorSolicitud] = SolicitudRdTiController::datosCorreoParaSolicitudes($rdTiSolicitudes);
+
+        return view('titulacion.solicitudes.index', [
+            'pendientes' => $pendientes,
+            'rdsPorSolicitud' => $rdsPorSolicitud,
+            'destinatariosPorSolicitud' => $destinatariosPorSolicitud,
+            'puedeAtenderRdTi' => AreasTitulacion::puedeRuta('titulacion.solicitudes-rd-ti.atender'),
+            'puedeCorreoRdTi' => AreasTitulacion::puedeRuta('titulacion.solicitudes-rd-ti.correo'),
+            'puedeEditar' => AreasTitulacion::puedeRuta('titulacion.solicitudes.editar'),
+        ]);
     }
 
     public function editar(Solicitud $solicitud)
@@ -141,5 +158,17 @@ class SolicitudesController extends Controller
 
         return redirect()->to(route(self::BANDEJAS[$solicitud->tipo], ['resaltar' => $solicitud->id]))
             ->with('success', 'Solicitud actualizada ('.count($cambiados).' '.(count($cambiados) === 1 ? 'dato' : 'datos').'). No se envió ningún aviso.');
+    }
+
+    /** Secretaría habilita que el estudiante pueda volver a enviar una solicitud ya atendida/observada, sin perder el historial. */
+    public function habilitarReenvio(Request $request, Solicitud $solicitud)
+    {
+        if ($solicitud->estado === 'recibida') {
+            return back()->with('error', 'Esta solicitud aún está pendiente por atender; no necesita habilitar un nuevo envío.');
+        }
+        $data = $request->validate(['motivo' => 'nullable|string|max:500']);
+        \App\Services\Titulacion\ReenvioSolicitud::habilitarSolicitud($solicitud, $request->user(), $data['motivo'] ?? null);
+
+        return back()->with('success', 'Se habilitó un nuevo envío para el estudiante. La solicitud anterior y sus documentos/RD previos se conservan en el historial.');
     }
 }

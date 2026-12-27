@@ -5,7 +5,7 @@
     $pendientesBandeja = BandejasSolicitudes::pendientes();
     $enPorAtender = request()->routeIs('titulacion.solicitudes.index');
 @endphp
-<nav class="al-tabs" aria-label="Solicitudes de titulación">
+<nav class="al-tabs tl-sol-tabs" aria-label="Solicitudes de titulación">
     <a class="al-tab {{ $enPorAtender ? 'is-activa' : '' }}" href="{{ route('titulacion.solicitudes.index') }}" @if ($enPorAtender) aria-current="page" @endif>
         <i class="fas fa-inbox"></i> Por atender
         @if (array_sum($pendientesBandeja))<span class="al-tab-marca">{{ array_sum($pendientesBandeja) }}</span>@endif
@@ -18,3 +18,11 @@
         </a>
     @endforeach
 </nav>
+<script>
+    (function () {
+        var activa = document.querySelector('.tl-sol-tabs .al-tab.is-activa');
+        if (activa && activa.scrollIntoView) {
+            activa.scrollIntoView({ inline: 'center', block: 'nearest' });
+        }
+    })();
+</script>

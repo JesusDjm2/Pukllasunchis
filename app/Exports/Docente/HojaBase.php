@@ -4,6 +4,7 @@ namespace App\Exports\Docente;
 
 use App\Models\Docente;
 use App\Models\PeriodoActual;
+use App\Models\PeriodoActualPpd;
 use Maatwebsite\Excel\Concerns\FromArray;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithProperties;
@@ -55,7 +56,7 @@ abstract class HojaBase implements FromArray, WithEvents, WithTitle, WithPropert
         'previo al inicio' => 'DC3545',
     ];
 
-    public function __construct(protected Docente $docente, protected ?PeriodoActual $periodo, protected array $c) {}
+    public function __construct(protected Docente $docente, protected PeriodoActual|PeriodoActualPpd|null $periodo, protected array $c) {}
 
     public function array(): array
     {

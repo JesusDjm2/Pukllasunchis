@@ -2,6 +2,7 @@
      registra el resultado del asesor: Informe de TI apto (queda como «Informe ITI» del proceso) u observaciones
      (el grupo envía una segunda revisión). Mismo diseño compacto que las otras bandejas (css/pk-titulacion.css). --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Revisión de TI — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -124,6 +125,7 @@
                                 $pendiente = $r->estado === 'recibida';
                                 $documentos = $r->urls('archivo');
                                 $originalidad = $r->urls('originalidad');
+                                $reportesIa = $r->urls('reporte_ia');
                                 $comprobantes = $r->urls('comprobante');
                                 $fotos = $r->urls('fotos');
                                 $informe = $r->urls('informe');
@@ -183,7 +185,8 @@
                                 </td>
                                 <td class="ca-acciones">
                                     @if ($documentos)
-                                        <a href="{{ $documentos[0] }}" target="_blank" rel="noopener" class="btn btn-sm tp-btn tp-btn--claro" title="Abrir el Trabajo de Investigación"><i class="fas fa-file-word"></i></a>
+                                        @php $esEnlaceTi = empty(\App\Models\Titulacion\Solicitud::locales($r->archivo)); @endphp
+                                        <a href="{{ $documentos[0] }}" target="_blank" rel="noopener" class="btn btn-sm tp-btn tp-btn--claro" title="Abrir el Trabajo de Investigación"><i class="fas {{ $esEnlaceTi ? 'fa-external-link-alt' : 'fa-file-word' }}"></i></a>
                                     @endif
                                     <button type="button" class="btn btn-sm tp-btn {{ $pendiente && $puedeAtender ? '' : 'tp-btn--claro' }} js-ca-revisar" aria-expanded="{{ $resaltada ? 'true' : 'false' }}" aria-controls="{{ $idFila }}-det">
                                         <i class="fas fa-chevron-down mr-1"></i>{{ $pendiente && $puedeAtender ? 'Atender' : 'Ver' }}
@@ -208,6 +211,22 @@
                                             @if ($r->correo)<div><dt>Correo</dt><dd>{{ $r->correo }}</dd></div>@endif
                                             @if ($r->programa_estudios || $r->ciclo)<div><dt>Programa · ciclo</dt><dd>{{ collect([$r->programa_estudios, $r->ciclo, $r->datos['modalidad'] ?? null])->filter()->unique()->implode(' · ') }}</dd></div>@endif
                                             @if ($r->datos['domicilio'] ?? null)<div><dt>Domicilio</dt><dd>{{ $r->datos['domicilio'] }}</dd></div>@endif
+                                            @if (!empty($r->datos['envio_asesor']))
+                                                @php
+                                                    $ea = $r->datos['envio_asesor'];
+                                                    $eaOk = ($ea['estado'] ?? null) === 'ok';
+                                                @endphp
+                                                <div class="tp-carta-ancho">
+                                                    <dt>Correo al asesor/a</dt>
+                                                    <dd>
+                                                        <span class="ca-marca {{ $eaOk ? 'ca-marca--verde' : 'ca-marca--ambar' }}">
+                                                            <i class="fas {{ $eaOk ? 'fa-check' : 'fa-exclamation-triangle' }}"></i>
+                                                            {{ $eaOk ? 'Enviado correctamente' : 'Requiere atención' }}
+                                                        </span>
+                                                        <small class="d-block mt-1 text-muted">{{ $ea['resumen'] ?? '' }}</small>
+                                                    </dd>
+                                                </div>
+                                            @endif
                                             @if ($r->origen === 'formulario')
                                                 <div class="tp-carta-ancho"><dt>Origen</dt><dd><small>Formulario de Google · hoja «{{ $r->datos['hoja'] ?? '—' }}», fila {{ $r->datos['fila'] ?? '—' }} · reconocida por {{ Str::lower(\App\Services\Titulacion\ReconocerPersonas::METODOS[$r->datos['reconocido_por'] ?? ''] ?? '—') }}.
                                                     @if (($r->datos['atendida_fuera'] ?? null) === 'avance') Se da por atendida porque ya tiene su informe ITI o avanzó a un paso posterior. @elseif (($r->datos['atendida_fuera'] ?? null) === 'antigua') Se da por atendida por su antigüedad. @endif
@@ -218,9 +237,11 @@
                                         <div class="ca-lateral">
                                             <span class="ca-lateral__titulo">Anexos</span>
                                             <div class="ca-anexos">
-                                                @foreach ($documentos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-file-word"></i>TI en Word{{ count($documentos) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @php $esEnlaceTi = empty(\App\Models\Titulacion\Solicitud::locales($r->archivo)); @endphp
+                                                @foreach ($documentos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas {{ $esEnlaceTi ? 'fa-external-link-alt' : 'fa-file-word' }}"></i>{{ $esEnlaceTi ? 'Enlace del TI' : 'TI en Word' }}{{ count($documentos) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                                 @foreach ($originalidad as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-spell-check"></i>Originalidad{{ count($originalidad) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
-                                                @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @foreach ($reportesIa as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-robot"></i>Reporte IA{{ count($reportesIa) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}{{ !empty($r->datos['comprobante_reutilizado']) ? ' (1.ª rev.)' : '' }}</a>@endforeach
                                                 @foreach (Solicitud::enlaces($r->datos['tesis_word'] ?? null) as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo" title="Lo pedía el formulario antiguo"><i class="fas fa-file-word"></i>Tesis (antiguo)</a>@endforeach
                                                 @foreach (Solicitud::enlaces($r->datos['carta_ie'] ?? null) as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo" title="Lo pedía el formulario antiguo"><i class="fas fa-envelope-open-text"></i>Carta IE (antiguo)</a>@endforeach
                                             </div>

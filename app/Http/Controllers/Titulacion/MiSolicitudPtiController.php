@@ -36,23 +36,26 @@ class MiSolicitudPtiController extends Controller
         $ptiVencido = (bool) ($ptiActual && $ptiActual->estaVencido());
 
         $ultima = Solicitud::ptiDe($user)->first();
-        // Si la última solicitud atendida correspondía al PTI anterior ya vencido, permitimos un nuevo formulario:
-        $solicitudMostrada = ($ptiVencido && $ultima?->estado === 'atendida') ? null : $ultima;
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        // Si la última solicitud atendida correspondía al PTI anterior ya vencido, o Secretaría habilitó reenvío, abrimos un nuevo formulario:
+        $solicitudMostrada = (($ptiVencido || $reenvioHabilitado) && $ultima?->estado === 'atendida') ? null : $ultima;
 
         $valores = $this->valoresIniciales($user);
-        // Al corregir una observada, se parte de lo que ya escribió.
-        if ($solicitudMostrada?->estado === 'observada') {
-            $nombres = $solicitudMostrada->nombresIntegrantes();
+        // Al corregir una observada o reenviar por Secretaría, se parte de lo que ya escribió.
+        $baseValores = $solicitudMostrada?->estado === 'observada' ? $solicitudMostrada : ($reenvioHabilitado ? $ultima : null);
+        if ($baseValores) {
+            $nombres = $baseValores->nombresIntegrantes();
             $valores = array_merge($valores, [
                 'integrante2' => $nombres[1] ?? '', 'integrante3' => $nombres[2] ?? '',
-                'celulares' => $solicitudMostrada->celulares, 'titulo' => $solicitudMostrada->titulo,
-                'area' => $solicitudMostrada->datos['area'] ?? '', 'linea' => $solicitudMostrada->datos['linea'] ?? '',
-            ], array_filter(['programa_estudios' => $solicitudMostrada->programa_estudios, 'ciclo' => $solicitudMostrada->ciclo]), $this->fijos($user));
+                'celulares' => $baseValores->celulares, 'titulo' => $baseValores->titulo,
+                'area' => $baseValores->datos['area'] ?? '', 'linea' => $baseValores->datos['linea'] ?? '',
+            ], array_filter(['programa_estudios' => $baseValores->programa_estudios, 'ciclo' => $baseValores->ciclo]), $this->fijos($user));
         }
 
         return view('titulacion.solicitud-pti.solicitar', [
             'user' => $user,
             'ultima' => $solicitudMostrada,
+            'reenvioHabilitado' => $reenvioHabilitado,
             'ptiVencido' => $ptiVencido,
             'valores' => $valores,
             'fijos' => $this->fijos($user),
@@ -74,7 +77,8 @@ class MiSolicitudPtiController extends Controller
         $ptiVencido = (bool) ($ptiActual && $ptiActual->estaVencido());
 
         $ultima = Solicitud::ptiDe($user)->first();
-        $bloquear = $ultima && $ultima->estado !== 'observada' && ! ($ptiVencido && $ultima->estado === 'atendida');
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        $bloquear = $ultima && $ultima->estado !== 'observada' && ! (($ptiVencido || $reenvioHabilitado) && $ultima->estado === 'atendida');
         if ($bloquear) {
             $msg = $ultima->estado === 'atendida'
                 ? 'Tu solicitud de PTI ya fue atendida: no necesitas volver a enviarla.'
@@ -140,10 +144,11 @@ class MiSolicitudPtiController extends Controller
             'archivo' => $archivo, 'comprobante' => $comprobantes, 'declaracion' => true,
             'estado' => 'recibida', 'origen' => 'sistema',
         ]);
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarSolicitud($ultima);
         $this->avisarInvestigacion($solicitud, $user);
 
         return redirect()->route('mi-titulacion.solicitud-pti')
-            ->with('success', 'Tu solicitud fue enviada. El Área de Investigación revisará tu PTI y tu comprobante; verás aquí y en tu intranet cuando se inicie tu proceso.');
+            ->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio('Tu solicitud fue enviada. El Área de Investigación revisará tu PTI y tu comprobante; verás aquí y en tu intranet cuando se inicie tu proceso.'));
     }
 
     /** Archivos de una solicitud de titulación (documento, comprobante o reporte): personal de Titulación o quien figura en ella. */
@@ -154,15 +159,35 @@ class MiSolicitudPtiController extends Controller
         $nombre = Solicitud::locales($solicitud->valorArchivo($cual))[$n] ?? null;
         abort_unless($nombre && Storage::disk('local')->exists(Solicitud::CARPETA.'/'.$nombre), 404);
         $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-        $documento = [Solicitud::PTI => 'PTI', Solicitud::REVISION_TI => 'Trabajo de Investigacion', Solicitud::FECHA_EXPOSICION => 'Informe de TI apto'][$solicitud->tipo] ?? 'Documento';
-        $titulo = (['archivo' => $documento, 'comprobante' => 'Comprobante', 'reporte' => 'Reporte de originalidad', 'originalidad' => 'Reporte de originalidad', 'fotos' => 'Foto', 'informe' => 'Informe de revision del TI', 'diapositivas' => 'Diapositivas de exposicion'][$cual] ?? 'Archivo').' - '.Str::ascii(Str::limit(self::nombre($solicitud->solicitante ?? $user), 50, '')).'.'.$ext;
+        $documento = [
+            Solicitud::PTI => 'PTI',
+            Solicitud::REVISION_TI => 'Trabajo de Investigacion',
+            Solicitud::FECHA_EXPOSICION => 'Informe de TI apto',
+            Solicitud::RD_TI => 'Informe de TI apto',
+            Solicitud::REPOSITORIO_TI => 'Trabajo de Investigacion',
+        ][$solicitud->tipo] ?? 'Documento';
+        $titulo = ([
+            'archivo' => $documento,
+            'comprobante' => 'Comprobante',
+            'reporte' => 'Reporte de originalidad',
+            'originalidad' => 'Reporte de originalidad',
+            'reporte_ia' => 'Reporte de IA',
+            'fotos' => 'Foto',
+            'informe' => 'Informe de revision del TI',
+            'diapositivas' => 'Diapositivas de exposicion',
+            'acta_ti' => 'Acta de aprobacion de TI',
+            'autorizacion' => 'Autorizacion de repositorio',
+            'declaracion_autenticidad' => 'Declaracion jurada de autenticidad',
+        ][$cual] ?? 'Archivo').' - '.Str::ascii(Str::limit(self::nombre($solicitud->solicitante ?? $user), 50, '')).'.'.$ext;
         $tipos = ['pdf' => 'application/pdf', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg',
             'doc' => 'application/msword', 'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
             'ppt' => 'application/vnd.ms-powerpoint', 'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation'];
 
+        $forzarDescarga = $request->boolean('descargar') || in_array($ext, ['doc', 'docx', 'ppt', 'pptx'], true);
+
         return response()->file(Storage::disk('local')->path(Solicitud::CARPETA.'/'.$nombre), [
             'Content-Type' => $tipos[$ext] ?? 'application/octet-stream',
-            'Content-Disposition' => (in_array($ext, ['doc', 'docx', 'ppt', 'pptx'], true) ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $titulo).'"',
+            'Content-Disposition' => ($forzarDescarga ? 'attachment' : 'inline').'; filename="'.str_replace('"', '', $titulo).'"',
         ]);
     }
 
@@ -174,9 +199,12 @@ class MiSolicitudPtiController extends Controller
      */
     private function noCorresponde(User $user)
     {
-        $ptiActual = $user->seguimientoTitulacion?->pti;
-        if ($ptiActual && ! $ptiActual->estaVencido()) {
-            return redirect(PanelDeUsuario::url($user).'#titulacion')->with('info', 'Tu proceso de titulación ya está iniciado: tu PTI está registrado.');
+        $seguimiento = $user->seguimientoTitulacion;
+        $ptiActual = $seguimiento?->pti;
+        $ptiAprobado = (bool) $seguimiento?->avance()->hitos['pti_aprobado']['logrado'];
+        $reenvioPti = \App\Services\Titulacion\ReenvioSolicitud::habilitado(Solicitud::ptiDe($user)->first());
+        if ($ptiAprobado && ! $ptiActual?->estaVencido() && ! $reenvioPti) {
+            return redirect(PanelDeUsuario::url($user).'#titulacion')->with('info', 'Tu proceso de titulación ya está iniciado: tu PTI está aprobado.');
         }
         if (PanelDeUsuario::esPersonal($user)) {
             return view('titulacion.carta.solo-estudiantes', [
@@ -184,7 +212,8 @@ class MiSolicitudPtiController extends Controller
                 'puedeRegistros' => $user->hasAnyRole(['super-admin', 'secretaria', 'gestor-titulacion']),
             ]);
         }
-        if ($motivo = InicioProcesoController::motivoNoPuede($user)) {
+        $motivo = InicioProcesoController::motivoNoPuede($user);
+        if ($motivo && $motivo !== InicioProcesoController::MOTIVO_YA_TIENE_PTI) {
             return view('titulacion.solicitud-pti.solicitar', [
                 'user' => $user, 'ultima' => null, 'valores' => [], 'fijos' => [], 'bloqueo' => $motivo,
                 'layout' => self::layout($user), 'alumno' => $user->alumno ?? $user->alumnoB, 'volver' => PanelDeUsuario::url($user),

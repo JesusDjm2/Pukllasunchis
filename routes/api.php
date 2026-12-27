@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\AdminFidController;
+use App\Http\Controllers\Admision\AdminFidController;
 use App\Http\Controllers\Api\AlumnoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BolsaTrabajoOfertaController;

@@ -3,6 +3,7 @@
      respuesta de aprobación (correo) u observa; Investigación solo los ve. ?resaltar={lote} (el aviso de la
      campanita) resalta y abre esa solicitud. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Cartas de aceptación — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -18,7 +19,7 @@
         <header class="tl-hero">
             <div class="tl-hero__texto">
                 <div class="tl-hero__kicker"><i class="fas fa-stamp"></i> Titulación · Solicitudes · Secretaría</div>
-                <h1 class="tl-hero__titulo">Cartas de aceptación</h1>
+                <h1 class="tl-hero__titulo">Cartas de presentación</h1>
                 <p class="tl-hero__sub">Solicitudes de los estudiantes para la Institución Educativa donde harán su investigación. Revise los datos y el comprobante y envíe la respuesta de aprobación (plazo: {{ CartaAceptacion::DIAS_RESPUESTA }} días hábiles).</p>
             </div>
             <div class="tl-hero__acciones">
@@ -216,10 +217,10 @@
                                                 <span class="tp-label d-block mt-3">Documentos enviados</span>
                                                 <a href="{{ route('mi-titulacion.carta.archivo', [$r->id, 'carta']) }}" class="tp-enlace mb-0 js-ca-ver" data-doc="carta"
                                                    data-carta-url="{{ route('mi-titulacion.carta.archivo', [$r->id, 'carta']) }}" data-modelo-url="{{ route('mi-titulacion.carta.archivo', [$r->id, 'modelo']) }}"
-                                                   data-titulo="{{ trim($s?->apellidos.', '.$s?->name, ', ') }}"><i class="far fa-file-word"></i><span>Carta de Presentación{{ $r->numero_carta ? " N° 0".\App\Services\Titulacion\CartaPresentacion::numero($r->numero_carta) : "" }}</span><i class="fas fa-eye"></i></a>
+                                                   data-titulo="{{ trim($s?->apellidos.', '.$s?->name, ', ') }}"><i class="far fa-file-pdf"></i><span>Carta de Presentación{{ $r->numero_carta ? " N° 0".\App\Services\Titulacion\CartaPresentacion::numero($r->numero_carta) : "" }}</span><i class="fas fa-eye"></i></a>
                                                 <a href="{{ route('mi-titulacion.carta.archivo', [$r->id, 'modelo']) }}" class="tp-enlace mt-2 mb-0 js-ca-ver" data-doc="modelo"
                                                    data-carta-url="{{ route('mi-titulacion.carta.archivo', [$r->id, 'carta']) }}" data-modelo-url="{{ route('mi-titulacion.carta.archivo', [$r->id, 'modelo']) }}"
-                                                   data-titulo="{{ trim($s?->apellidos.', '.$s?->name, ', ') }}"><i class="far fa-file-word"></i><span>Modelo de Carta de Aceptación</span><i class="fas fa-eye"></i></a>
+                                                   data-titulo="{{ trim($s?->apellidos.', '.$s?->name, ', ') }}"><i class="far fa-file-pdf"></i><span>Modelo de Carta de Aceptación</span><i class="fas fa-eye"></i></a>
                                             @endif
                                             @if ($r->seguimiento)
                                                 <a href="{{ route('titulacion.index', ['ver' => $r->seguimiento->user_id, 'tab' => 'proceso', 'paso' => 'pti_carta']) }}" class="ca-ficha"><i class="fas fa-user-graduate mr-1"></i>Abrir la ficha de titulación</a>
@@ -286,7 +287,7 @@
                                                 <div class="ca-paso"><span class="ca-paso__num">3</span><span class="ca-paso__txt">Revise los 2 documentos que se adjuntarán</span></div>
                                                 <div class="ca-docs">
                                                     <div class="ca-doc js-ca-doc-carta">
-                                                        <i class="far fa-file-word ca-doc__ico"></i>
+                                                        <i class="far fa-file-pdf ca-doc__ico"></i>
                                                         <div class="ca-doc__info">
                                                             <strong>Carta de Presentación N° 0<span class="js-ca-num">{{ $vc('numero_carta') }}</span>-<span class="js-ca-anio">{{ substr($vc('fecha_carta'), 0, 4) }}</span></strong>
                                                             <small>La emite la escuela y va dirigida al director(a) de la IE. Se llena con los datos del paso 2.</small>
@@ -294,18 +295,18 @@
                                                         </div>
                                                         <div class="ca-doc__botones">
                                                             <button type="button" class="btn btn-sm tp-btn js-ca-ver" data-doc="carta"><i class="fas fa-eye mr-1"></i>Ver</button>
-                                                            <button type="submit" name="accion" value="previa" class="btn btn-sm tp-btn tp-btn--claro js-ca-descargar" formnovalidate title="Descargar el Word lleno, sin enviar nada"><i class="fas fa-download"></i></button>
+                                                            <button type="submit" name="accion" value="previa" class="btn btn-sm tp-btn tp-btn--claro js-ca-descargar" formnovalidate title="Descargar el PDF lleno, sin enviar nada"><i class="fas fa-download"></i></button>
                                                         </div>
                                                     </div>
                                                     <div class="ca-doc">
-                                                        <i class="far fa-file-word ca-doc__ico"></i>
+                                                        <i class="far fa-file-pdf ca-doc__ico"></i>
                                                         <div class="ca-doc__info">
                                                             <strong>Modelo de Carta de Aceptación</strong>
-                                                            <small>Formato en blanco, igual para todos: lo llena y firma la IE. Es parte del expediente de titulación.</small>
+                                                            <small>Con los datos de la solicitud; la IE completa fecha y periodo, la firma y sella. Es parte del expediente de titulación.</small>
                                                         </div>
                                                         <div class="ca-doc__botones">
                                                             <button type="button" class="btn btn-sm tp-btn js-ca-ver" data-doc="modelo"><i class="fas fa-eye mr-1"></i>Ver</button>
-                                                            <a href="{{ $urlModelo }}" class="btn btn-sm tp-btn tp-btn--claro" title="Descargar el Word"><i class="fas fa-download"></i></a>
+                                                            <a href="{{ $urlModelo }}?descargar=1" class="btn btn-sm tp-btn tp-btn--claro" title="Descargar el PDF"><i class="fas fa-download"></i></a>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -322,7 +323,7 @@
                                                                 <small class="text-muted">—</small>
                                                             @endforelse
                                                         </div>
-                                                        <div><span>Adjuntos</span><i class="far fa-file-word"></i> Carta de Presentación · <i class="far fa-file-word"></i> Modelo de Carta de Aceptación</div>
+                                                        <div><span>Adjuntos</span><i class="far fa-file-pdf"></i> Carta de Presentación · <i class="far fa-file-pdf"></i> Modelo de Carta de Aceptación</div>
                                                     </div>
                                                     <label class="sr-only" for="{{ $idFila }}-msg">Mensaje del correo de aprobación</label>
                                                     <textarea name="mensaje" id="{{ $idFila }}-msg" rows="7" maxlength="5000" class="form-control ca-correo__txt" required>{{ $filaConError ? old('mensaje', $r->mensajeAprobacion()) : $r->mensajeAprobacion() }}</textarea>
@@ -340,6 +341,18 @@
                                                 <button type="submit" class="btn tp-btn"><i class="fas fa-paper-plane mr-1"></i><span class="js-carta-boton" data-aprobar="Aprobar y enviar correo" data-observar="Enviar observación">{{ $observando ? 'Enviar observación' : 'Aprobar y enviar correo' }}</span></button>
                                             </div>
                                         </form>
+                                    @elseif ($r->estado !== 'enviada' && \App\Services\Titulacion\AreasTitulacion::puedeRuta('titulacion.cartas.habilitar-reenvio'))
+                                        <div class="mt-2 pt-2 border-top d-flex align-items-center justify-content-between flex-wrap" style="gap:.5rem;">
+                                            @if (\App\Services\Titulacion\ReenvioSolicitud::habilitado($r))
+                                                <span class="badge badge-warning px-2 py-1"><i class="fas fa-redo mr-1"></i>Nuevo envío habilitado para el estudiante</span>
+                                            @else
+                                                <small class="text-muted">¿El estudiante necesita volver a llenar y enviar este formulario?</small>
+                                                <form method="POST" action="{{ route('titulacion.cartas.habilitar-reenvio', $r->id) }}" class="d-inline" onsubmit="return confirm('¿Habilitar que este grupo vuelva a enviar una nueva Carta de Presentación? La carta anterior se conservará en el historial.');">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning text-dark"><i class="fas fa-redo mr-1"></i>Habilitar nuevo envío</button>
+                                                </form>
+                                            @endif
+                                        </div>
                                     @endif
                                 </td>
                             </tr>
@@ -369,19 +382,20 @@
                     <iframe class="js-comp-pdf w-100 border-0" title="Comprobante de pago" style="display:none; height:75vh;"></iframe>
                 </div>
                 <div class="modal-footer py-2">
-                    <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mr-auto js-comp-pestana"><i class="fas fa-external-link-alt mr-1"></i>Abrir en otra pestaña</a>
+                    <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary mr-auto js-comp-pestana"><i class="fas fa-external-link-alt mr-1"></i>Abrir en nueva ventana</a>
+                    <a href="#" download class="btn btn-sm btn-primary js-comp-descargar"><i class="fas fa-download mr-1"></i>Descargar</a>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal">Cerrar</button>
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Visor de los 2 documentos que se adjuntan (Word dibujado en el navegador con docx-preview). --}}
+    {{-- Visor de los 2 documentos que se adjuntan (PDF; las cartas antiguas en Word se dibujan con docx-preview). --}}
     <div class="modal fade" id="modalDocCarta" tabindex="-1" role="dialog" aria-labelledby="modalDocCartaTitulo" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
             <div class="modal-content">
                 <div class="modal-header py-2 ca-visor__cab">
-                    <h6 class="modal-title font-weight-bold" id="modalDocCartaTitulo"><i class="far fa-file-word mr-1"></i>Documentos adjuntos<span class="js-doc-quien font-weight-normal"></span></h6>
+                    <h6 class="modal-title font-weight-bold" id="modalDocCartaTitulo"><i class="far fa-file-pdf mr-1"></i>Documentos adjuntos<span class="js-doc-quien font-weight-normal"></span></h6>
                     <div class="ca-visor__tabs" role="tablist">
                         <button type="button" class="js-doc-tab" data-doc="carta" role="tab">Carta de Presentación</button>
                         <button type="button" class="js-doc-tab" data-doc="modelo" role="tab">Modelo de Carta de Aceptación</button>
@@ -396,7 +410,7 @@
                 </div>
                 <div class="modal-footer py-2">
                     <small class="text-muted mr-auto js-doc-nota">Vista aproximada: el Word puede variar levemente en espaciado y fuentes.</small>
-                    <a href="#" class="btn btn-sm btn-outline-secondary js-doc-descargar" download><i class="fas fa-download mr-1"></i>Descargar Word</a>
+                    <a href="#" class="btn btn-sm btn-outline-secondary js-doc-descargar" download><i class="fas fa-download mr-1"></i>Descargar PDF</a>
                     <button type="button" class="btn btn-sm btn-outline-secondary" data-dismiss="modal">Cerrar</button>
                 </div>
             </div>
@@ -459,6 +473,8 @@
             var listo = function () { cargando.style.display = 'none'; };
             modalComp.querySelector('.js-comp-quien').textContent = a.dataset.titulo ? ' · ' + a.dataset.titulo : '';
             modalComp.querySelector('.js-comp-pestana').href = a.href;
+            var btnDown = modalComp.querySelector('.js-comp-descargar');
+            if (btnDown) { btnDown.href = a.href + (a.href.indexOf('?') === -1 ? '?descargar=1' : '&descargar=1'); }
             cargando.style.display = '';
             img.style.display = 'none'; pdf.style.display = 'none';
             img.onload = img.onerror = pdf.onload = listo;
@@ -499,7 +515,7 @@
 
         // ── Visor de documentos ─────────────────────────────────────────
         // ctx: de dónde sale cada documento. Solicitud por responder → la carta se genera con los datos del
-        // formulario (POST accion=previa, nada se registra); ya enviada → el Word guardado (GET).
+        // formulario (POST accion=previa, nada se registra); ya enviada → el PDF guardado (o el Word, si es anterior al 10/12) (GET).
         var modalDoc = document.getElementById('modalDocCarta'), ctx = null, urlBlob = null;
         var q = function (s) { return modalDoc.querySelector(s); };
         function nombreDe(r, porDefecto) {
@@ -546,7 +562,7 @@
                 if (!r.ok) throw new Error('No se pudo abrir el documento (error ' + r.status + ').');
                 var tipo = r.headers.get('Content-Type') || '';
                 if (tipo.indexOf('text/html') === 0) throw new Error('No se pudo abrir el documento. Recargue la página e intente de nuevo.');
-                var nombre = nombreDe(r, doc === 'carta' ? 'Carta de Presentación.docx' : 'Modelo de Carta de Aceptación.docx');
+                var nombre = nombreDe(r, doc === 'carta' ? 'Carta de Presentación.pdf' : 'Modelo de Carta de Aceptación.pdf');
                 return r.blob().then(function (b) { return { blob: b, tipo: tipo, nombre: nombre }; });
             }).then(function (d) {
                 if (esperado !== modalDoc.dataset.doc) return; // cambió de pestaña mientras cargaba
@@ -555,20 +571,23 @@
                 bajar.setAttribute('download', d.nombre);
                 bajar.innerHTML = '<i class="fas fa-download mr-1"></i>' + (d.tipo.indexOf('pdf') !== -1 ? 'Descargar PDF' : 'Descargar Word');
                 bajar.style.visibility = '';
-                if (d.tipo.indexOf('pdf') !== -1) {
-                    pdf.src = urlBlob; pdf.hidden = false;
+                var esPdf = d.tipo.indexOf('pdf') !== -1;
+                q('.js-doc-nota').hidden = esPdf; // la nota de «vista aproximada» es solo para el Word
+                var vista = function () {
                     q('.js-doc-cargando').hidden = true;
+                    if (doc === 'carta' && ctx.form) {
+                        var card = ctx.form.querySelector('.js-ca-doc-carta');
+                        if (card) card.classList.add('is-vista');
+                    }
+                };
+                if (esPdf) {
+                    pdf.src = urlBlob; pdf.hidden = false;
+                    vista();
                     return;
                 }
+                // Cartas enviadas antes del 10/12 (Word).
                 if (!window.docx || !docx.renderAsync) throw new Error('No se pudo cargar el visor de Word. Use «Descargar Word».');
-                return docx.renderAsync(d.blob, cuerpo, null, { inWrapper: true, ignoreLastRenderedPageBreak: true, experimental: true })
-                    .then(function () {
-                        q('.js-doc-cargando').hidden = true;
-                        if (doc === 'carta' && ctx.form) {
-                            var card = ctx.form.querySelector('.js-ca-doc-carta');
-                            if (card) card.classList.add('is-vista');
-                        }
-                    });
+                return docx.renderAsync(d.blob, cuerpo, null, { inWrapper: true, ignoreLastRenderedPageBreak: true, experimental: true }).then(vista);
             }).catch(function (err) { mostrarError(err.message); });
             modalDoc.dataset.doc = doc;
         }

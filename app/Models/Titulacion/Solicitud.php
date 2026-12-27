@@ -58,6 +58,59 @@ class Solicitud extends Model
     /** Pago en Caja Cusco de la fecha de exposición del TI: [código, monto, concepto]. */
     public const PAGO_FECHA_EXPOSICION = [55, 50.00, 'FECHA DE EXPOSICIÓN DE TI'];
 
+    /** Revisión de Tesis por Docentes Dictaminantes (designación y dictamen, cód. 32). */
+    public const REVISION_TESIS = 'revision_tesis';
+
+    /** Concepto y monto oficial para Revisión de Tesis [código, monto, concepto]. */
+    public const PAGO_REVISION_TESIS = [32, 100.00, 'REVISIÓN DE TESIS'];
+
+    /** Días hábiles de atención para la revisión de Tesis por dictaminantes. */
+    public const DIAS_REVISION_TESIS = 60;
+
+    /** Dictaminante solicitado en Revisión de Tesis. */
+    public const DICTAMINANTES_SOLICITADOS = [
+        'primero' => 'Primer dictaminante (Asesor)',
+        'segundo' => 'Segundo dictaminante',
+    ];
+
+    /** Solicitud de asignación de fecha y hora de sustentación de Tesis (cód. 21). */
+    public const FECHA_SUSTENTACION = 'fecha_sustentacion';
+
+    /** Pago en Caja Cusco de la fecha de sustentación de Tesis: [código, monto, concepto]. */
+    public const PAGO_FECHA_SUSTENTACION = [21, 100.00, 'RD FECHA DE SUSTENTACIÓN TESIS'];
+
+    /** Solicitud de R.D. de aprobación de sustentación de Tesis (cód. 33). */
+    public const RD_TESIS = 'rd_tesis';
+
+    /** Pago en Caja Cusco de la R.D. de aprobación de sustentación de Tesis: [código, monto, concepto]. */
+    public const PAGO_RD_TESIS = [33, 50.00, 'RD DE APROBACION DE TESIS'];
+
+    /** Títulos profesionales a optar en la sustentación de Tesis. */
+    public const TITULOS_LICENCIATURA = [
+        'Licenciado en Educación Inicial',
+        'Licenciado en Educación Primaria Intercultural Bilingüe',
+        'Licenciado en Educación Primaria',
+        'Segunda Especialidad en Educación',
+    ];
+
+    public const DRIVE_EVIDENCIAS_TESIS = 'https://drive.google.com/drive/folders/1a9-NGRneL1V0rWeNaeENgkxf56esZNK3?usp=sharing';
+
+    public const DRIVE_PRODUCTO_TESIS = 'https://drive.google.com/drive/folders/11MPAdoetdtL2tPwD63S7FNke_BO6IZ-Q?usp=sharing';
+
+    public const CORREO_INVESTIGACION_DOCS = 'u.investigacion.eespp@pukllavirtual.edu.pe';
+
+    /** Solicitud de Resolución Directoral (R.D.) de aprobación del TI (cód. 17). */
+    public const RD_TI = 'rd_ti';
+
+    /** Pago en Caja Cusco de la R.D. de aprobación del TI: [código, monto, concepto]. */
+    public const PAGO_RD_TI = [17, 50.00, 'RD DE APROBACIÓN DE TI'];
+
+    /** Solicitud de registro en el Repositorio Institucional Digital (cód. 19). */
+    public const REPOSITORIO_TI = 'repositorio_ti';
+
+    /** Pago en Caja Cusco del registro en Repositorio: [código, monto, concepto]. */
+    public const PAGO_REPOSITORIO_TI = [19, 50.00, 'REGISTRO DEL TI AL REPOSITORIO'];
+
     /** Grados académicos a optar en la exposición del TI. */
     public const GRADOS_BACHILLER = [
         'Bachiller en Educación Inicial',
@@ -98,7 +151,7 @@ class Solicitud extends Model
     public const SIMILITUD_MAXIMA = 20;
 
     /** Días hábiles en que se entrega el reporte de originalidad. */
-    public const DIAS_ORIGINALIDAD = 20;
+    public const DIAS_ORIGINALIDAD = 10;
 
     /** Resultado de la revisión del TI: 'apto' | 'observado' (null si aún no se atiende). */
     public function resultadoTi(): ?string
@@ -117,9 +170,22 @@ class Solicitud extends Model
         return isset($this->datos['similitud']) ? (float) $this->datos['similitud'] : null;
     }
 
+    public function similitudIa(): ?float
+    {
+        $v = $this->datos['similitud_ia'] ?? null;
+
+        return $v === null || $v === '' ? null : (float) $v;
+    }
+
     public function esApto(): ?bool
     {
-        return $this->similitud() === null ? null : $this->similitud() <= self::SIMILITUD_MAXIMA;
+        $s = $this->similitud();
+        if ($s === null) {
+            return null;
+        }
+        $ia = $this->similitudIa();
+
+        return $s <= self::SIMILITUD_MAXIMA && ($ia === null || $ia <= self::SIMILITUD_MAXIMA);
     }
 
     /** Fecha límite de la respuesta, en días hábiles desde que se recibió (null si el tipo no tiene plazo). */
@@ -232,15 +298,29 @@ class Solicitud extends Model
      * Campos con archivos: 'archivo' y 'comprobante' (columnas); en datos, 'reporte' (Turnitin que sube quien
      * atiende), en la revisión del TI 'originalidad', 'fotos' e 'informe', y en fecha de exposición 'diapositivas'.
      */
-    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas'];
+    public const CAMPOS_ARCHIVO = ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'acta_sustentacion', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos'];
 
     public function valorArchivo(string $campo): ?string
     {
         return match ($campo) {
             'archivo', 'comprobante' => $this->{$campo},
-            'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas' => $this->datos[$campo] ?? null,
+            'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'acta_sustentacion', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos' => $this->datos[$campo] ?? null,
             default => null,
         };
+    }
+
+    /** Indica si el estudiante cuenta con beneficio de Beca o exoneración de pago (exonerado de pagos regulares de titulación). */
+    public static function esExoneradoBeca(User $u): bool
+    {
+        return (bool) ($u->beca || $u->exonerado_pago);
+    }
+
+    /** Indica si todo el grupo (o estudiante individual) está exonerado de pago por Beca. */
+    public static function grupoExoneradoBeca(iterable $tesistas): bool
+    {
+        $lista = collect($tesistas);
+
+        return $lista->isNotEmpty() && $lista->every(fn ($u) => $u instanceof User && self::esExoneradoBeca($u));
     }
 
     /** Normaliza el número de boleta electrónica (mayúsculas, sin espacios extra). */

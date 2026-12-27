@@ -136,6 +136,21 @@
                             <div style="flex:1; min-width:0;">
                                 <h2>{{ $grupo->nombre }}</h2>
                                 <p>{{ $grupo->curso->nombre }}</p>
+                                @if ($grupo->titulo_investigacion)
+                                    <div class="tq-investigacion">
+                                        <i class="fas fa-book-open"></i>
+                                        <span><strong>Investigación:</strong> {{ $grupo->titulo_investigacion }}</span>
+                                        <button type="button" class="tq-investigacion-editar" data-toggle="modal" data-target="#modalInvestigacion{{ $grupo->id }}" title="Editar nombre de la investigación">
+                                            <i class="fas fa-pen"></i>
+                                        </button>
+                                    </div>
+                                @else
+                                    <div class="tq-investigacion is-vacio">
+                                        <button type="button" class="al-btn al-btn-borde al-btn-sm" data-toggle="modal" data-target="#modalInvestigacion{{ $grupo->id }}">
+                                            <i class="fas fa-book-open"></i> Registrar nombre de la investigación
+                                        </button>
+                                    </div>
+                                @endif
                                 @if ($grupo->proyecto)
                                     <div class="tq-proyecto"><i class="fas fa-project-diagram"></i> {{ $grupo->proyecto->producto ?: $grupo->proyecto->nombre }}</div>
                                 @endif
@@ -361,6 +376,37 @@
                             </div>
                         </div>
                     </div>
+
+                    {{-- ── Registrar / editar nombre de la investigación ── --}}
+                    <div class="modal fade" id="modalInvestigacion{{ $grupo->id }}" tabindex="-1" role="dialog"
+                        aria-labelledby="modalInvestigacionLabel{{ $grupo->id }}" aria-hidden="true">
+                        <div class="modal-dialog" role="document">
+                            <div class="modal-content tq-modal">
+                                <form action="{{ route('taqe.investigacion.update', $grupo->id) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalInvestigacionLabel{{ $grupo->id }}">
+                                            <i class="fas fa-book-open mr-1"></i> Nombre de la investigación
+                                        </h5>
+                                        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar"><span aria-hidden="true">&times;</span></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <p class="tq-nota mb-3">Registra o actualiza el título oficial de la investigación de tu grupo <strong>"{{ $grupo->nombre }}"</strong>.</p>
+                                        <div class="form-group mb-0">
+                                            <label class="tq-modal-etiqueta">Título / nombre de la investigación</label>
+                                            <textarea name="titulo_investigacion" class="form-control form-control-sm" rows="3" maxlength="500" required
+                                                placeholder="Ej. Reconociendo el territorio del maíz en la IEI N° 436…">{{ old('titulo_investigacion', $grupo->titulo_investigacion) }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="al-btn al-btn-borde al-btn-sm" data-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="al-btn al-btn-petroleo al-btn-sm"><i class="fas fa-save"></i> Guardar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
                 @endforeach
             </div>
         </div>
@@ -480,6 +526,10 @@
                             <div class="form-group">
                                 <label class="tq-modal-etiqueta">Nombre del grupo</label>
                                 <input type="text" name="nombre" value="{{ old('nombre') }}" class="form-control form-control-sm" maxlength="255" required placeholder="Ej. Los Exploradores">
+                            </div>
+                            <div class="form-group">
+                                <label class="tq-modal-etiqueta">Nombre de la investigación <span class="font-weight-normal text-muted">(opcional, puedes registrarlo luego)</span></label>
+                                <input type="text" name="titulo_investigacion" value="{{ old('titulo_investigacion') }}" class="form-control form-control-sm" maxlength="500" placeholder="Ej. Reconociendo el territorio del maíz…">
                             </div>
                             <div class="form-group mb-0">
                                 <label class="tq-modal-etiqueta">Integrantes (opcional)</label>

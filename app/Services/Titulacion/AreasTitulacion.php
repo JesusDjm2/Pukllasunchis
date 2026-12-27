@@ -39,6 +39,7 @@ class AreasTitulacion
         'resoluciones.actualizar' => self::SECRETARIA,
         'resoluciones.eliminar' => self::SECRETARIA,
         'pti.ampliacion' => self::SECRETARIA,
+        'pti.eliminar' => self::SECRETARIA,
         'tesis.tramite' => self::SECRETARIA,
 
         'crear-cuentas-masivo.preview' => self::INVESTIGACION,
@@ -47,6 +48,7 @@ class AreasTitulacion
         'importaciones.crear-cuenta.guardar' => self::INVESTIGACION,
         'importaciones.completar-ficha.form' => self::INVESTIGACION,
         'importaciones.completar-ficha.guardar' => self::INVESTIGACION,
+        'importaciones.eliminar-pendiente' => self::AMBAS,
         'iniciar' => self::INVESTIGACION,
         // Iniciar el proceso (desde una solicitud de PTI o a mano): Investigación o Secretaría (12/11).
         'inicio.buscar' => self::AMBAS,
@@ -58,30 +60,45 @@ class AreasTitulacion
         'aviso-pti.enviar' => self::INVESTIGACION,
         'ti.informe' => self::INVESTIGACION,
         'cartas.atender' => self::SECRETARIA,
+        'cartas.habilitar-reenvio' => self::SECRETARIA,
         'cartas.externa' => self::SECRETARIA,
         'grupo.editar' => self::SECRETARIA,
         'grupo.cambiar' => self::SECRETARIA,
         'rdpti.completar' => self::SECRETARIA,
         'rdpti.normalizar' => self::SOLO_SUPER_ADMIN,
+        'atencion.guardar' => self::SOLO_SUPER_ADMIN,
         'habilitaciones.store' => self::SECRETARIA,
         'habilitaciones.destroy' => self::SECRETARIA,
         'solicitudes.editar' => self::SECRETARIA,
         'solicitudes.actualizar' => self::SECRETARIA,
+        'solicitudes.habilitar-reenvio' => self::SECRETARIA,
         'solicitudes-pti.observar' => self::AMBAS,
-        'solicitudes-originalidad.atender' => self::INVESTIGACION,
-        'solicitudes-originalidad.observar' => self::INVESTIGACION,
+        'solicitudes-pti.estado' => self::AMBAS,
+        'solicitudes-originalidad.atender' => self::SOLO_SUPER_ADMIN,
+        'solicitudes-originalidad.observar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-originalidad.importar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-originalidad.importar.previa' => self::SOLO_SUPER_ADMIN,
         'solicitudes-originalidad.importar.vista' => self::SOLO_SUPER_ADMIN,
         'solicitudes-originalidad.importar.aplicar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-revision-ti.atender' => self::INVESTIGACION,
         'solicitudes-revision-ti.observar' => self::INVESTIGACION,
+        'solicitudes-revision-tesis.atender' => self::INVESTIGACION,
+        'solicitudes-revision-tesis.observar' => self::INVESTIGACION,
         'solicitudes-fecha-exposicion.atender' => self::AMBAS,
         'solicitudes-fecha-exposicion.observar' => self::AMBAS,
+        'solicitudes-fecha-sustentacion.atender' => self::AMBAS,
+        'solicitudes-fecha-sustentacion.observar' => self::AMBAS,
         'solicitudes-fecha-exposicion.importar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-fecha-exposicion.importar.previa' => self::SOLO_SUPER_ADMIN,
         'solicitudes-fecha-exposicion.importar.vista' => self::SOLO_SUPER_ADMIN,
         'solicitudes-fecha-exposicion.importar.aplicar' => self::SOLO_SUPER_ADMIN,
+        'solicitudes-rd-ti.atender' => self::AMBAS,
+        'solicitudes-rd-ti.observar' => self::AMBAS,
+        'solicitudes-rd-ti.correo' => self::SECRETARIA,
+        'solicitudes-rd-tesis.atender' => self::SECRETARIA,
+        'solicitudes-rd-tesis.observar' => self::SECRETARIA,
+        'solicitudes-repositorio-ti.atender' => self::AMBAS,
+        'solicitudes-repositorio-ti.observar' => self::AMBAS,
         'solicitudes-revision-ti.importar' => self::SOLO_SUPER_ADMIN,
         'solicitudes-revision-ti.importar.previa' => self::SOLO_SUPER_ADMIN,
         'solicitudes-revision-ti.importar.vista' => self::SOLO_SUPER_ADMIN,
@@ -102,8 +119,13 @@ class AreasTitulacion
         'cartas.importar.aplicar' => self::SOLO_SUPER_ADMIN,
         'rdpti.aplicar' => self::SOLO_SUPER_ADMIN,
         'ti.correo-jurado' => self::INVESTIGACION,
-        'participantes.guardar' => self::INVESTIGACION,
-        'participantes.eliminar' => self::INVESTIGACION,
+        'tesis.dictamen.asignar-d2' => self::INVESTIGACION,
+        'tesis.dictamen.asignar-extras' => self::SECRETARIA,
+        'tesis.dictamen.enviar' => self::INVESTIGACION,
+        'tesis.dictamen.resultado' => self::INVESTIGACION,
+        // Dictaminantes de la Tesis: Investigación; jurado de sustentación de la Tesis: Secretaría (ver areaParticipante()).
+        'participantes.guardar' => self::AMBAS,
+        'participantes.eliminar' => self::AMBAS,
         'tesis.guardar' => self::INVESTIGACION,
         'actas.guardar' => self::INVESTIGACION,
         'actas.actualizar' => self::INVESTIGACION,
@@ -118,6 +140,16 @@ class AreasTitulacion
         'sincronizar.form' => self::SOLO_SUPER_ADMIN,
         'sincronizar.previa' => self::SOLO_SUPER_ADMIN,
         'sincronizar.aplicar' => self::SOLO_SUPER_ADMIN,
+        'sincronizar.limpiar-repetidos' => self::SOLO_SUPER_ADMIN,
+
+        'reportes-minedu.publicaciones.store' => self::INVESTIGACION,
+        'reportes-minedu.publicaciones.destroy' => self::INVESTIGACION,
+        'reportes-minedu.tipo-trabajo.actualizar' => self::INVESTIGACION,
+        'reportes-minedu.completar' => self::AMBAS,
+        'reportes-minedu.completar-masivo' => self::AMBAS,
+        'reportes-minedu.importar-fechas' => self::AMBAS,
+        'reportes-minedu.importar-ppd-general' => self::AMBAS,
+        'seguimiento.procan' => self::SECRETARIA,
     ];
 
     /** Campos de RD dentro de los formularios del PTI y la Tesis, que son de Investigación. */
@@ -138,6 +170,17 @@ class AreasTitulacion
         }
 
         return isset(self::ROLES[$area]) && $user->hasRole(self::ROLES[$area]);
+    }
+
+    /**
+     * Quién agrega o quita un participante: el jurado de la sustentación de Tesis lo asigna Secretaría
+     * (pasa a la RD de fecha de sustentación); asesores, jurados de TI y dictaminantes de Tesis, Investigación.
+     */
+    public static function areaParticipante(?string $etapa, ?string $funcion, ?string $cargo): string
+    {
+        return $etapa === 'tesis' && $funcion === 'jurado' && ! PasosProceso::esDictaminante($cargo)
+            ? self::SECRETARIA
+            : self::INVESTIGACION;
     }
 
     /** $ruta con o sin el prefijo «titulacion.». Las que no están en la lista son de lectura. */

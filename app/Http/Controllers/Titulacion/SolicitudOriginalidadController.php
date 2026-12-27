@@ -4,13 +4,18 @@ namespace App\Http\Controllers\Titulacion;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Titulacion\Concerns\ImportaFormularioGoogle;
+use App\Mail\Titulacion\OriginalidadAtendidaMail;
+use App\Mail\Titulacion\Remitente;
+use App\Models\Titulacion\SeguimientoTitulacion;
 use App\Models\Titulacion\Solicitud;
+use App\Models\Titulacion\Tesis;
 use App\Models\User;
 use App\Notifications\TitulacionOriginalidadAtendida;
 use App\Services\Titulacion\AreasTitulacion;
 use App\Services\Titulacion\ImportarSolicitudesOriginalidad;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /**
@@ -71,9 +76,36 @@ class SolicitudOriginalidadController extends Controller
             });
 
         $base = Solicitud::deTipo(Solicitud::ORIGINALIDAD);
+        $registros = $q->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString();
+        $userIds = $registros->getCollection()
+            ->flatMap(fn (Solicitud $s) => array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]))
+            ->unique()
+            ->values();
+        $usuarios = $userIds->isNotEmpty()
+            ? User::whereIn('id', $userIds)->get(['id', 'name', 'apellidos', 'email'])->keyBy('id')
+            : collect();
+
+        $intentosPorSolicitud = [];
+        $correosPorSolicitud = [];
+        foreach ($registros as $r) {
+            $intentosPorSolicitud[$r->id] = self::numeroIntento($r);
+            $ids = array_unique(array_filter([$r->solicitante_id, ...$r->idsIntegrantes()]));
+            $dests = [];
+            foreach ($ids as $uid) {
+                if ($u = $usuarios->get($uid)) {
+                    $dests[] = [
+                        'nombre' => trim($u->apellidos.', '.$u->name),
+                        'email' => filter_var($u->email, FILTER_VALIDATE_EMAIL) ? $u->email : null,
+                    ];
+                }
+            }
+            $correosPorSolicitud[$r->id] = $dests;
+        }
 
         return view('titulacion.solicitudes-originalidad.index', [
-            'registros' => $q->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString(),
+            'registros' => $registros,
+            'intentosPorSolicitud' => $intentosPorSolicitud,
+            'correosPorSolicitud' => $correosPorSolicitud,
             'conteo' => (clone $base)->selectRaw('estado, COUNT(*) total')->groupBy('estado')->pluck('total', 'estado'),
             'anios' => (clone $base)->selectRaw('DISTINCT YEAR(created_at) a')->orderByDesc('a')->pluck('a'),
             'filtros' => $filtros,
@@ -83,34 +115,75 @@ class SolicitudOriginalidadController extends Controller
         ]);
     }
 
-    /** Investigación sube el reporte de Turnitin y el % de similitud: la solicitud queda atendida y se avisa a los tesistas. */
+    /** Calcula qué número de revisión es esta solicitud (1.ª, 2.ª, 3.ª...) para ese tesista y etapa. */
+    public static function numeroIntento(Solicitud $s): int
+    {
+        $etapa = $s->etapa() ?: 'ti';
+        $q = Solicitud::deTipo(Solicitud::ORIGINALIDAD)
+            ->where('estado', '!=', 'observada')
+            ->where('id', '<=', $s->id);
+
+        if ($s->solicitante_id) {
+            $q->where(fn ($w) => $w->where('solicitante_id', $s->solicitante_id)->orWhereJsonContains('integrantes', ['user_id' => $s->solicitante_id]));
+        } elseif ($s->seguimiento_id) {
+            $q->where('seguimiento_id', $s->seguimiento_id);
+        } else {
+            return 1;
+        }
+
+        $mismaEtapa = $q->get(['id', 'datos'])->filter(fn ($otra) => ($otra->etapa() ?: 'ti') === $etapa)->count();
+
+        return max(1, $mismaEtapa);
+    }
+
+    /** Titulación sube el reporte de originalidad y el reporte de IA: la solicitud queda atendida y se envía correo. */
     public function atender(Request $request, Solicitud $solicitud)
     {
         $data = $request->validate([
             'similitud' => 'required|numeric|min:0|max:100',
+            'similitud_ia' => 'required|numeric|min:0|max:100',
+            'ia_menos_de' => 'nullable|boolean',
             'reporte' => 'required|file|mimes:pdf|max:10240',
-            'mensaje' => 'nullable|string|max:1500',
+            'reporte_ia' => 'required|file|mimes:pdf|max:10240',
+            'mensaje' => 'nullable|string|max:2000',
         ], [
-            'reporte.required' => 'Adjunte el reporte de Turnitin en PDF.',
-            'reporte.mimes' => 'El reporte debe ser PDF.',
-        ], ['similitud' => '% de similitud']);
+            'reporte.required' => 'Adjunte el reporte de originalidad en PDF.',
+            'reporte.mimes' => 'El reporte de originalidad debe ser PDF.',
+            'reporte_ia.required' => 'Adjunte el reporte de escritura con IA en PDF.',
+            'reporte_ia.mimes' => 'El reporte de IA debe ser PDF.',
+        ], ['similitud' => '% de originalidad', 'similitud_ia' => '% de escritura con IA']);
         $volver = redirect()->route('titulacion.solicitudes-originalidad.index', ['resaltar' => $solicitud->id]);
         if ($solicitud->tipo !== Solicitud::ORIGINALIDAD || $solicitud->estado !== 'recibida') {
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
         }
 
-        $nombre = Str::uuid().'.pdf';
-        $request->file('reporte')->storeAs(Solicitud::CARPETA, $nombre, 'local');
+        $nombreOrig = Str::uuid().'.pdf';
+        $request->file('reporte')->storeAs(Solicitud::CARPETA, $nombreOrig, 'local');
+        $nombreIa = Str::uuid().'.pdf';
+        $request->file('reporte_ia')->storeAs(Solicitud::CARPETA, $nombreIa, 'local');
+
         $solicitud->update([
             'estado' => 'atendida',
-            'datos' => array_merge($solicitud->datos ?? [], ['similitud' => round((float) $data['similitud'], 2), 'reporte' => 'local:'.$nombre]),
+            'datos' => array_merge($solicitud->datos ?? [], [
+                'similitud' => round((float) $data['similitud'], 2),
+                'similitud_ia' => round((float) $data['similitud_ia'], 2),
+                'ia_menos_de' => $request->boolean('ia_menos_de'),
+                'reporte' => 'local:'.$nombreOrig,
+                'reporte_ia' => 'local:'.$nombreIa,
+            ]),
             'observacion' => filled($data['mensaje'] ?? null) ? trim($data['mensaje']) : null,
             'atendido_por' => $request->user()->id,
             'atendido_en' => now(),
         ]);
+
+        if ($solicitud->etapa() === 'tesis') {
+            $this->actualizarPasoOriginalidadTesis($solicitud);
+        }
+
         $this->avisarTesistas($solicitud);
 
-        return $volver->with('success', 'Reporte enviado: '.$solicitud->similitud().' % de similitud ('.($solicitud->esApto() ? 'apto' : 'no apto: debe corregir y solicitar otra revisión').'). Los tesistas lo ven en su intranet.');
+        return $volver->with('success', 'Reportes enviados: '.$solicitud->similitud().' % originalidad · '.$solicitud->similitudIa().' % IA ('
+            .($solicitud->esApto() ? 'apto' : 'no apto: debe corregir y solicitar otra revisión').').');
     }
 
     public function observar(Request $request, Solicitud $solicitud)
@@ -127,19 +200,59 @@ class SolicitudOriginalidadController extends Controller
     }
 
     /**
-     * Aviso en la campanita de cada tesista reconocido (sin correo). Solo con la revisión de originalidad abierta en la
-     * intranet (config titulacion.originalidad_alumnos): si no, el aviso llevaría a una página que el alumno aún no tiene.
+     * En Licenciatura (Tesis), aprobar Turnitin (≤ 20%) completa automáticamente el Paso 1
+     * («Revisión de originalidad»); si no es apto, queda pendiente para repetir el proceso.
+     */
+    private function actualizarPasoOriginalidadTesis(Solicitud $s): void
+    {
+        $ids = array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()]));
+        $apto = (bool) $s->esApto();
+        $enlaceDrive = filled($s->datos['enlace_drive'] ?? null) ? trim($s->datos['enlace_drive']) : null;
+
+        foreach (SeguimientoTitulacion::with('tesis')->whereIn('user_id', $ids)->get() as $seg) {
+            $tesis = $seg->tesis;
+            if ($apto) {
+                $datos = array_filter([
+                    'link_tesis' => $enlaceDrive ?: $tesis?->link_tesis,
+                    'link_tesis_estado' => 'aprobado',
+                    'link_tesis_aprobado_en' => $tesis?->link_tesis_aprobado_en ?? now(),
+                ]);
+                Tesis::updateOrCreate(['seguimiento_id' => $seg->id], $datos);
+            } elseif ($tesis && $tesis->link_tesis_estado !== 'aprobado') {
+                $tesis->update(['link_tesis_estado' => 'observado']);
+            }
+        }
+    }
+
+    /**
+     * Aviso en la campanita y por correo electrónico (con el reporte Turnitin PDF adjunto)
+     * a cada integrante reconocido.
      */
     private function avisarTesistas(Solicitud $s): void
     {
-        if (! config('titulacion.originalidad_alumnos')) {
-            return;
-        }
-        foreach (User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get() as $u) {
-            try {
-                $u->notify(new TitulacionOriginalidadAtendida($s));
-            } catch (\Throwable $e) {
-                Log::warning('No se pudo avisar el resultado de originalidad', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+        $integrantes = User::whereIn('id', array_unique(array_filter([$s->solicitante_id, ...$s->idsIntegrantes()])))->get();
+        $mailer = Remitente::mailer('titulacion');
+        $enviados = [];
+
+        foreach ($integrantes as $u) {
+            if (config('titulacion.originalidad_alumnos')) {
+                try {
+                    $u->notify(new TitulacionOriginalidadAtendida($s));
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo avisar el resultado de originalidad', ['solicitud' => $s->id, 'user' => $u->id, 'error' => $e->getMessage()]);
+                }
+            }
+
+            if (filled($u->email) && ! in_array($u->email, $enviados, true)) {
+                try {
+                    $mailable = new OriginalidadAtendidaMail($s, $u);
+                    $mailer
+                        ? Mail::mailer($mailer)->to($u->email)->send($mailable)
+                        : Mail::to($u->email)->send($mailable);
+                    $enviados[] = $u->email;
+                } catch (\Throwable $e) {
+                    Log::warning('No se pudo enviar correo de resultado de originalidad', ['solicitud' => $s->id, 'email' => $u->email, 'error' => $e->getMessage()]);
+                }
             }
         }
     }

@@ -23,7 +23,7 @@ class CartaSolicitadaMail extends Mailable
     {
         return new Envelope(
             replyTo: [new Address($this->carta->correo, trim($this->solicitante->name.' '.$this->solicitante->apellidos))],
-            subject: 'Solicitud de carta de aceptación — '.trim($this->solicitante->apellidos.', '.$this->solicitante->name),
+            subject: 'Solicitud de carta de presentación — '.trim($this->solicitante->apellidos.', '.$this->solicitante->name),
         );
     }
 

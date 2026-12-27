@@ -1,0 +1,310 @@
+/* ==========================================================================
+   Reproductor de Audio en Quechua — EESPP Pukllasunchis
+   ========================================================================== */
+.pk-aq-card {
+    --pk-aq-accent: #c8862b;
+    --pk-aq-accent-dark: #a66918;
+    --pk-aq-accent-soft: rgba(200, 134, 43, 0.12);
+    --pk-aq-ink: #1e293b;
+    --pk-aq-muted: #64748b;
+    --pk-aq-surface: #ffffff;
+    --pk-aq-surface-alt: #faf8f5;
+    --pk-aq-border: #e7dfd3;
+
+    background: linear-gradient(135deg, var(--pk-aq-surface) 0%, var(--pk-aq-surface-alt) 100%);
+    border: 1px solid var(--pk-aq-border);
+    border-left: 5px solid var(--pk-aq-accent);
+    border-radius: 14px;
+    padding: 1.25rem 1.4rem;
+    margin: 1.5rem 0 2rem;
+    box-shadow: 0 8px 24px -10px rgba(30, 41, 59, 0.12);
+    font-family: inherit;
+    color: var(--pk-aq-ink);
+}
+
+.pk-aq-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.pk-aq-meta {
+    flex: 1 1 260px;
+}
+
+.pk-aq-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.24rem 0.7rem;
+    border-radius: 999px;
+    background: var(--pk-aq-accent-soft);
+    color: var(--pk-aq-accent-dark);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+}
+
+.pk-aq-eq {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 11px;
+}
+
+.pk-aq-eq span {
+    display: block;
+    width: 2.5px;
+    height: 4px;
+    background: currentColor;
+    border-radius: 2px;
+    transition: height 0.2s ease;
+}
+
+.pk-aq-card.is-playing .pk-aq-eq span:nth-child(1) {
+    animation: pkAqEq 0.75s ease-in-out infinite alternate;
+}
+.pk-aq-card.is-playing .pk-aq-eq span:nth-child(2) {
+    animation: pkAqEq 0.55s ease-in-out 0.15s infinite alternate;
+}
+.pk-aq-card.is-playing .pk-aq-eq span:nth-child(3) {
+    animation: pkAqEq 0.65s ease-in-out 0.3s infinite alternate;
+}
+
+@keyframes pkAqEq {
+    from { height: 3px; }
+    to { height: 11px; }
+}
+
+.pk-aq-title {
+    margin: 0 0 0.25rem;
+    font-size: 1.08rem;
+    font-weight: 700;
+    color: var(--pk-aq-ink);
+    line-height: 1.3;
+}
+
+.pk-aq-desc {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--pk-aq-muted);
+    line-height: 1.45;
+}
+
+/* Barra de controles */
+.pk-aq-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background: #ffffff;
+    border: 1px solid #ece7df;
+    border-radius: 12px;
+    padding: 0.65rem 0.9rem;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.pk-aq-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: #475569;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.pk-aq-btn:hover {
+    background: #f1f5f9;
+    color: var(--pk-aq-ink);
+}
+
+.pk-aq-btn:focus-visible {
+    outline: 2px solid var(--pk-aq-accent);
+    outline-offset: 2px;
+}
+
+.pk-aq-btn:active {
+    transform: scale(0.95);
+}
+
+.pk-aq-play {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--pk-aq-accent) 0%, var(--pk-aq-accent-dark) 100%);
+    color: #ffffff;
+    font-size: 0.95rem;
+    box-shadow: 0 4px 12px rgba(166, 105, 24, 0.32);
+}
+
+.pk-aq-play:hover {
+    background: linear-gradient(135deg, #d4943a 0%, var(--pk-aq-accent-dark) 100%);
+    color: #ffffff;
+}
+
+.pk-aq-skip {
+    width: 34px;
+    height: 34px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    gap: 1px;
+}
+
+/* Progreso */
+.pk-aq-timeline {
+    flex: 1 1 auto;
+    min-width: 120px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.pk-aq-progress-wrap {
+    position: relative;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.pk-aq-progress-track {
+    position: relative;
+    width: 100%;
+    height: 6px;
+    background: #e2e8f0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.pk-aq-progress-buffered {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: #cbd5e1;
+    border-radius: 999px;
+    transition: width 0.2s linear;
+}
+
+.pk-aq-progress-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 0%;
+    background: linear-gradient(90deg, var(--pk-aq-accent) 0%, #e0a958 100%);
+    border-radius: 999px;
+}
+
+.pk-aq-progress-thumb {
+    position: absolute;
+    left: 0%;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 3px solid var(--pk-aq-accent-dark);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+    transform: translate(-50%, -50%) scale(0.85);
+    transition: transform 0.15s ease;
+    pointer-events: none;
+}
+
+.pk-aq-progress-wrap:hover .pk-aq-progress-thumb,
+.pk-aq-progress-wrap.is-dragging .pk-aq-progress-thumb {
+    transform: translate(-50%, -50%) scale(1.1);
+}
+
+.pk-aq-times {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.74rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--pk-aq-muted);
+    font-weight: 600;
+    line-height: 1;
+}
+
+/* Extras: velocidad, volumen, descarga */
+.pk-aq-extras {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.pk-aq-speed {
+    height: 30px;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+}
+
+.pk-aq-volume-box {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.pk-aq-mute,
+.pk-aq-download {
+    width: 32px;
+    height: 32px;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.pk-aq-volume {
+    width: 68px;
+    height: 4px;
+    accent-color: var(--pk-aq-accent-dark);
+    cursor: pointer;
+}
+
+.pk-aq-status {
+    margin-top: 0.45rem;
+    font-size: 0.78rem;
+    color: #b91c1c;
+    display: none;
+}
+
+.pk-aq-status.is-visible {
+    display: block;
+}
+
+@media (max-width: 640px) {
+    .pk-aq-card {
+        padding: 1rem;
+    }
+    .pk-aq-controls {
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        padding: 0.65rem 0.75rem;
+    }
+    .pk-aq-timeline {
+        order: -1;
+        flex: 1 1 100%;
+        width: 100%;
+    }
+    .pk-aq-extras {
+        margin-left: auto;
+    }
+    .pk-aq-volume {
+        display: none;
+    }
+}

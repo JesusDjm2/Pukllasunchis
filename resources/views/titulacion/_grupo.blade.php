@@ -76,7 +76,7 @@
                     <div class="mt-grupo__cab">
                         <div style="min-width:0;">
                             <div class="font-weight-bold">
-                                {{ $integrante->apellidos }}, {{ $integrante->name }}
+                                {{ mb_strtoupper(trim($integrante->apellidos.', '.$integrante->name), 'UTF-8') }}
                                 @if ($esEl) <span class="text-muted font-weight-normal">({{ $paraGestor ? 'esta ficha' : 'tú' }})</span> @endif
                             </div>
                             @if ($programa) <div class="small text-muted">{{ $programa }}</div> @endif

@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 
 /**
  * Carta de aceptación de la Institución Educativa (cierra la etapa PTI). La gestiona Secretaría;
@@ -43,21 +44,15 @@ class CartaAceptacionController extends Controller
         }
         $seguimiento = $this->seguimientoPropio($user);
         $ultima = $seguimiento->cartasAceptacion()->first();
-        $companeros = GrupoTitulacion::companeros($seguimiento);
-        $pti = $seguimiento->pti;
 
         $valores = [
-            'grupo' => collect([$user])->concat($companeros)
-                ->map(fn ($u) => trim(mb_convert_case(trim($u->name.' '.$u->apellidos), MB_CASE_TITLE)))->implode(', '),
-            'celular' => $user->alumno?->numero ?: ($user->alumnoB?->numero ?: $user->telefono),
+            'grupo' => '',
+            'celular' => '',
             'institucion' => '',
             'director' => '',
-            'titulo' => (string) $pti?->titulo,
+            'titulo' => '',
         ];
-        // Al volver a enviar una observada, se parte de lo que ya escribió.
-        if ($ultima?->estado === 'observada') {
-            $valores = array_merge($valores, $ultima->only(['grupo', 'celular', 'programa_estudios', 'programa_formacion', 'institucion', 'director', 'titulo']));
-        }
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
         // El programa es el de su ficha: no se cambia (solo se elige si la ficha no lo tiene).
         $oficial = $this->programaOficial($user);
         $valores = array_merge($valores, array_filter($oficial));
@@ -66,6 +61,8 @@ class CartaAceptacionController extends Controller
             'user' => $user,
             'seguimiento' => $seguimiento,
             'ultima' => $ultima,
+            'reenvioHabilitado' => $reenvioHabilitado,
+            'historialCartas' => $seguimiento->cartasAceptacion()->where('estado', 'emitida')->get(),
             'valores' => $valores,
             'institucional' => CartaAceptacion::esCorreoInstitucional($user->email),
             'ptiAprobado' => $seguimiento->avance()->hitos['pti_aprobado']['logrado'],
@@ -82,12 +79,16 @@ class CartaAceptacionController extends Controller
             return redirect()->route('mi-titulacion.carta');
         }
         $seguimiento = $this->seguimientoPropio($user);
+        if ($bloq = \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user, $seguimiento)) {
+            return $bloq;
+        }
         abort_unless(CartaAceptacion::esCorreoInstitucional($user->email), 403, 'Solo se puede solicitar con el correo institucional (@'.CartaAceptacion::DOMINIO.').');
         if (! $seguimiento->avance()->hitos['pti_aprobado']['logrado']) {
             return redirect()->route('mi-titulacion.carta')->with('error', 'Primero debe estar aprobado tu PTI (RD).');
         }
         $ultima = $seguimiento->cartasAceptacion()->first();
-        if ($ultima && $ultima->estado !== 'observada') {
+        $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+        if ($ultima && $ultima->estado !== 'observada' && ! $reenvioHabilitado) {
             return redirect()->route('mi-titulacion.carta')->with('error', 'Tu grupo ya tiene una solicitud '.($ultima->estado === 'emitida' ? 'con la carta emitida.' : 'en revisión.'));
         }
 
@@ -137,10 +138,24 @@ class CartaAceptacionController extends Controller
             }
         });
 
+        \App\Services\Titulacion\ReenvioSolicitud::deshabilitarCarta($ultima);
+
         $this->avisarSecretaria($principal, $user);
         $this->responderRecepcion($principal, $user);
 
-        return redirect()->route('mi-titulacion.carta')->with('success', $principal->mensajeRecepcion());
+        return redirect()->route('mi-titulacion.carta')->with('success', \App\Services\Titulacion\AtencionTitulacion::mensajeEnvio($principal->mensajeRecepcion()));
+    }
+
+    /** Secretaría habilita que el estudiante/grupo pueda volver a enviar una nueva Carta de Presentación. */
+    public function habilitarReenvio(Request $request, CartaAceptacion $carta)
+    {
+        if ($carta->estado === 'enviada') {
+            return back()->with('error', 'Esta solicitud de carta aún está pendiente por atender.');
+        }
+        $data = $request->validate(['motivo' => 'nullable|string|max:500']);
+        \App\Services\Titulacion\ReenvioSolicitud::habilitarCarta($carta, $request->user(), $data['motivo'] ?? null);
+
+        return back()->with('success', 'Se habilitó el nuevo envío de Carta de Presentación para todo el grupo. La carta emitida anteriormente se conserva en el historial.');
     }
 
     // ── Archivos (comprobante y carta): gestores o integrantes del grupo ──
@@ -153,11 +168,17 @@ class CartaAceptacionController extends Controller
             || $carta->delLote()->whereHas('seguimiento', fn ($q) => $q->where('user_id', $user->id))->exists();
         abort_unless($autorizado, 403);
 
-        // Modelo de Carta de Aceptación (Word, igual para todos): solo una vez aprobada la solicitud.
+        $forzarDescarga = $request->boolean('descargar');
+        $disposicion = fn (string $nombre) => HeaderUtils::makeDisposition($forzarDescarga ? 'attachment' : 'inline', $nombre, Str::ascii($nombre));
+
+        // Modelo de Carta de Aceptación (PDF con los datos de la solicitud): solo una vez aprobada la solicitud.
         if ($cual === 'modelo') {
             abort_unless($carta->estado === 'emitida' || $user->hasAnyRole(['super-admin', 'admin', 'gestor-titulacion', 'secretaria']), 404);
 
-            return response()->download(resource_path(CartaPresentacion::MODELO_ACEPTACION), 'Modelo de Carta de Aceptación.docx', ['Content-Type' => CartaPresentacion::TIPO_DOCX]);
+            return response(CartaPresentacion::modelo($carta), 200, [
+                'Content-Type' => CartaPresentacion::TIPO_PDF,
+                'Content-Disposition' => $disposicion('Modelo de Carta de Aceptación.pdf'),
+            ]);
         }
 
         // Importada del formulario de Google: el comprobante es un enlace de Drive.
@@ -179,21 +200,25 @@ class CartaAceptacionController extends Controller
             }, 200, array_filter([
                 'Content-Type' => $tipo,
                 'Content-Length' => $archivoDrive['contentLen'],
-                'Content-Disposition' => 'inline; filename="Comprobante.'.$ext.'"',
+                'Content-Disposition' => ($forzarDescarga ? 'attachment' : 'inline').'; filename="Comprobante.'.$ext.'"',
                 'Cache-Control' => 'private, max-age=3600',
             ]));
         }
         $ruta = CartaAceptacion::ruta($carta->{$cual});
         abort_unless((bool) $ruta, 404);
         $ext = strtolower(pathinfo($ruta, PATHINFO_EXTENSION));
+        // Cartas enviadas antes del 10/12: Word.
         if ($ext === 'docx') {
-            return response()->download($ruta, CartaPresentacion::nombreArchivo($carta->numero_carta, $carta->atendido_en), ['Content-Type' => CartaPresentacion::TIPO_DOCX]);
+            return response()->download($ruta, CartaPresentacion::nombreArchivo($carta->numero_carta, $carta->atendido_en, 'docx'), ['Content-Type' => CartaPresentacion::TIPO_DOCX]);
         }
-        $nombre = ($cual === 'carta' ? 'Carta' : 'Comprobante').' - '.Str::ascii(Str::limit($carta->institucion, 50, '')).'.'.$ext;
+        // Carta generada por el sistema (con N°) o subida por Secretaría al registrarla a mano.
+        $nombre = $cual === 'carta' && $carta->numero_carta
+            ? CartaPresentacion::nombreArchivo($carta->numero_carta, $carta->atendido_en)
+            : ($cual === 'carta' ? 'Carta' : 'Comprobante').' - '.Str::limit($carta->institucion, 50, '').'.'.$ext;
 
         return response()->file($ruta, [
             'Content-Type' => ['pdf' => 'application/pdf', 'png' => 'image/png'][$ext] ?? 'image/jpeg',
-            'Content-Disposition' => 'inline; filename="'.str_replace('"', '', $nombre).'"',
+            'Content-Disposition' => $disposicion(str_replace(['"', '/', '\\'], '', $nombre)),
         ]);
     }
 
@@ -248,7 +273,7 @@ class CartaAceptacionController extends Controller
             'accion' => 'required|in:aprobar,observar,previa',
             'mensaje' => 'required_if:accion,aprobar|nullable|string|max:5000',
             'observacion' => 'required_if:accion,observar|nullable|string|max:1500',
-            // Datos de la Carta de Presentación (Word) que se adjunta al aprobar.
+            // Datos de la Carta de Presentación (PDF) que se adjunta al aprobar.
             'numero_carta' => [$conCarta ? 'required' : 'nullable', 'regex:/^\d{1,4}$/'],
             'fecha_carta' => ($conCarta ? 'required' : 'nullable').'|date',
             'destinatario_genero' => ($conCarta ? 'required' : 'nullable').'|in:f,m',
@@ -270,11 +295,11 @@ class CartaAceptacionController extends Controller
         $data['art_ie'] = (string) ($data['art_ie'] ?? '');
         $volver = redirect()->route('titulacion.cartas.index', ['resaltar' => $carta->lote]);
 
-        // Vista previa: descarga el Word lleno, sin registrar nada.
+        // Vista previa: descarga el PDF lleno, sin registrar nada.
         if ($data['accion'] === 'previa') {
             $ruta = CartaPresentacion::generar($carta, $data);
 
-            return response()->download($ruta, CartaPresentacion::nombreArchivo($data['numero_carta'], $data['fecha_carta']), ['Content-Type' => CartaPresentacion::TIPO_DOCX])->deleteFileAfterSend();
+            return response()->download($ruta, CartaPresentacion::nombreArchivo($data['numero_carta'], $data['fecha_carta']), ['Content-Type' => CartaPresentacion::TIPO_PDF])->deleteFileAfterSend();
         }
         if ($carta->estado !== 'enviada') {
             return $volver->with('error', 'Esta solicitud ya fue atendida.');
@@ -285,7 +310,7 @@ class CartaAceptacionController extends Controller
             'observacion' => trim($aprobar ? $data['mensaje'] : $data['observacion'])];
         if ($aprobar) {
             $temporal = CartaPresentacion::generar($carta, $data);
-            $nombre = Str::uuid().'.docx';
+            $nombre = Str::uuid().'.pdf';
             Storage::disk('local')->put(CartaAceptacion::CARPETA.'/'.$nombre, file_get_contents($temporal));
             @unlink($temporal);
             $cambios['carta'] = $nombre;
@@ -359,7 +384,7 @@ class CartaAceptacionController extends Controller
     private function sinProceso(User $user)
     {
         if ($user->seguimientoTitulacion()->exists()) {
-            return null;
+            return \App\Services\Titulacion\VigenciaPti::bloqueoParaTramite($user);
         }
         $panel = \App\Support\PanelDeUsuario::url($user);
 

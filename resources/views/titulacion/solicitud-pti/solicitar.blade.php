@@ -33,6 +33,7 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
@@ -41,6 +42,13 @@
             <i class="fas fa-redo-alt"></i>
             <div>
                 <strong>Reinicio del proceso:</strong> Tu Plan de Trabajo de Investigación anterior ha vencido. Al completar y enviar esta solicitud solicitarás la aprobación de un nuevo PTI para iniciar nuevamente el proceso. Las resoluciones de aprobación y registros anteriores se mantendrán registradas en tu historial.
+            </div>
+        </div>
+    @elseif (! empty($reenvioHabilitado))
+        <div class="al-aviso is-info mb-3">
+            <i class="fas fa-redo"></i>
+            <div>
+                <strong>Nuevo envío habilitado por Secretaría:</strong> Puedes volver a llenar y enviar tu solicitud de aprobación de PTI. Los registros y R.D. emitidas anteriormente se conservarán en el historial.
             </div>
         </div>
     @endif

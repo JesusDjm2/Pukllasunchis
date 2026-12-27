@@ -70,7 +70,7 @@ class TaqeController extends Controller
             ? $alumno->taqeGrupos()
                 ->wherePivot('estado', 'aceptado')
                 ->where('periodo_actual_id', $periodoActual->id)
-                ->with(['curso', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+                ->with(['curso', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
                 ->get()
             : collect();
 
@@ -87,7 +87,7 @@ class TaqeController extends Controller
         $gruposAnteriores = $alumno->taqeGrupos()
             ->wherePivot('estado', 'aceptado')
             ->when($periodoActual, fn ($q) => $q->where('periodo_actual_id', '!=', $periodoActual->id))
-            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos', 'evidencias.subidoPor', 'finales.subidoPor'])
+            ->with(['curso', 'ciclo', 'programa', 'periodoActual', 'proyecto', 'alumnos.programa', 'evidencias.subidoPor', 'finales.subidoPor'])
             ->orderByDesc('periodo_actual_id')
             ->get();
 
@@ -151,6 +151,7 @@ class TaqeController extends Controller
 
         $data = $request->validate([
             'nombre' => 'required|string|max:255',
+            'titulo_investigacion' => 'nullable|string|max:500',
             'curso_id' => 'required|exists:cursos,id',
             'integrantes' => 'nullable|array',
             'integrantes.*' => 'exists:alumnos,id',
@@ -192,6 +193,7 @@ class TaqeController extends Controller
 
         $grupo = TaqeGrupo::create([
             'nombre' => $data['nombre'],
+            'titulo_investigacion' => filled($data['titulo_investigacion'] ?? null) ? trim($data['titulo_investigacion']) : null,
             'curso_id' => $curso->id,
             'ciclo_id' => $curso->ciclo_id,
             'programa_id' => $curso->ciclo->programa_id,
@@ -719,6 +721,24 @@ class TaqeController extends Controller
         }
 
         return back()->with('success', $nuevoOrganizador->apellidos.', '.$nuevoOrganizador->nombres.' ahora es el organizador del grupo.');
+    }
+
+    /** Registra o actualiza el nombre/título de la investigación del grupo (cualquier integrante aceptado). */
+    public function actualizarInvestigacion(Request $request, TaqeGrupo $grupo)
+    {
+        $alumno = $this->alumnoActual();
+        abort_unless($alumno, 403);
+        $this->verificarIntegranteAceptado($grupo, $alumno);
+        $this->bloquearSiPeriodoCerrado($grupo);
+
+        $data = $request->validate([
+            'titulo_investigacion' => 'required|string|max:500',
+        ]);
+
+        $grupo->titulo_investigacion = trim($data['titulo_investigacion']);
+        $grupo->save();
+
+        return back()->with('success', 'Nombre de la investigación actualizado.');
     }
 
     /**

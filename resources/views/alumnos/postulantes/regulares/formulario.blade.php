@@ -1,18 +1,33 @@
 @extends('layouts.app')
-@section('titulo', 'Formulario de Matrícula')
+@section('titulo', ($admision->nombre ?? 'Inscripción FID ' . date('Y')))
+@section('sin_navbar', true)
+@push('styles')
+    @include('alumnos.postulantes.partials.form-inscripcion-styles')
+@endpush
 @section('content')
-    <main class="d-flex justify-content-center align-items-center py-4 fondoLogin2">
+    <main class="d-flex justify-content-center align-items-center fondoLogin2 pk-form-bg">
         <div class="container">
             <div class="row justify-content-center">
                 <div class="col-lg-12">
-                    <div class="card mt-3 mb-3">
-                        <h5 class="text-center mt-3 mb-2">Formulario de Inscripción Regssular 2026</h5>
-                        <div class="mx-auto mb-2"
-                            style="width: 30px; height: 4px; background-color: #4e73df; border-radius: 5px;"></div>
-                        <p class="text-center">Los campos con (<span class="text-danger">*</span>) son obligatorios.</p>
-                        <div class="mt-2">
+                    <div class="card pk-form-shell">
+                        <div class="pk-form-banner">
+                            <div class="pk-form-banner-left">
+                                <div class="pk-form-logo-box">
+                                    <img src="{{ asset('img/logo-iesp-pukllasunchis.png') }}" width="120" alt="EESP Pukllasunchis">
+                                </div>
+                                <div>
+                                    <div class="pk-form-kicker">Admisión Institucional · FID</div>
+                                    <h1 class="pk-form-title">{{ $admision->nombre ?? 'Formulario de Inscripción FID ' . date('Y') }}</h1>
+                                    <p class="pk-form-sub">Formación Inicial Docente — Completa tus datos personales, académicos y adjunta tus documentos.</p>
+                                </div>
+                            </div>
+                            <span class="pk-form-req-pill">
+                                <i class="fas fa-asterisk text-warning mr-1"></i> Campos con (*) obligatorios
+                            </span>
+                        </div>
+                        <div class="px-4 pt-3">
                             @if ($errors->any())
-                                <div class="alert alert-danger alert-dismissible fade show">
+                                <div class="alert alert-danger alert-dismissible fade show mb-0">
                                     <strong><i class="fas fa-exclamation-triangle"></i> Por favor, corrige los siguientes
                                         errores:</strong>
                                     <ul class="mb-0 mt-2">
@@ -28,8 +43,10 @@
                             <form action="{{ route('regulares.store') }}" method="POST" enctype="multipart/form-data">
                                 @csrf
                                 @include('alumnos.postulantes.regulares.campos.datos-personales')
-                                <div class="text-center">
-                                    <button type="submit" class="btn btn-primary btn-lg mt-3">Registrar</button>
+                                <div class="text-center pt-2">
+                                    <button type="submit" class="btn pk-btn-submit mt-3">
+                                        <i class="fas fa-paper-plane me-2"></i>Enviar inscripción FID
+                                    </button>
                                 </div>
                             </form>
                         </div>

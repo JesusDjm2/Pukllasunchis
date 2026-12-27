@@ -54,26 +54,6 @@
             </div>
         </section>
 
-        {{-- ── Indicadores ── --}}
-        <div class="al-stats">
-            <a class="al-stat text-decoration-none" href="#titulacion" data-al-ir>
-                <span class="al-stat-icono is-info"><i class="fas fa-user-graduate"></i></span>
-                <div><div class="al-stat-valor" style="font-size:.95rem;">{{ $estadoTitulacion ?? 'Puedes iniciar' }}</div><div class="al-stat-etiqueta">Titulación</div></div>
-            </a>
-            <div class="al-stat">
-                <span class="al-stat-icono is-oro"><i class="fas fa-star"></i></span>
-                <div><div class="al-stat-valor">{{ $r['promedio'] !== null ? number_format($r['promedio'], 2) : '—' }}</div><div class="al-stat-etiqueta">Promedio registrado</div></div>
-            </div>
-            <div class="al-stat">
-                <span class="al-stat-icono is-ok"><i class="fas fa-check"></i></span>
-                <div><div class="al-stat-valor">{{ $aprobados->count() }} <small style="font-size:.8rem;font-weight:700;">/ {{ $cursos->count() }}</small></div><div class="al-stat-etiqueta">Cursos aprobados (registrados)</div></div>
-            </div>
-            <a class="al-stat text-decoration-none" href="#oportunidades" data-al-ir>
-                <span class="al-stat-icono"><i class="fas fa-briefcase"></i></span>
-                <div><div class="al-stat-valor">{{ $vigentes }}</div><div class="al-stat-etiqueta">Ofertas vigentes</div></div>
-            </a>
-        </div>
-
         {{-- ── Pestañas: abre en Titulación (lo que hoy le importa a un egresado) ── --}}
         <div>
             <div class="al-tabs" role="tablist" aria-label="Secciones de mi cuenta" data-al-tabs>
@@ -103,6 +83,16 @@
 
             {{-- Historial: periodo por periodo, con su ciclo y la nota oficial de cada curso; luego la trayectoria --}}
             <section class="al-panel" role="tabpanel" data-panel="estudios">
+                <div class="al-stats">
+                    <div class="al-stat">
+                        <span class="al-stat-icono is-oro"><i class="fas fa-star"></i></span>
+                        <div><div class="al-stat-valor">{{ $r['promedio'] !== null ? number_format($r['promedio'], 2) : '—' }}</div><div class="al-stat-etiqueta">Promedio registrado</div></div>
+                    </div>
+                    <div class="al-stat">
+                        <span class="al-stat-icono is-ok"><i class="fas fa-check"></i></span>
+                        <div><div class="al-stat-valor">{{ $aprobados->count() }} <small style="font-size:.8rem;font-weight:700;">/ {{ $cursos->count() }}</small></div><div class="al-stat-etiqueta">Cursos aprobados (registrados)</div></div>
+                    </div>
+                </div>
                 <div class="al-card">
                     <div class="al-card-cab">
                         <span class="al-card-cab-icono"><i class="fas fa-history"></i></span>

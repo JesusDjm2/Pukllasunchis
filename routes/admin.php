@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\AdminController;
-use App\Http\Controllers\AdminFidController;
+use App\Http\Controllers\Admision\AdminFidController;
 use App\Http\Controllers\CursosEspeciales\CeAlumnoController;
 use App\Http\Controllers\CursosEspeciales\CeContenidoController;
 use App\Http\Controllers\CursosEspeciales\CeDocenteController;
 use App\Http\Controllers\CursosEspeciales\CeProgresoController;
 use App\Http\Controllers\CursosEspeciales\CursoEspecialController;
-use App\Http\Controllers\AdminPpdController;
+use App\Http\Controllers\Admision\AdminPpdController;
 use App\Http\Controllers\AlumnoController;
 use App\Http\Controllers\AlumnoCursoController;
 use App\Http\Controllers\BolsaController;
@@ -25,8 +25,8 @@ use App\Http\Controllers\PeriodoActualController;
 use App\Http\Controllers\PeriodoActualPpdController;
 use App\Http\Controllers\PeriodoController;
 use App\Http\Controllers\PostulanteController;
-use App\Http\Controllers\PostulantesPpdController;
-use App\Http\Controllers\PostulantesRegularController;
+use App\Http\Controllers\Admision\PostulantesPpdController;
+use App\Http\Controllers\Admision\PostulantesRegularController;
 use App\Http\Controllers\PpdController;
 use App\Http\Controllers\ProgramaController;
 use App\Http\Controllers\ProyectoController;
@@ -79,22 +79,47 @@ Route::middleware('auth')->group(function () {
     Route::post('/mi-titulacion/solicitud-pti', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.solicitud-pti.enviar');
     Route::get('/mi-titulacion/solicitud-pti/{solicitud}/{cual}/{n}', [App\Http\Controllers\Titulacion\MiSolicitudPtiController::class, 'archivo'])
-        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'fotos', 'informe', 'diapositivas'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
+        ->whereIn('cual', ['archivo', 'comprobante', 'reporte', 'originalidad', 'reporte_ia', 'fotos', 'informe', 'diapositivas', 'acta_ti', 'acta_sustentacion', 'autorizacion', 'declaracion_autenticidad', 'constancia_sunedu', 'carta_respuesta', 'observaciones_exposicion', 'tesis_word', 'tesis_pdf', 'productos_pedagogicos'])->whereNumber('n')->name('mi-titulacion.solicitud-pti.archivo');
     // Revisión del TI por asesor/a (cód. 15), con el proceso ya iniciado (sin publicar: config titulacion.revision_ti_alumnos).
     Route::get('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'crear'])
         ->name('mi-titulacion.revision-ti');
     Route::post('/mi-titulacion/revision-ti', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTiController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.revision-ti.enviar');
+    Route::get('/mi-titulacion/revision-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTesisController::class, 'crear'])
+        ->name('mi-titulacion.revision-tesis');
+    Route::post('/mi-titulacion/revision-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRevisionTesisController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.revision-tesis.enviar');
     // Solicitud de asignación de fecha de exposición pública del TI (cód. 55).
     Route::get('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'crear'])
         ->name('mi-titulacion.fecha-exposicion');
     Route::post('/mi-titulacion/fecha-exposicion', [App\Http\Controllers\Titulacion\MiSolicitudFechaExposicionController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.fecha-exposicion.enviar');
+    // Solicitud de R.D. de aprobación del TI (cód. 17).
+    Route::get('/mi-titulacion/rd-ti', [App\Http\Controllers\Titulacion\MiSolicitudRdTiController::class, 'crear'])
+        ->name('mi-titulacion.rd-ti');
+    Route::post('/mi-titulacion/rd-ti', [App\Http\Controllers\Titulacion\MiSolicitudRdTiController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.rd-ti.enviar');
+    Route::get('/mi-titulacion/rd-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRdTesisController::class, 'crear'])
+        ->name('mi-titulacion.rd-tesis');
+    Route::post('/mi-titulacion/rd-tesis', [App\Http\Controllers\Titulacion\MiSolicitudRdTesisController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.rd-tesis.enviar');
+    // Solicitud de registro en el Repositorio Institucional Digital (cód. 19).
+    Route::get('/mi-titulacion/repositorio-ti', [App\Http\Controllers\Titulacion\MiSolicitudRepositorioTiController::class, 'crear'])
+        ->name('mi-titulacion.repositorio-ti');
+    Route::post('/mi-titulacion/repositorio-ti', [App\Http\Controllers\Titulacion\MiSolicitudRepositorioTiController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.repositorio-ti.enviar');
     // Revisión de originalidad (Turnitin) del TI o de la Tesis, con el proceso ya iniciado.
     Route::get('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'crear'])
         ->name('mi-titulacion.originalidad');
     Route::post('/mi-titulacion/originalidad', [App\Http\Controllers\Titulacion\MiSolicitudOriginalidadController::class, 'enviar'])
         ->middleware('throttle:30,10')->name('mi-titulacion.originalidad.enviar');
+    Route::post('/mi-titulacion/dictamen/levantar-observaciones', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'levantarObservaciones'])
+        ->middleware('throttle:20,10')->name('mi-titulacion.dictamen.levantar');
+    // Solicitud de asignación de fecha y hora de sustentación de Tesis (cód. 21)
+    Route::get('/mi-titulacion/fecha-sustentacion', [App\Http\Controllers\Titulacion\MiSolicitudFechaSustentacionController::class, 'crear'])
+        ->name('mi-titulacion.fecha-sustentacion');
+    Route::post('/mi-titulacion/fecha-sustentacion', [App\Http\Controllers\Titulacion\MiSolicitudFechaSustentacionController::class, 'enviar'])
+        ->middleware('throttle:30,10')->name('mi-titulacion.fecha-sustentacion.enviar');
     // Ampliación de plazo de PTI (extensión extraordinaria)
     Route::get('/mi-titulacion/ampliacion-pti', [App\Http\Controllers\Titulacion\MiSolicitudAmpliacionPtiController::class, 'crear'])
         ->name('mi-titulacion.ampliacion-pti');
@@ -131,6 +156,7 @@ Route::get('formulario-de-inscrición-regular', [PostulantesRegularController::c
 Route::get('/get-provincias/{departamento}', [PostulantesRegularController::class, 'getProvincias']);
 Route::get('/get-distritos/{provincia}', [PostulantesRegularController::class, 'getDistritos']);
 Route::get('profesionalizacion-docente/inscripcion', [PostulantesPpdController::class, 'create'])->name('postulantes.ppd.create');
+Route::post('profesionalizacion-docente/inscripcion', [PostulantesPpdController::class, 'store'])->name('postulantes.ppd.store');
 Route::resource('inscripcion-regulares', PostulantesRegularController::class)
     ->only(['create', 'store'])->names('regulares');
 
@@ -193,6 +219,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/{grupo}/integrantes', [App\Http\Controllers\TaqeController::class, 'agregarIntegrantes'])->name('integrantes.agregar');
         Route::delete('/{grupo}/integrantes/{integrante}', [App\Http\Controllers\TaqeController::class, 'retirarIntegrante'])->name('integrantes.retirar');
         Route::post('/{grupo}/organizador', [App\Http\Controllers\TaqeController::class, 'cambiarOrganizador'])->name('organizador.cambiar');
+        Route::patch('/{grupo}/investigacion', [App\Http\Controllers\TaqeController::class, 'actualizarInvestigacion'])->name('investigacion.update');
         Route::post('/{grupo}/solicitar-ayuda', [App\Http\Controllers\TaqeController::class, 'solicitarAyuda'])->name('solicitarAyuda');
         Route::post('/{grupo}/trabajos', [App\Http\Controllers\TaqeController::class, 'storeTrabajo'])->name('trabajos.store');
         // Trabajo final: varios archivos/enlaces (subidos directo o pasados desde evidencias); el organizador lo entrega.
@@ -305,6 +332,7 @@ Route::middleware('auth')->group(function () {
     // ── Investigaciones — encargados/organizadores de un Proyecto Integrador (proyecto_docente) ────
     Route::middleware('role:docente|admin|super-admin')->prefix('proyectos-integradores')->name('taqe.proyecto.')->group(function () {
         Route::get('/{proyecto}/taqe', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'index'])->name('index');
+        Route::post('/taqe/{grupo}/valorar', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'valorar'])->name('valorar');
         Route::get('/taqe/trabajos/{trabajo}/ver', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'verTrabajo'])->name('trabajos.ver');
         Route::get('/taqe/{grupo}/descargar/{que}', [App\Http\Controllers\TaqeProyectoDocenteController::class, 'descargarZip'])->whereIn('que', ['evidencias', 'final', 'todo'])->name('descargar');
     });
@@ -312,6 +340,7 @@ Route::middleware('auth')->group(function () {
     // ── Investigaciones — seguimiento institucional del Investigador ──────
     Route::middleware('role:investigador')->prefix('taqe-investigador')->group(function () {
         Route::get('/', [App\Http\Controllers\TaqeInvestigadorController::class, 'index'])->name('taqe.investigador.index');
+        Route::post('/{grupo}/repositorio', [App\Http\Controllers\TaqeInvestigadorController::class, 'toggleRepositorio'])->name('taqe.investigador.repositorio');
         Route::post('/solicitudes/{solicitud}/atender', [App\Http\Controllers\TaqeInvestigadorController::class, 'marcarAtendida'])->name('taqe.investigador.solicitudes.atender');
         Route::get('/trabajos/{trabajo}/ver', [App\Http\Controllers\TaqeInvestigadorController::class, 'verTrabajo'])->name('taqe.investigador.trabajos.ver');
         Route::get('/{grupo}/descargar/{que}', [App\Http\Controllers\TaqeInvestigadorController::class, 'descargarZip'])->whereIn('que', ['evidencias', 'final', 'todo'])->name('taqe.investigador.descargar');
@@ -320,6 +349,8 @@ Route::middleware('auth')->group(function () {
     // ── Investigaciones — gestión institucional del Super Admin (control total sobre cualquier grupo) ──
     Route::middleware('role:super-admin')->prefix('admin/taqe')->name('admin.taqe.')->group(function () {
         Route::get('/', [App\Http\Controllers\TaqeSuperAdminController::class, 'index'])->name('index');
+        Route::post('/{grupo}/valorar', [App\Http\Controllers\TaqeSuperAdminController::class, 'valorar'])->name('valorar');
+        Route::post('/{grupo}/repositorio', [App\Http\Controllers\TaqeSuperAdminController::class, 'toggleRepositorio'])->name('repositorio');
         Route::get('/{grupo}/alumnos-disponibles', [App\Http\Controllers\TaqeSuperAdminController::class, 'alumnosDisponibles'])->name('alumnosDisponibles');
         Route::post('/{grupo}/integrantes', [App\Http\Controllers\TaqeSuperAdminController::class, 'agregarIntegrantes'])->name('integrantes.agregar');
         Route::delete('/{grupo}/integrantes/{integrante}', [App\Http\Controllers\TaqeSuperAdminController::class, 'retirarIntegrante'])->name('integrantes.retirar');
@@ -378,6 +409,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/exportar-csv/{docenteId}/{cursoId}', [CalificacionController::class, 'exportarCSV'])->name('calificaciones.exportar')->middleware('role:docente|admin|super-admin');
     Route::get('/exportar-csvppd/{docenteId}/{cursoId}', [CalificacionController::class, 'exportarCSVppd'])->name('calificaciones.exportar.ppd')->middleware('role:docente|admin|super-admin');
     Route::get('/exportar-periodo-actual-fid', [CalificacionController::class, 'exportarPeriodoActualFID'])->name('calificaciones.exportar.periodoActualFID')->middleware('role:admin|super-admin');
+    Route::get('/exportar-periodo-actual-ppd', [CalificacionController::class, 'exportarPeriodoActualPPD'])->name('calificaciones.exportar.periodoActualPPD')->middleware('role:admin|super-admin');
 
     // ── Cursos, Sílabos, Competencias ─────────────────────────
     Route::prefix('cursos')->group(function () {
@@ -401,7 +433,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('capacidades', CapacidadesController::class)->names('capacidades');
     Route::resource('enfoques', EnfoquesController::class)->names('enfoques');
     // Proyectos Integradores: solo admin y super-admin (antes bastaba con iniciar sesión).
-    Route::resource('proyectos', ProyectoController::class)->names('proyectos')->middleware('role:admin|super-admin');
+    Route::resource('proyectos', ProyectoController::class)->names('proyectos')->middleware('role:super-admin|investigador');
     Route::resource('estandares', EstandaresController::class)->names('estandares');
 
     // ── Períodos ──────────────────────────────────────────────
@@ -533,6 +565,8 @@ Route::middleware('auth')->group(function () {
         Route::resource('admin-gestion-ppd', AdminPpdController::class)
             ->names('admin.ppd')
             ->parameters(['admin-gestion-ppd' => 'admin_ppd']);
+        Route::post('/admin-gestion-ppd/{admin_ppd}/crear-registros', [AdminPpdController::class, 'asociarSinRelacion'])
+            ->name('admin.ppd.asociar-sin-relacion');
         Route::resource('periodos-de-ppd', PeriodoActualPpdController::class)->names('periodos.admin.ppd');
         Route::get('admin/periodos/ppd/{id}/export', [PeriodoActualPpdController::class, 'export'])->name('periodos.admin.ppd.export');
         Route::patch('admin/periodo-ppd-registro/{registro}', [PeriodoActualPpdController::class, 'updateRegistro'])->name('periodos.admin.ppd.registro.update');
@@ -561,16 +595,21 @@ Route::middleware('auth')->group(function () {
         Route::post('/postulantes-regular/{id}/apto2', [PostulantesRegularController::class, 'updateApto2'])->name('postulantes.apto2');
         Route::post('/postulantes-regular/{id}/apto-status', [PostulantesRegularController::class, 'updateAptoStatus'])->name('postulantes.apto-status');
         Route::get('/postulante/{id}/toggle-observacion', [PostulantesRegularController::class, 'toggleObservacion'])->name('postulante.toggleObservacion');
+        Route::post('/postulantes-regular/{id}/observar', [PostulantesRegularController::class, 'observar'])->name('regulares.observar');
+        Route::get('/admision/fid/archivo/{postulante}/{campo}', [PostulantesRegularController::class, 'archivo'])->name('admision.archivo.fid');
         Route::get('/postulantes/exportar', [PostulantesRegularController::class, 'exportarCSV'])->name('postulantes.exportar');
 
         // Gestión de postulantes PPD (admin)
         Route::resource('postulantes-profesionalizacion-docente', PostulantesPpdController::class)
+            ->only(['index', 'show', 'edit', 'update', 'destroy'])
             ->parameters(['postulantes-profesionalizacion-docente' => 'postulante'])
             ->names('postulantes.ppd');
         Route::post('profesionalizacion-docente-postulantes/{postulanteId}/enviar-correo-ppd', [PostulantesPpdController::class, 'enviarCorreo'])->name('enviarcorreo.ppd');
         Route::get('/postulantes-ppd/seleccion-masiva', [PostulantesPpdController::class, 'seleccionMasiva'])->name('postulantes.ppd.seleccion-masiva');
         Route::post('/postulantes-ppd/convertir-masivo', [PostulantesPpdController::class, 'convertirMasivo'])->name('postulantes.ppd.convertir-masivo');
         Route::post('/postulantes/{id}/apto', [PostulantesPpdController::class, 'updateApto']);
+        Route::post('/postulantes-ppd/{id}/observar', [PostulantesPpdController::class, 'observar'])->name('postulantes.ppd.observar');
+        Route::get('/admision/ppd/archivo/{postulante}/{campo}', [PostulantesPpdController::class, 'archivo'])->name('admision.archivo.ppd');
 
     }); // fin role:admin
 
@@ -657,18 +696,22 @@ Route::middleware('auth')->group(function () {
         ->name('titulacion.')
         ->group(function () {
             Route::get('/', [App\Http\Controllers\Titulacion\TitulacionController::class, 'index'])->name('index');
+            Route::post('/atencion', [App\Http\Controllers\Titulacion\TitulacionController::class, 'guardarAtencion'])->name('atencion.guardar');
             Route::get('/crear-cuentas-masivo', [App\Http\Controllers\Titulacion\TitulacionController::class, 'crearCuentasMasivoPreview'])->name('crear-cuentas-masivo.preview');
             Route::post('/crear-cuentas-masivo', [App\Http\Controllers\Titulacion\TitulacionController::class, 'crearCuentasMasivoEjecutar'])->name('crear-cuentas-masivo.ejecutar');
             // Sincronizar la planilla de expedientes (EXP. PPD / EXP. FID): vista previa exacta y confirmación
             Route::get('/sincronizar', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'form'])->name('sincronizar.form');
             Route::post('/sincronizar/vista-previa', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'previsualizar'])->name('sincronizar.previa');
             Route::post('/sincronizar/aplicar', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'aplicar'])->name('sincronizar.aplicar');
+            Route::post('/sincronizar/limpiar-repetidos', [App\Http\Controllers\Titulacion\SincronizacionController::class, 'limpiarRepetidos'])->name('sincronizar.limpiar-repetidos');
             Route::get('/importaciones/{importacion}/crear-cuenta', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCrearCuentaForm'])->name('importaciones.crear-cuenta.form');
             Route::post('/importaciones/{importacion}/crear-cuenta', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCrearCuentaGuardar'])->name('importaciones.crear-cuenta.guardar');
             Route::get('/importaciones/{importacion}/completar-ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCompletarFichaForm'])->name('importaciones.completar-ficha.form');
             Route::post('/importaciones/{importacion}/completar-ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'importacionCompletarFichaGuardar'])->name('importaciones.completar-ficha.guardar');
+            Route::post('/importaciones/eliminar-pendiente', [App\Http\Controllers\Titulacion\TitulacionController::class, 'eliminarPendiente'])->name('importaciones.eliminar-pendiente');
             Route::get('/egresados/{egresado}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'show'])->name('show');
             Route::get('/egresados/{egresado}/ficha', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ficha'])->name('ficha');
+            Route::post('/egresados/{egresado}/procan', [App\Http\Controllers\Titulacion\TitulacionController::class, 'toggleProcan'])->name('seguimiento.procan');
             Route::post('/activos/{alumno}/iniciar', [App\Http\Controllers\Titulacion\TitulacionController::class, 'iniciarSeguimiento'])->name('iniciar');
             // Iniciar el proceso: datos del PTI + expediente correlativo + integrantes del grupo
             Route::get('/iniciar/buscar', [App\Http\Controllers\Titulacion\InicioProcesoController::class, 'buscar'])->name('inicio.buscar');
@@ -678,6 +721,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/egresados/{egresado}/informe-iti', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'informe'])->name('ti.informe');
             Route::post('/egresados/{egresado}/participantes', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'participanteGuardar'])->name('participantes.guardar');
             Route::post('/egresados/{egresado}/correo-jurado', [App\Http\Controllers\Titulacion\EtapaTiController::class, 'correoJurado'])->name('ti.correo-jurado');
+            Route::post('/egresados/{egresado}/dictamen/asignar-d2', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'asignarD2'])->name('tesis.dictamen.asignar-d2');
+            Route::post('/egresados/{egresado}/dictamen/asignar-extras', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'asignarExtras'])->name('tesis.dictamen.asignar-extras');
+            Route::post('/egresados/{egresado}/dictamen/enviar', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'enviar'])->name('tesis.dictamen.enviar');
+            Route::post('/egresados/{egresado}/dictamen/resultado', [App\Http\Controllers\Titulacion\DictamenTesisController::class, 'resultado'])->name('tesis.dictamen.resultado');
             Route::get('/cartas-aceptacion', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'registros'])->name('cartas.index');
             // Importar las del formulario de Google (Excel de respuestas): subir → vista previa → importar (super-admin).
             Route::get('/cartas-aceptacion/importar', [App\Http\Controllers\Titulacion\ImportarCartasController::class, 'form'])->name('cartas.importar');
@@ -685,6 +732,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/cartas-aceptacion/importar/{token}', [App\Http\Controllers\Titulacion\ImportarCartasController::class, 'vista'])->name('cartas.importar.vista');
             Route::post('/cartas-aceptacion/importar/aplicar', [App\Http\Controllers\Titulacion\ImportarCartasController::class, 'aplicar'])->name('cartas.importar.aplicar');
             Route::post('/cartas-aceptacion/{carta}/atender', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'atender'])->name('cartas.atender');
+            Route::post('/cartas-aceptacion/{carta}/habilitar-reenvio', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'habilitarReenvio'])->name('cartas.habilitar-reenvio');
             Route::post('/egresados/{egresado}/carta-externa', [App\Http\Controllers\Titulacion\CartaAceptacionController::class, 'registrarExterna'])->name('cartas.externa');
             // Sección «Solicitudes»: pestaña «Por atender» (todos los trámites) + una pestaña por trámite (BandejasSolicitudes).
             Route::get('/solicitudes', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'index'])->name('solicitudes.index');
@@ -695,9 +743,11 @@ Route::middleware('auth')->group(function () {
             Route::delete('/solicitudes-pti/habilitaciones/{habilitacion}', [App\Http\Controllers\Titulacion\HabilitacionPtiController::class, 'destroy'])->name('habilitaciones.destroy');
             Route::get('/solicitudes/{solicitud}/editar',[App\Http\Controllers\Titulacion\SolicitudesController::class, 'editar'])->name('solicitudes.editar');
             Route::put('/solicitudes/{solicitud}', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'actualizar'])->name('solicitudes.actualizar');
+            Route::post('/solicitudes/{solicitud}/habilitar-reenvio', [App\Http\Controllers\Titulacion\SolicitudesController::class, 'habilitarReenvio'])->name('solicitudes.habilitar-reenvio');
             // Solicitudes de aprobación de PTI (formulario de Google por ahora): bandeja e importación de respuestas (super-admin).
             Route::get('/solicitudes-pti', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'index'])->name('solicitudes-pti.index');
             Route::post('/solicitudes-pti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'observar'])->name('solicitudes-pti.observar');
+            Route::post('/solicitudes-pti/{solicitud}/estado', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'cambiarEstado'])->name('solicitudes-pti.estado');
             Route::get('/solicitudes-pti/importar',[App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'importarForm'])->name('solicitudes-pti.importar');
             Route::post('/solicitudes-pti/importar', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'importarPrevia'])->name('solicitudes-pti.importar.previa');
             Route::get('/solicitudes-pti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudPtiController::class, 'importarVista'])->name('solicitudes-pti.importar.vista');
@@ -715,6 +765,10 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-revision-ti', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'index'])->name('solicitudes-revision-ti.index');
             Route::post('/solicitudes-revision-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'atender'])->name('solicitudes-revision-ti.atender');
             Route::post('/solicitudes-revision-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'observar'])->name('solicitudes-revision-ti.observar');
+            // Solicitudes de revisión de Tesis por Docentes Dictaminantes (cód. 32).
+            Route::get('/solicitudes-revision-tesis', [App\Http\Controllers\Titulacion\SolicitudRevisionTesisController::class, 'index'])->name('solicitudes-revision-tesis.index');
+            Route::post('/solicitudes-revision-tesis/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRevisionTesisController::class, 'atender'])->name('solicitudes-revision-tesis.atender');
+            Route::post('/solicitudes-revision-tesis/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRevisionTesisController::class, 'observar'])->name('solicitudes-revision-tesis.observar');
             Route::get('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarForm'])->name('solicitudes-revision-ti.importar');
             Route::post('/solicitudes-revision-ti/importar', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarPrevia'])->name('solicitudes-revision-ti.importar.previa');
             Route::get('/solicitudes-revision-ti/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudRevisionTiController::class, 'importarVista'])->name('solicitudes-revision-ti.importar.vista');
@@ -723,10 +777,27 @@ Route::middleware('auth')->group(function () {
             Route::get('/solicitudes-fecha-exposicion', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'index'])->name('solicitudes-fecha-exposicion.index');
             Route::post('/solicitudes-fecha-exposicion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'atender'])->name('solicitudes-fecha-exposicion.atender');
             Route::post('/solicitudes-fecha-exposicion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'observar'])->name('solicitudes-fecha-exposicion.observar');
+            // Solicitudes de asignación de fecha y hora de sustentación de Tesis (cód. 21).
+            Route::get('/solicitudes-fecha-sustentacion', [App\Http\Controllers\Titulacion\SolicitudFechaSustentacionController::class, 'index'])->name('solicitudes-fecha-sustentacion.index');
+            Route::post('/solicitudes-fecha-sustentacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudFechaSustentacionController::class, 'atender'])->name('solicitudes-fecha-sustentacion.atender');
+            Route::post('/solicitudes-fecha-sustentacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudFechaSustentacionController::class, 'observar'])->name('solicitudes-fecha-sustentacion.observar');
             Route::get('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarForm'])->name('solicitudes-fecha-exposicion.importar');
             Route::post('/solicitudes-fecha-exposicion/importar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarPrevia'])->name('solicitudes-fecha-exposicion.importar.previa');
             Route::get('/solicitudes-fecha-exposicion/importar/{token}', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarVista'])->name('solicitudes-fecha-exposicion.importar.vista');
             Route::post('/solicitudes-fecha-exposicion/importar/aplicar', [App\Http\Controllers\Titulacion\SolicitudFechaExposicionController::class, 'importarAplicar'])->name('solicitudes-fecha-exposicion.importar.aplicar');
+            // Solicitudes de R.D. de aprobación de sustentación de Tesis (cód. 33).
+            Route::get('/solicitudes-rd-tesis', [App\Http\Controllers\Titulacion\SolicitudRdTesisController::class, 'index'])->name('solicitudes-rd-tesis.index');
+            Route::post('/solicitudes-rd-tesis/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRdTesisController::class, 'atender'])->name('solicitudes-rd-tesis.atender');
+            Route::post('/solicitudes-rd-tesis/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRdTesisController::class, 'observar'])->name('solicitudes-rd-tesis.observar');
+            // Solicitudes de R.D. de aprobación del TI (cód. 17).
+            Route::get('/solicitudes-rd-ti', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'index'])->name('solicitudes-rd-ti.index');
+            Route::post('/solicitudes-rd-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'atender'])->name('solicitudes-rd-ti.atender');
+            Route::post('/solicitudes-rd-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'observar'])->name('solicitudes-rd-ti.observar');
+            Route::post('/solicitudes-rd-ti/{solicitud}/correo', [App\Http\Controllers\Titulacion\SolicitudRdTiController::class, 'enviarCorreo'])->name('solicitudes-rd-ti.correo');
+            // Solicitudes de registro en el Repositorio Institucional Digital (cód. 19).
+            Route::get('/solicitudes-repositorio-ti', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'index'])->name('solicitudes-repositorio-ti.index');
+            Route::post('/solicitudes-repositorio-ti/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'atender'])->name('solicitudes-repositorio-ti.atender');
+            Route::post('/solicitudes-repositorio-ti/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudRepositorioTiController::class, 'observar'])->name('solicitudes-repositorio-ti.observar');
             Route::get('/solicitudes-ampliacion', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'index'])->name('solicitudes-ampliacion.index');
             Route::post('/solicitudes-ampliacion/{solicitud}/atender', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'atender'])->name('solicitudes-ampliacion.atender');
             Route::post('/solicitudes-ampliacion/{solicitud}/observar', [App\Http\Controllers\Titulacion\SolicitudAmpliacionController::class, 'observar'])->name('solicitudes-ampliacion.observar');
@@ -746,6 +817,7 @@ Route::middleware('auth')->group(function () {
             Route::put('/egresados/{egresado}/estado', [App\Http\Controllers\Titulacion\TitulacionController::class, 'actualizarEstado'])->name('estado.actualizar');
             Route::post('/egresados/{egresado}/pti', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiGuardar'])->name('pti.guardar');
             Route::post('/egresados/{egresado}/pti/nuevo', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiNuevo'])->name('pti.nuevo');
+            Route::delete('/pti/{pti}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiEliminar'])->name('pti.eliminar');
             Route::post('/egresados/{egresado}/pti/ampliacion', [App\Http\Controllers\Titulacion\TitulacionController::class, 'ptiAmpliacion'])->name('pti.ampliacion');
             Route::post('/egresados/{egresado}/aviso-pti', [App\Http\Controllers\Titulacion\TitulacionController::class, 'avisoPtiEnviar'])->name('aviso-pti.enviar');
             Route::get('/egresados/{egresado}/aviso-pti/{tipo}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'avisoPtiVista'])->name('aviso-pti.vista');
@@ -759,7 +831,20 @@ Route::middleware('auth')->group(function () {
             Route::delete('/resoluciones/{resolucion}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'resolucionEliminar'])->name('resoluciones.eliminar');
             Route::put('/resoluciones/{resolucion}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'resolucionActualizar'])->name('resoluciones.actualizar');
             Route::get('/asesores', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesoresIndex'])->name('asesores.index');
+            Route::get('/asesores/{asesor}/firma', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorFirma'])->name('asesores.firma');
             Route::get('/demograficos', [App\Http\Controllers\Titulacion\TitulacionController::class, 'demograficos'])->name('demograficos');
+
+            // Reportes MINEDU (Oficio Múltiple 00083-2026 DIFOID)
+            Route::get('/reportes-minedu', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'index'])->name('reportes-minedu.index');
+            Route::get('/reportes-minedu/{plantilla}/descargar', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'descargar'])
+                ->whereNumber('plantilla')->name('reportes-minedu.descargar');
+            Route::post('/reportes-minedu/{seguimiento}/tipo-trabajo', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'actualizarTipoTrabajo'])->name('reportes-minedu.tipo-trabajo.actualizar');
+Route::post('/reportes-minedu/{seguimiento}/completar', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'completar'])->name('reportes-minedu.completar');
+            Route::post('/reportes-minedu/completar-masivo', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'completarMasivo'])->name('reportes-minedu.completar-masivo');
+            Route::post('/reportes-minedu/importar-fechas', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'importarFechas'])->name('reportes-minedu.importar-fechas');
+            Route::post('/reportes-minedu/importar-ppd-general', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'importarArchivoGeneralPpd'])->name('reportes-minedu.importar-ppd-general');
+            Route::post('/reportes-minedu/publicaciones', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'storePublicacion'])->name('reportes-minedu.publicaciones.store');
+            Route::delete('/reportes-minedu/publicaciones/{publicacion}', [App\Http\Controllers\Titulacion\ReportesMineduController::class, 'destroyPublicacion'])->name('reportes-minedu.publicaciones.destroy');
             Route::post('/asesores', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorGuardar'])->name('asesores.guardar');
             Route::put('/asesores/{asesor}', [App\Http\Controllers\Titulacion\TitulacionController::class, 'asesorActualizar'])->name('asesores.actualizar');
             Route::post('/egresados/{egresado}/documentos', [App\Http\Controllers\Titulacion\TitulacionController::class, 'documentoGuardar'])->name('documentos.guardar');

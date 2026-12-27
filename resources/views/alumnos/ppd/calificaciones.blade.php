@@ -100,6 +100,19 @@
 
                     @foreach ($bloques as $b)
                         <section class="al-panel" role="tabpanel" data-panel="ciclo-{{ $b->ciclo->id }}">
+                            @if (($b->ciclo->notasPublicadas ?? true) === false)
+                                {{-- Antes de la fecha de publicación las notas no llegan a la vista (PpdController). --}}
+                                <div class="al-aviso is-info mb-3">
+                                    <i class="fas fa-hourglass-half"></i>
+                                    <div>
+                                        @if ($b->ciclo->fechaPublicacion)
+                                            Las notas de {{ $nombreCiclo($b->ciclo) }} se publican el <strong>{{ $b->ciclo->fechaPublicacion->translatedFormat('j \d\e F \d\e Y') }}</strong>. Desde ese día las verás aquí.
+                                        @else
+                                            Las notas de {{ $nombreCiclo($b->ciclo) }} todavía no se han publicado. Las verás aquí en cuanto la institución las publique.
+                                        @endif
+                                    </div>
+                                </div>
+                            @endif
                             <div class="cal-grid">
                                 @foreach ($b->cursos as $f)
                                     <article class="al-card cal-curso">

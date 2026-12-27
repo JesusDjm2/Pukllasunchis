@@ -2,6 +2,7 @@
      subir el Excel de respuestas. Paso 2: vista previa (a quién se reconoció y cómo; nada se guarda). Paso 3:
      importar como aprobadas, sin correos. --}}
 @extends(\App\Http\Controllers\Titulacion\TitulacionController::layout())
+@section('titulo', 'Importar cartas de aceptación — Titulación')
 @section('contenido')
     <link rel="stylesheet" href="{{ asset('css/pk-titulacion.css') }}?v={{ filemtime(public_path('css/pk-titulacion.css')) }}">
     @include('alumnos.partials.ui')
@@ -20,7 +21,7 @@
     <div class="container-fluid tl">
         <header class="tl-hero">
             <div class="tl-hero__texto">
-                <div class="tl-hero__kicker"><i class="fas fa-file-import"></i> Secretaría · Cartas de aceptación</div>
+                <div class="tl-hero__kicker"><i class="fas fa-file-import"></i> Secretaría · Cartas de presentación</div>
                 <h1 class="tl-hero__titulo">Importar del formulario de Google</h1>
                 <p class="tl-hero__sub">Las solicitudes de Carta de Presentación hechas antes con los formularios de Google (Excel «Formularios de Titulación (Respuestas)», hojas «Carta de Presentación» y «Carta Presentación») se registran como <strong>aprobadas</strong>, con su fecha original y <strong>sin enviar correos</strong>. Se importan todas, también las repetidas, como historial.</p>
             </div>

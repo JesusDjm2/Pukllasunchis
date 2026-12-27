@@ -62,7 +62,7 @@ class PasosProceso
 
             // Carta de aceptación de la IE (05/11): el estudiante la solicita (Recibida) e Investigación envía
             // la respuesta de aprobación. Sin ella no se abre el TI · Bachiller (ver el final).
-            ['pti_carta', 'pti', 'Carta de aceptación de la IE', $h('pti_carta'),
+            ['pti_carta', 'pti', 'Carta de presentación para la IE', $h('pti_carta'),
                 $h('pti_carta') ? $this->conFecha(Str::limit((string) $avance->hitos['pti_carta']['detalle'], 40), $fecha('pti_carta')) : null,
                 'El estudiante solicita desde su intranet la carta para la Institución Educativa donde investigará; revise la solicitud y envíe la respuesta de aprobación, u obsérvela. Con la aprobación se abre el TI · Bachiller.'],
             ['ti_asesores', 'ti', 'Asesores', $asesoresTi->isNotEmpty() || filled($asesorPrevio),
@@ -92,11 +92,11 @@ class PasosProceso
                 $this->conFecha($tesis?->bachiller_sunedu ? 'N° '.$tesis->bachiller_sunedu : null, $fecha('bachiller')),
                 'Registre la inscripción del grado de Bachiller en SUNEDU.'],
 
-            // Tesis · Licenciatura, en paralelo al TI (30/10): enlace de la tesis (lo envía el estudiante
-            // y lo aprueba el asesor) → dictaminantes → dictámenes → fecha → jurado → RD.
-            ['tesis_enlace', 'tesis', 'Enlace de la Tesis', $h('tesis_enlace'),
+            // Tesis · Licenciatura: Paso 1 = Revisión de originalidad (Turnitin + enlace editable de Drive)
+            // → dictaminantes → dictámenes → fecha → jurado → RD.
+            ['tesis_enlace', 'tesis', 'Revisión de originalidad', $h('tesis_enlace'),
                 $this->resumenEnlace($tesis, 'tesis'),
-                'Registre el enlace de la tesis que comparte el estudiante y marque cuando el asesor lo apruebe.'],
+                'El estudiante solicita la revisión de originalidad (Turnitin) con su enlace editable de Drive; Investigación registra el resultado apto (≤ 20%).'],
             ['tesis_dictaminantes', 'tesis', 'Dictaminantes', $dictaminantes->isNotEmpty(),
                 $dictaminantes->isNotEmpty() ? $nombres($dictaminantes) : null,
                 'Agregue a los docentes que dictaminan la tesis; puede enviarles un correo con los datos.'],
@@ -136,9 +136,15 @@ class PasosProceso
             }
         }
 
+        $esProcan = (bool) $seguimiento->es_procan;
+
         $pasos = [];
         $actual = null;
         foreach ($definicion as $i => [$clave, $etapa, $titulo, $hecho, $resumen, $ayuda]) {
+            if ($esProcan && in_array($etapa, ['pti', 'ti'], true)) {
+                $hecho = true;
+                $resumen = filled($resumen) ? $resumen : 'Exonerado (PROCAN)';
+            }
             $abre = self::ETAPAS[$etapa][1];
             $estado = match (true) {
                 $hecho => 'hecho',
@@ -171,7 +177,9 @@ class PasosProceso
         foreach (['ti_enlace' => 'ti', 'tesis_enlace' => 'tesis'] as $paso => $et) {
             if ($actual === $paso && $tesis?->estadoEnlace($et) === 'enviado') {
                 $pasos[$paso]['estado'] = 'espera';
-                $pasos[$paso]['espera'] = 'A la espera de la aprobación del asesor';
+                $pasos[$paso]['espera'] = $et === 'tesis'
+                    ? 'A la espera del resultado de Turnitin'
+                    : 'A la espera de la aprobación del asesor';
             }
         }
         if ($actual === 'tesis_rd' && ! $h('tesis_tramite')) {

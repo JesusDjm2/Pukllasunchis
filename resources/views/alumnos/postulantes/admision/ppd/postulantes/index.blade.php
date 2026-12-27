@@ -20,361 +20,306 @@
             margin-top: 2px;
         }
     </style>
-    <div class="container-fluid bg-white">
-        <!-- Header simplificado -->
-        <div class="container-fluid mb-4">
-            <div class="row align-items-center gy-3 border-bottom pb-3">
-                <!-- Título con icono -->
-                <div class="col-12 col-md">
-                    <div class="d-flex align-items-center gap-3">
-                        <!-- Icono -->
-                        <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center mr-2"
-                            style="width: 48px; height: 48px;">
-                            <i class="fas fa-fw fa-users text-white"></i>
-                        </div>
-                        <!-- Texto -->
-                        <div>
-                            <h4 class="mb-1 font-weight-bold text-primary">
-                                Postulantes PPD 2026
-                            </h4>
-                            <small class="text-muted">
-                                Gestión de postulantes PPD
-                            </small>
-                        </div>
-                    </div>
-                </div>
+    <div class="container-fluid py-3 al-ui">
+        @php
+            $totalAptosPpd = $postulantes->filter(fn($p) => $p->apto && $p->apto2)->count();
+            $totalEnviadosPpd = $postulantes->filter(fn($p) => $p->enviado)->count();
+            $totalConvertidosPpd = $postulantes->filter(fn($p) => $p->convertido)->count();
+        @endphp
 
-                <!-- En el header, después del botón Volver -->
-                <div class="col-12 col-md-auto text-md-end">
-                    <a href="{{ route('postulantes.ppd.seleccion-masiva') }}" class="btn btn-success btn-sm me-2">
-                        <i class="fas fa-users-cog"></i> Conversión Masiva
-                    </a>
-                    <a href="{{ url()->previous() }}" class="btn btn-danger btn-sm">
-                        Volver
-                    </a>
-                </div>
+        @include('alumnos.postulantes.partials.admision-hero', [
+            'seccion' => 'ppd',
+            'kicker' => 'Módulo de Admisión · PPD',
+            'titulo' => $admision->nombre ?? ($periodoSeleccionado === 'sin_periodo' ? 'Postulantes PPD sin periodo asignado' : 'Admisión PPD'),
+            'subtitulo' => 'Gestión integral de postulantes de Profesionalización Docente, verificación de requisitos y conversión masiva.',
+            'chips' => array_filter([
+                $admision ? [
+                    'icono' => $admision->estado ? 'fa-check-circle' : 'fa-pause-circle',
+                    'texto' => $admision->estado ? 'Convocatoria activa' : 'Convocatoria cerrada',
+                    'clase' => $admision->estado ? 'is-ok' : 'is-warn',
+                ] : null,
+                [
+                    'icono' => 'fa-users',
+                    'texto' => $totalPostulantes . ' postulantes',
+                ],
+            ]),
+        ])
 
+        {{-- KPIs compactos --}}
+        <div class="al-stats mb-2">
+            <div class="al-stat py-2 px-3">
+                <div class="al-stat-icono is-oro"><i class="fas fa-users"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalPostulantes }}</div>
+                    <div class="al-stat-etiqueta">Total Postulantes</div>
+                </div>
+            </div>
+            <div class="al-stat py-2 px-3">
+                <div class="al-stat-icono is-ok"><i class="fas fa-check-double"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalAptosPpd }}</div>
+                    <div class="al-stat-etiqueta">Verificados (Aptos)</div>
+                </div>
+            </div>
+            <div class="al-stat py-2 px-3">
+                <div class="al-stat-icono is-info"><i class="fas fa-envelope-open-text"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalEnviadosPpd }}</div>
+                    <div class="al-stat-etiqueta">Constancia Enviada</div>
+                </div>
+            </div>
+            <div class="al-stat py-2 px-3">
+                <div class="al-stat-icono is-ok"><i class="fas fa-user-check"></i></div>
+                <div>
+                    <div class="al-stat-valor">{{ $totalConvertidosPpd }}</div>
+                    <div class="al-stat-etiqueta">Convertidos a Alumnos</div>
+                </div>
             </div>
         </div>
 
+        {{-- Barra unificada: Periodo + Programas (pills) + Acciones + Buscador --}}
+        <div class="al-card mb-3">
+            <div class="al-card-cuerpo py-2 px-3">
+                <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap:.6rem;">
+                    <div class="d-flex flex-wrap align-items-center" style="gap:.5rem;">
+                        <form action="{{ route('postulantes.ppd.index') }}" method="GET" class="d-flex align-items-center" style="gap:.4rem;">
+                            <label class="mb-0 font-weight-bold small text-muted"><i class="fas fa-calendar-alt mr-1"></i>Periodo:</label>
+                            <select name="periodo_id" class="form-control form-control-sm" style="min-width:210px;" onchange="this.form.submit()">
+                                @foreach ($periodos as $per)
+                                    <option value="{{ $per->id }}" {{ (string) $periodoSeleccionado === (string) $per->id ? 'selected' : '' }}>
+                                        {{ $per->nombre }} ({{ $per->postulantes_count }}){{ $per->estado ? ' ★ Activo' : '' }}
+                                    </option>
+                                @endforeach
+                                @if ($sinPeriodoCount > 0)
+                                    <option value="sin_periodo" {{ $periodoSeleccionado === 'sin_periodo' ? 'selected' : '' }}>
+                                        Sin periodo asignado ({{ $sinPeriodoCount }})
+                                    </option>
+                                @endif
+                            </select>
+                        </form>
 
-        <!-- Tabla mejorada visualmente -->
-        <div class="card shadow-sm border-0">
-            <div class="table-responsive">
-                <table class="table table-hover mb-0">
-                    <thead class="table-light bg-dark text-white">
-                        <tr>
-                            <th class="px-4 py-3">Programa</th>
-                            <th class="px-4 py-3 text-center">Cantidad</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($postulantesPorPrograma as $item)
-                            <tr>
-                                <td class="px-4 py-3">
-                                    <div class="d-flex align-items-center">
-                                        <span class="badge bg-info bg-opacity-10 text-info rounded-circle p-2 me-2 mr-2">
-                                            <i class="bi bi-mortarboard-fill"></i>
-                                        </span>
-                                        {{ $item->programa }}
-                                    </div>
-                                </td>
-                                <td class="px-4 py-3 text-center text-white">
-                                    <span class="badge bg-info rounded-pill px-3 py-2">
-                                        {{ $item->total }}
-                                    </span>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="2" class="text-center py-5 text-muted">
-                                    <i class="bi bi-inbox d-block mb-2" style="font-size: 2rem;"></i>
-                                    No hay postulantes registrados
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                    <tfoot class="table-light">
-                        <tr>
-                            <td class="px-4 py-3 font-weight-bold">TOTAL</td>
-                            <td class="px-4 py-3 text-center text-white">
-                                <span class="badge bg-primary rounded-pill px-3 py-2">
-                                    {{ $totalPostulantes }}
+                        {{-- Resumen por programa en pills compactos --}}
+                        <div class="d-flex flex-wrap align-items-center" style="gap:.35rem;">
+                            @foreach ($postulantesPorPrograma as $item)
+                                <span class="badge badge-light border px-2 py-1" style="font-size:.76rem;">
+                                    <i class="fas fa-graduation-cap text-info mr-1"></i>{{ $item->programa }}:
+                                    <strong class="text-primary ml-1">{{ $item->total }}</strong>
                                 </span>
-                            </td>
-                        </tr>
-                    </tfoot>
-                </table>
-            </div>
-        </div>
-
-        @if (session('success'))
-            <div class="alert alert-info alert-dismissible fade show">
-                {{ session('success') }}
-                <button class="close" data-dismiss="alert">&times;</button>
-            </div>
-        @endif
-
-        <div class="card shadow-sm mt-3 border-0 mb-3">
-            <div class="card-body py-3">
-                <div class="row align-items-center">
-                    <div class="col-md-12">
-                        <div class="input-group">
-                            <span class="input-group-text bg-primary text-white border-0">
-                                <i class="fas fa-search"></i>
-                            </span>
-                            <input type="text" id="buscadorPostulantes"
-                                class="form-control form-control border-0 bg-light"
-                                placeholder="Buscar por Nombre, Apellidos, DNI, Email o Teléfono..." autocomplete="off">
-                            <button class="btn btn-outline-secondary" type="button" id="limpiarBusqueda">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <div
-                            class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between mt-2">
-
-                            <small class="text-muted mb-2 mb-md-0">
-                                <i class="fas fa-info-circle me-1"></i>
-                                Escribe para filtrar en tiempo real. Mínimo 2 caracteres.
-                            </small>
-
-                            <span id="contadorResultados" class="badge bg-info text-white">
-                            </span>
-
+                            @endforeach
                         </div>
                     </div>
+
+                    <div class="d-flex flex-wrap align-items-center" style="gap:.4rem;">
+                        @if ($admision)
+                            @if ($sinPeriodoCount > 0)
+                                <form action="{{ route('admin.ppd.asociar-sin-relacion', $admision) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    <button type="submit" class="al-btn al-btn-azul al-btn-sm"
+                                        onclick="return confirm('¿Deseas asociar los {{ $sinPeriodoCount }} postulantes PPD sin periodo a {{ $admision->nombre }}?')">
+                                        <i class="fas fa-link"></i> Asociar sin periodo ({{ $sinPeriodoCount }})
+                                    </button>
+                                </form>
+                            @else
+                                <button type="button" class="al-btn al-btn-borde al-btn-sm" disabled
+                                    title="No hay postulantes PPD sin periodo por asociar">
+                                    <i class="fas fa-link"></i> Asociar sin periodo (0)
+                                </button>
+                            @endif
+                        @endif
+                        <a href="{{ route('postulantes.ppd.seleccion-masiva', $admision ? ['periodo_id' => $admision->id] : []) }}" class="al-btn al-btn-verde al-btn-sm">
+                            <i class="fas fa-users-cog"></i> Conversión Masiva
+                        </a>
+                        <a href="{{ route('admin.ppd.create') }}" class="al-btn al-btn-borde al-btn-sm">
+                            <i class="fas fa-plus"></i> Nuevo periodo PPD
+                        </a>
+                    </div>
+                </div>
+
+                @if (session('success'))
+                    <div class="alert alert-success alert-dismissible fade show mt-2 mb-0 py-2">
+                        {{ session('success') }}
+                        <button class="close" data-dismiss="alert">&times;</button>
+                    </div>
+                @endif
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between border-top pt-2 mt-2" style="gap:.5rem;">
+                    <div class="input-group input-group-sm flex-grow-1" style="max-width:520px;">
+                        <span class="input-group-text bg-primary text-white border-0">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" id="buscadorPostulantes"
+                            class="form-control border-0 bg-light"
+                            placeholder="Buscar por Nombre, Apellidos, DNI, Email o Teléfono..." autocomplete="off">
+                        <button class="btn btn-outline-secondary btn-sm" type="button" id="limpiarBusqueda">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <span id="contadorResultados" class="badge bg-info text-white px-3 py-2"></span>
                 </div>
             </div>
         </div>
 
-        <div class="table-responsive">
-            <table class="table table-bordered table-sm table-striped">
-                <thead class="thead-dark">
+        @include('alumnos.postulantes.partials.admision-table-styles')
+
+        <div class="al-card">
+        <div class="pk-adm-table-wrap">
+            <table class="pk-adm-table" id="tablaPostulantesPpd">
+                <thead>
                     <tr>
-                        <th>#</th>
+                        <th style="width:42px;">#</th>
                         <th>Postulante</th>
                         <th>Adjuntos</th>
-                        <th width="150">Verificaciones</th>
-                        <th width="200">Acciones</th>
+                        <th style="width:155px;">Verificaciones</th>
+                        <th style="width:140px;" class="text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($postulantes as $p)
+                        @php
+                            $inicialesPpd = collect(preg_split('/\s+/', trim($p->apellidos . ' ' . $p->nombres)))
+                                ->filter()->take(2)
+                                ->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+                                ->implode('') ?: 'P';
+                        @endphp
                         <tr>
-                            <td>{{ $loop->iteration }}</td>
-                            <!-- Datos del postulante -->
+                            <td class="text-muted font-weight-bold">{{ $loop->iteration }}</td>
                             <td>
-                                <div class="d-flex flex-column">
-                                    <div class="d-flex align-items-center mb-2">
-                                        <div>
-                                            <span class="fw-bold text-uppercase font-weight-bold nombre-postulante">
+                                <div class="d-flex align-items-start" style="gap:.75rem;">
+                                    <div class="pk-av">{{ $inicialesPpd }}</div>
+                                    <div style="min-width:0; flex:1;">
+                                        <div class="d-flex flex-wrap align-items-center" style="gap:.4rem;">
+                                            <span class="pk-post-nombre text-uppercase nombre-postulante">
                                                 {{ $p->apellidos }}, {{ $p->nombres }}
                                             </span>
+                                            @if ($p->convertido)
+                                                <span class="pk-pill-tag is-ok"><i class="fas fa-user-check"></i> Alumno</span>
+                                            @endif
+                                            @if ($p->motivo_observacion)
+                                                <span class="pk-pill-tag is-mal" title="{{ $p->motivo_observacion }}"><i class="fas fa-exclamation-triangle"></i> Observado</span>
+                                            @endif
                                         </div>
-                                    </div>
-                                    <div class="row g-1 mt-1">
-                                        <div class="col-lg-6 col-12">
-                                            <small class="text-muted">
-                                                <i class="fas fa-id-card me-1"></i> DNI: {{ $p->dni }}
-                                            </small>
-                                        </div>
-                                        <div class="col-lg-6 col-12">
-                                            <small class="text-muted">
-                                                <i class="fas fa-phone me-1"></i> Teléfono: {{ $p->telefono }}
-                                            </small>
-                                        </div>
-                                        <div class="col-lg-6 col-12">
-                                            <small class="text-muted">
-                                                <i class="fas fa-envelope me-1"></i> Email: {{ $p->email }}
-                                            </small>
-                                        </div>
-                                        <div class="col-lg-6 col-12">
-                                            <small class="text-muted">
-                                                <i class="fas fa-graduation-cap me-1"></i> Programa:
-                                                {{ $p->programa }}
-                                            </small>
-                                        </div>
-                                        <div class="col-lg-6 col-12">
-                                            <small class="text-muted">
-                                                <i class="fas fa-tag me-1"></i> Medio de contacto:
-                                                {{ $p->medio_conocimiento }}
-                                            </small>
-                                        </div>
-                                        <div class="col-lg-6 col-12">
-                                            <small class="text-muted">
-                                                <i class="fas fa-calendar-alt me-1"></i>
-                                                Fecha inscripción:
-                                                {{ \Carbon\Carbon::parse($p->created_at)->locale('es')->translatedFormat('d M Y') }}
-                                                <span class="text-muted ms-1">
-                                                    ({{ \Carbon\Carbon::parse($p->created_at)->diffForHumans() }})
-                                                </span>
-                                            </small>
+                                        <div class="pk-meta-grid">
+                                            <span><i class="fas fa-id-card"></i> {{ $p->dni }}</span>
+                                            <span><i class="fas fa-phone"></i> {{ $p->telefono }}</span>
+                                            <span><i class="fas fa-envelope"></i> {{ $p->email }}</span>
+                                            <span><i class="fas fa-graduation-cap"></i> {{ $p->programa }}</span>
+                                            @if ($p->medio_conocimiento)
+                                                <span><i class="fas fa-tag"></i> {{ $p->medio_conocimiento }}</span>
+                                            @endif
+                                            <span><i class="fas fa-calendar-alt"></i> {{ \Carbon\Carbon::parse($p->created_at)->locale('es')->translatedFormat('d M Y') }}</span>
                                         </div>
                                     </div>
                                 </div>
                             </td>
                             <td>
-                                <ul class="list-unstyled mb-0">
+                                <div class="pk-doc-grid">
                                     @if ($p->dni_adjunto)
-                                        <li class="text-success">
-                                            DNI
-                                            <a class="text-primary" href="{{ asset($p->dni_adjunto) }}" target="_blank">
-                                                (Ver)
-                                            </a>
-                                        </li>
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('dni_adjunto') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('DNI — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->dni_adjunto) }}); return false;"
+                                            title="Ver DNI">
+                                            <i class="fas fa-id-card"></i> DNI
+                                        </a>
                                     @else
-                                        <em class="text-danger">Falta DNI en archivo</em><br>
+                                        <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> DNI</span>
                                     @endif
 
-                                    {{-- Certificado --}}
                                     @if ($p->certificado)
-                                        <li class="text-success">
-                                            Certificado
-                                            <a href="{{ asset($p->certificado) }}" target="_blank">
-                                                (ver)
-                                            </a>
-                                        </li>
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('certificado') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Certificado — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->certificado) }}); return false;"
+                                            title="Ver Certificado">
+                                            <i class="fas fa-file-alt"></i> Cert.
+                                        </a>
                                     @else
-                                        <em class="text-danger">Falta Certificado</em><br>
+                                        <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Cert.</span>
                                     @endif
 
                                     @if ($p->foto)
-                                        <li class="text-success">
-                                            Foto
-                                            <a href="{{ asset($p->foto) }}" target="_blank">
-                                                (ver)
-                                            </a>
-                                        </li>
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('foto') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Foto — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->foto) }}); return false;"
+                                            title="Ver Foto">
+                                            <i class="fas fa-image"></i> Foto
+                                        </a>
                                     @else
-                                        <em class="text-danger">Falta Foto</em><br>
+                                        <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Foto</span>
                                     @endif
 
                                     @if ($p->titulo)
-                                        <li class="text-success">
-                                            Título
-                                            <a href="{{ asset($p->titulo) }}" target="_blank">
-                                                (ver)
-                                            </a>
-                                        </li>
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('titulo') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Título — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->titulo) }}); return false;"
+                                            title="Ver Título">
+                                            <i class="fas fa-award"></i> Título
+                                        </a>
                                     @else
-                                        <em class="text-danger">Falta Título</em><br>
+                                        <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Título</span>
                                     @endif
 
                                     @if ($p->voucher)
-                                        <li class="text-success">
-                                            Voucher
-                                            <a href="{{ asset($p->voucher) }}" target="_blank">
-                                                (ver)
-                                            </a>
-                                        </li>
+                                        <a class="pk-doc-chip is-ok" href="{{ $p->urlArchivo('voucher') }}"
+                                            onclick="abrirVisorArchivo(this.href, {{ json_encode('Voucher — ' . $p->apellidos . ', ' . $p->nombres) }}, {{ json_encode($p->voucher) }}); return false;"
+                                            title="Ver Voucher">
+                                            <i class="fas fa-receipt"></i> Voucher
+                                        </a>
                                     @else
-                                        <li class="text-danger fw-bold">Falta Voucher</li>
+                                        <span class="pk-doc-chip is-miss"><i class="fas fa-times"></i> Voucher</span>
                                     @endif
-                                </ul>
+                                </div>
                             </td>
-                            <td class="text-center">
-                                <div class="checkbox-container">
-                                    <div class="text-center">
-                                        <!-- Verificación 1: Pago -->
-                                        <div class="mb-2">
-                                            <div class="form-check d-inline-block">
-                                                <input type="checkbox" class="form-check-input toggle-apto"
-                                                    id="apto-{{ $p->id }}" data-id="{{ $p->id }}"
-                                                    data-type="apto" {{ $p->apto ? 'checked' : '' }}>
-                                                <label class="form-check-label" for="apto-{{ $p->id }}"
-                                                    style="font-size: 12px;">
-                                                    Pago verificado
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <!-- Verificación 2: Documentos -->
-                                        <div class="mb-2">
-                                            <div class="form-check d-inline-block">
-                                                <input type="checkbox" class="form-check-input toggle-apto"
-                                                    id="apto2-{{ $p->id }}" data-id="{{ $p->id }}"
-                                                    data-type="apto2" {{ $p->apto2 ? 'checked' : '' }}>
-                                                <label class="form-check-label" for="apto2-{{ $p->id }}"
-                                                    style="font-size: 12px;">
-                                                    Documentos
-                                                </label>
-                                            </div>
-                                        </div>
-
-                                        <!-- Estado general -->
-                                        <div class="mt-1">
-                                            @if ($p->apto && $p->apto2)
-                                                <span class="badge badge-success">
-                                                    <i class="fas fa-check-circle"></i> APTO
-                                                </span>
-                                            @else
-                                                <span class="badge badge-warning">
-                                                    <i class="fas fa-clock"></i> PENDIENTE
-                                                </span>
-                                            @endif
-                                        </div>
+                            <td>
+                                <div class="pk-verif-box">
+                                    <label class="pk-verif-item" for="apto-{{ $p->id }}">
+                                        <input type="checkbox" class="toggle-apto"
+                                            id="apto-{{ $p->id }}" data-id="{{ $p->id }}"
+                                            data-type="apto" {{ $p->apto ? 'checked' : '' }}>
+                                        <span>Pago verificado</span>
+                                    </label>
+                                    <label class="pk-verif-item" for="apto2-{{ $p->id }}">
+                                        <input type="checkbox" class="toggle-apto"
+                                            id="apto2-{{ $p->id }}" data-id="{{ $p->id }}"
+                                            data-type="apto2" {{ $p->apto2 ? 'checked' : '' }}>
+                                        <span>Documentos</span>
+                                    </label>
+                                    <div>
+                                        @if ($p->apto && $p->apto2)
+                                            <span class="badge badge-success">
+                                                <i class="fas fa-check-circle"></i> APTO
+                                            </span>
+                                        @else
+                                            <span class="badge badge-warning">
+                                                <i class="fas fa-clock"></i> PENDIENTE
+                                            </span>
+                                        @endif
                                     </div>
                                 </div>
                             </td>
-                            <td class="text-center">
-                                {{-- <a href="{{ route('postulantes.ppd.show', $p) }}"
-                                    class="btn btn-sm btn-info shadow-sm mb-2" title="Ver postulante">
-                                    <i class="fa fa-eye"></i> Ver registro
-                                </a><br>
-
-                                <a href="{{ route('postulantes.ppd.edit', $p) }}"
-                                    class="btn btn-sm btn-warning shadow-sm mb-2" title="Editar postulante">
-                                    <i class="fa fa-edit"></i> Editar
-                                </a>
-
-                                <form action="{{ route('enviarcorreo.ppd', $p->id) }}" method="POST"
-                                    style="display: inline; width: 100%;" class="form-envio-correo"
-                                    data-postulante-id="{{ $p->id }}">
-                                    @csrf
-                                    <button type="submit"
-                                        class="btn btn-sm mt-1 btn-enviar-correo
-                       {{ $p->enviado ? 'btn-secondary' : 'btn-primary' }} 
-                       {{ $p->apto && $p->apto2 ? '' : 'disabled' }}"
-                                        {{ $p->apto && $p->apto2 ? '' : 'disabled' }}
-                                        data-postulante-id="{{ $p->id }}" data-initial-apto="{{ $p->apto }}"
-                                        data-initial-apto2="{{ $p->apto2 }}"
-                                        title="{{ $p->apto && $p->apto2 ? '' : 'Debe estar APTO en ambas verificaciones' }}">
-                                        <i class="fa fa-envelope"></i>
-                                        <span class="btn-text">
-                                            {{ $p->enviado ? 'Reenviar' : 'Enviar correo' }}
-                                        </span>
-                                    </button>
-                                </form> --}}
-                                <div class="d-flex flex-column align-items-stretch gap-2">
-                                    <!-- Botón Ver -->
-                                    <a href="{{ route('postulantes.ppd.show', $p) }}"
-                                        class="btn btn-sm btn-info shadow-sm w-100 mb-2" title="Ver postulante">
-                                        <i class="fa fa-eye"></i> Ver registro
-                                    </a>
-
-                                    <!-- Botón Editar -->
-                                    <a href="{{ route('postulantes.ppd.edit', $p) }}"
-                                        class="btn btn-sm btn-warning shadow-sm w-100 mb-2" title="Editar postulante">
-                                        <i class="fa fa-edit"></i> Editar
-                                    </a>
-
-                                    <!-- Formulario de correo -->
+                            <td>
+                                <div class="pk-act-wrap">
+                                    <div class="pk-act-icons">
+                                        <a href="{{ route('postulantes.ppd.show', $p) }}" class="pk-act-btn" title="Ver registro completo">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a href="{{ route('postulantes.ppd.edit', $p) }}" class="pk-act-btn" title="Editar postulante">
+                                            <i class="fas fa-pen"></i>
+                                        </a>
+                                        <button type="button"
+                                            class="pk-act-btn {{ $p->motivo_observacion ? 'is-obs-activa' : '' }}"
+                                            onclick="abrirModalObservar('{{ route('postulantes.ppd.observar', $p->id) }}', '{{ addslashes($p->apellidos . ', ' . $p->nombres) }}', {{ json_encode($p->motivo_observacion) }})"
+                                            title="{{ $p->motivo_observacion ? 'Observación: ' . $p->motivo_observacion : 'Registrar observación' }}">
+                                            <i class="fas fa-exclamation-triangle"></i>
+                                        </button>
+                                    </div>
                                     <form action="{{ route('enviarcorreo.ppd', $p->id) }}" method="POST"
                                         class="form-envio-correo w-100" data-postulante-id="{{ $p->id }}">
                                         @csrf
                                         <button type="submit"
-                                            class="btn btn-sm w-100 btn-enviar-correo
-                {{ $p->enviado ? 'btn-secondary' : 'btn-primary' }} 
-                {{ $p->apto && $p->apto2 ? '' : 'disabled' }}"
+                                            class="btn btn-sm w-100 btn-enviar-correo {{ $p->enviado ? 'btn-secondary' : 'btn-primary' }} {{ $p->apto && $p->apto2 ? '' : 'disabled' }}"
+                                            style="font-size:.74rem; border-radius:8px; padding:.28rem .5rem;"
                                             {{ $p->apto && $p->apto2 ? '' : 'disabled' }}
                                             data-postulante-id="{{ $p->id }}"
                                             data-initial-apto="{{ $p->apto }}"
                                             data-initial-apto2="{{ $p->apto2 }}"
-                                            title="{{ $p->apto && $p->apto2 ? '' : 'Debe estar APTO en ambas verificaciones' }}">
-                                            <i class="fa fa-envelope"></i>
-                                            <span class="btn-text">
-                                                {{ $p->enviado ? 'Reenviar' : 'Enviar correo' }}
-                                            </span>
+                                            title="{{ $p->apto && $p->apto2 ? 'Enviar constancia de inscripción' : 'Debe estar APTO en ambas verificaciones' }}">
+                                            <i class="fas fa-envelope mr-1"></i>
+                                            <span class="btn-text">{{ $p->enviado ? 'Reenviar' : 'Enviar correo' }}</span>
                                         </button>
                                     </form>
                                 </div>
@@ -388,14 +333,17 @@
                 </tbody>
             </table>
         </div>
+        </div>
     </div>
+    @include('alumnos.postulantes.partials.modal-observar')
+    @include('alumnos.postulantes.partials.modal-archivo')
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const buscador = document.getElementById('buscadorPostulantes');
             const limpiarBtn = document.getElementById('limpiarBusqueda');
 
-            // Seleccionar SOLO la tabla de postulantes (la segunda tabla)
-            const tablaPostulantes = document.querySelectorAll('.table-responsive table')[1];
+            // Seleccionar SOLO la tabla de postulantes
+            const tablaPostulantes = document.getElementById('tablaPostulantesPpd');
             if (!tablaPostulantes) return;
 
             const tbody = tablaPostulantes.querySelector('tbody');
@@ -527,8 +475,8 @@
             const buscador = document.getElementById('buscadorPostulantes');
             const limpiarBtn = document.getElementById('limpiarBusqueda');
 
-            // Seleccionar SOLO la tabla de postulantes (la segunda tabla)
-            const tablaPostulantes = document.querySelectorAll('.table-responsive table')[1];
+            // Seleccionar SOLO la tabla de postulantes
+            const tablaPostulantes = document.getElementById('tablaPostulantesPpd');
             if (!tablaPostulantes) return;
 
             const tbody = tablaPostulantes.querySelector('tbody');

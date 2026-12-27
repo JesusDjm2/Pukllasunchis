@@ -16,10 +16,11 @@ class SeguimientoTitulacion extends Model
     protected $table = 'seguimiento_titulacion';
 
     protected $fillable = [
-        'user_id', 'estado_titulacion_id', 'numero_expediente', 'grupo_id', 'periodo_estudios', 'fecha_inicio', 'fecha_fin', 'observaciones',
+        'user_id', 'estado_titulacion_id', 'es_procan', 'numero_expediente', 'grupo_id', 'periodo_estudios', 'fecha_inicio', 'fecha_fin', 'observaciones',
     ];
 
     protected $casts = [
+        'es_procan' => 'boolean',
         'fecha_inicio' => 'date',
         'fecha_fin' => 'date',
     ];

@@ -12,9 +12,11 @@ use Illuminate\Notifications\Notification;
  */
 class TitulacionRevisionTiSolicitada extends Notification
 {
-    public function __construct(public Solicitud $solicitud, public User $solicitante)
-    {
-    }
+    public function __construct(
+        public Solicitud $solicitud,
+        public User $solicitante,
+        public array $resultadoEnvio = []
+    ) {}
 
     public function via($notifiable): array
     {
@@ -29,6 +31,8 @@ class TitulacionRevisionTiSolicitada extends Notification
             'revision' => Solicitud::REVISIONES[$this->solicitud->datos['revision'] ?? ''] ?? '',
             'titulo' => \Illuminate\Support\Str::limit((string) $this->solicitud->titulo, 90),
             'persona_id' => $this->solicitante->id,
+            'envio_estado' => $this->resultadoEnvio['estado'] ?? null,
+            'envio_resumen' => $this->resultadoEnvio['resumen'] ?? null,
             'url' => route('titulacion.solicitudes-revision-ti.index', ['resaltar' => $this->solicitud->id]),
         ];
     }

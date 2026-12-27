@@ -16,7 +16,8 @@
     [$codigo, $monto, $concepto] = Solicitud::PAGO_REVISION_TI;
     // Formulario abierto: primera vez, observada o con observaciones del asesor. Plegado: ya hay un informe apto o
     // una revisión atendida fuera del sistema. Oculto: con una revisión en curso.
-    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $resultado === 'observado');
+    $reenvioHabilitado = \App\Services\Titulacion\ReenvioSolicitud::habilitado($ultima);
+    $formAbierto = $tiAbierto && (! $ultima || $estado === 'observada' || $resultado === 'observado' || $reenvioHabilitado);
     $formPlegado = $tiAbierto && $ultima && $estado === 'atendida' && ! $formAbierto;
 @endphp
 
@@ -43,12 +44,13 @@
         </div>
     </section>
 
+    @include('titulacion._aviso_atencion')
     @if (session('success'))<div class="al-aviso is-ok"><i class="fas fa-check-circle"></i><div>{{ session('success') }}</div></div>@endif
     @if (session('error'))<div class="al-aviso is-mal"><i class="fas fa-times-circle"></i><div>{{ session('error') }}</div></div>@endif
 
     @unless ($tiAbierto)
-        <div class="al-aviso is-warn"><i class="fas fa-lock"></i><div><strong>Todavía no puedes solicitar esta revisión.</strong> El Trabajo de Investigación se abre cuando Secretaría aprueba tu Carta de aceptación de la Institución Educativa.
-            <a href="{{ route('mi-titulacion.carta') }}">Ver mi carta de aceptación</a></div></div>
+        <div class="al-aviso is-warn"><i class="fas fa-lock"></i><div><strong>Todavía no puedes solicitar esta revisión.</strong> El Trabajo de Investigación se abre cuando Secretaría aprueba tu Carta de presentación para la Institución Educativa.
+            <a href="{{ route('mi-titulacion.carta') }}">Ver mi carta de presentación</a></div></div>
     @endunless
 
     {{-- ── Última solicitud ── --}}
@@ -146,14 +148,21 @@
 
             {{-- 3. Anexos --}}
             <div class="al-card">
-                <div class="al-card-cab"><span class="cr-num">3</span><div><h2>Anexos</h2><p>Remito a su despacho el Trabajo de Investigación en versión digital, según el formato establecido por la institución.</p></div></div>
+                <div class="al-card-cab"><span class="cr-num">3</span><div><h2>Anexos</h2><p>Remito a su despacho el enlace editable de mi Trabajo de Investigación y los documentos requeridos.</p></div></div>
                 <div class="al-card-cuerpo">
-                    <label class="cr-archivo js-rt-archivo @error('documento') is-invalid @enderror" data-max="10">
-                        <input type="file" name="documento" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-word"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 1: Trabajo de Investigación en Word <span class="cr-req">*</span></strong><small class="js-rt-nombre">Word (.doc o .docx) de hasta 10 MB.</small></span>
-                    </label>
-                    @error('documento')<div class="cr-error">{{ $message }}</div>@enderror
+                    <div class="al-form-grid mb-3">
+                        <label class="al-form-ancho">
+                            Anexo 1: Enlace del Trabajo de Investigación (editable) <span class="cr-req">*</span>
+                            <input type="url" name="enlace_ti" class="al-campo @error('enlace_ti') is-invalid @enderror"
+                                value="{{ $v('enlace_ti') }}" required maxlength="1000"
+                                placeholder="https://docs.google.com/document/d/... (con permiso de edición o comentarios)">
+                            <span class="cr-ayuda">
+                                <i class="fas fa-link mr-1"></i>Envía el <strong>enlace de Google Docs / Drive</strong> (no en archivo Word) con acceso habilitado para <strong>editar o comentar</strong>, para que tu asesor/a pueda agregar observaciones directamente.
+                            </span>
+                        </label>
+                    </div>
+                    @include('titulacion._alerta_enlace_abierto', ['espacio' => 'mt-2 mb-2'])
+                    @error('enlace_ti')<div class="cr-error mb-3">{{ $message }}</div>@enderror
 
                     <label class="cr-archivo js-rt-archivo mt-3 @error('originalidad') is-invalid @enderror" data-max="10">
                         <input type="file" name="originalidad" accept=".pdf,application/pdf" required>
@@ -162,15 +171,50 @@
                     </label>
                     @error('originalidad')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <label class="cr-archivo js-rt-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5">
-                        <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple required>
-                        <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
-                        <span class="cr-archivo-texto"><strong>Anexo 3: Comprobante de pago por derecho de revisión del TI <span class="cr-req">*</span></strong><small class="js-rt-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
+                    <label class="cr-archivo js-rt-archivo mt-3 @error('reporte_ia') is-invalid @enderror" data-max="10">
+                        <input type="file" name="reporte_ia" accept=".pdf,application/pdf" required>
+                        <span class="cr-archivo-icono"><i class="fas fa-robot"></i></span>
+                        <span class="cr-archivo-texto"><strong>Anexo 3: Reporte de IA <span class="cr-req">*</span></strong><small class="js-rt-nombre">Reporte de detección de inteligencia artificial en PDF de hasta 10 MB.</small></span>
                     </label>
-                    @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
-                    @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                    @error('reporte_ia')<div class="cr-error">{{ $message }}</div>@enderror
 
-                    <div class="cr-subtitulo mt-4"><strong>Anexo 4: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Se tiene que ver el rostro y parte de los hombros. JPG o PNG de hasta 5 MB.</span></div>
+                    @if (! empty($exoneradoBeca))
+                        @include('titulacion._aviso_beca_exonerado', ['espacio' => 'mt-3'])
+                    @else
+                        @php
+                            $urlsCompPrev = $comprobantePrimeraRevision?->urls('comprobante') ?? [];
+                            $tieneCompPrev = count($urlsCompPrev) > 0;
+                            $esSegundaInicial = $v('revision') === 'segunda' && $tieneCompPrev;
+                        @endphp
+                        @if ($tieneCompPrev)
+                            <div class="al-aviso is-ok mt-3" id="rtComprobantePrevio" @unless ($esSegundaInicial) hidden @endunless>
+                                <i class="fas fa-check-circle"></i>
+                                <div>
+                                    <strong>Se enviará el comprobante de tu primera revisión</strong> (del {{ $comprobantePrimeraRevision->created_at->format('d/m/Y') }}):
+                                    @foreach ($urlsCompPrev as $idx => $urlPrev)
+                                        <a href="{{ $urlPrev }}" target="_blank" rel="noopener" class="ml-1"><u>Ver comprobante{{ count($urlsCompPrev) > 1 ? ' '.($idx + 1) : '' }}</u></a>
+                                    @endforeach
+                                    <br><span class="cr-suave">No necesitas volver a subirlo; si deseas reemplazarlo, adjunta uno nuevo abajo.</span>
+                                </div>
+                            </div>
+                        @endif
+                        <label class="cr-archivo js-rt-archivo mt-3 @error('comprobantes') is-invalid @enderror @error('comprobantes.*') is-invalid @enderror" data-max="10" data-varios="5" id="rtComprobanteCaja">
+                            <input type="file" name="comprobantes[]" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" multiple @unless ($esSegundaInicial) required @endunless>
+                            <span class="cr-archivo-icono"><i class="fas fa-file-invoice-dollar"></i></span>
+                            <span class="cr-archivo-texto"><strong>Anexo 4: Comprobante de pago por derecho de revisión del TI <span class="cr-req" id="rtComprobanteReq" @if ($esSegundaInicial) hidden @endif>*</span><span class="cr-suave font-weight-normal" id="rtComprobanteOpc" @unless ($esSegundaInicial) hidden @endunless>(opcional: se usará el de 1.ª revisión)</span></strong><small class="js-rt-nombre">S/ {{ number_format($monto, 2) }} · Cód. {{ $codigo }} en Caja Cusco. Lo emite la responsable de pagos de la EESPP (llega a tu correo dentro de dos días hábiles del pago); <u>no vale el voucher de Caja Cusco</u>. Hasta 5 archivos PDF, JPG o PNG.</small></span>
+                        </label>
+                        @error('comprobantes')<div class="cr-error">{{ $message }}</div>@enderror
+                        @error('comprobantes.*')<div class="cr-error">{{ $message }}</div>@enderror
+                    @endif
+
+                    <div class="cr-subtitulo mt-4"><strong>Anexo 5: Fotografía de cada integrante <span class="cr-req">*</span></strong><span class="cr-ayuda">Con fondo blanco, mirando de frente y con terno. JPG o PNG de hasta 5 MB.</span></div>
+                    <div class="al-aviso is-info mb-3 py-2" style="align-items: center;">
+                        <img src="{{ asset('img/titulacion/ejemplo-foto-carne.png') }}" alt="Ejemplo de fotografía"
+                            style="width: 44px; height: 54px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(15,23,42,.15); background: #fff; flex-shrink: 0;">
+                        <div class="small">
+                            <strong>Requisito de fotografía:</strong> Debe ser tomada con <strong>fondo blanco</strong>, <strong>mirando de frente</strong> y <strong>con terno</strong> (como en la imagen de ejemplo).
+                        </div>
+                    </div>
                     <div class="rt-fotos-form">
                         @foreach ($tesistas as $t)
                             <label class="cr-archivo js-rt-archivo js-rt-foto @error('fotos.'.$t->id) is-invalid @enderror" data-max="5">
@@ -243,6 +287,23 @@
         });
     });
     setInterval(function () { fetch(@json(route('ping.sesion')), { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } }).catch(function () {}); }, 10 * 60 * 1000);
+    var avisoPrev = document.getElementById('rtComprobantePrevio');
+    var cajaComp = document.getElementById('rtComprobanteCaja');
+    if (avisoPrev && cajaComp) {
+        var inpComp = cajaComp.querySelector('input[type="file"]');
+        var reqComp = document.getElementById('rtComprobanteReq');
+        var opcComp = document.getElementById('rtComprobanteOpc');
+        var sincronizarComp = function () {
+            var sel = form.querySelector('input[name="revision"]:checked');
+            var usarPrev = sel && sel.value === 'segunda';
+            avisoPrev.hidden = !usarPrev;
+            if (inpComp) inpComp.required = !usarPrev;
+            if (reqComp) reqComp.hidden = usarPrev;
+            if (opcComp) opcComp.hidden = !usarPrev;
+        };
+        form.querySelectorAll('input[name="revision"]').forEach(function (r) { r.addEventListener('change', sincronizarComp); });
+        sincronizarComp();
+    }
     form.addEventListener('submit', function (e) {
         if (!form.checkValidity()) { e.preventDefault(); form.reportValidity(); return; }
         var b = document.getElementById('rtEnviar'); b.disabled = true; b.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Enviando…';
