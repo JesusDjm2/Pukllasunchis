@@ -109,6 +109,9 @@ class _PeriodoActualTabState extends ConsumerState<_PeriodoActualTab> {
         error: (error, _) => Padding(
           padding: const EdgeInsets.all(20),
           child: ErrorState(
+            icon: error is ApiException && error.statusCode == 404
+                ? Icons.badge_outlined
+                : Icons.wifi_off_rounded,
             message: error is ApiException
                 ? error.message
                 : 'No se pudieron cargar las calificaciones del período actual.',
@@ -1480,6 +1483,9 @@ class _PeriodosAnterioresTabState extends ConsumerState<_PeriodosAnterioresTab> 
         error: (error, _) => Padding(
           padding: const EdgeInsets.all(16),
           child: ErrorState(
+            icon: error is ApiException && error.statusCode == 404
+                ? Icons.badge_outlined
+                : Icons.wifi_off_rounded,
             message: error is ApiException
                 ? error.message
                 : 'No se pudieron cargar las calificaciones anteriores.',

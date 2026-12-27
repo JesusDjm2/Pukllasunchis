@@ -5,10 +5,16 @@ import '../theme/app_colors.dart';
 /// Banda de error consistente con botón de reintento, para reemplazar los
 /// mensajes de error ad-hoc repetidos en cada pantalla.
 class ErrorState extends StatelessWidget {
-  const ErrorState({super.key, required this.message, this.onRetry});
+  const ErrorState({
+    super.key,
+    required this.message,
+    this.onRetry,
+    this.icon = Icons.wifi_off_rounded,
+  });
 
   final String message;
   final VoidCallback? onRetry;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +26,7 @@ class ErrorState extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_off_rounded, color: AppColors.danger, size: 20),
+          Icon(icon, color: AppColors.danger, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(message, style: const TextStyle(color: AppColors.danger, fontSize: 13)),

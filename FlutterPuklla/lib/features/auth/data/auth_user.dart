@@ -8,6 +8,7 @@ class AuthUser {
     this.foto,
     required this.roles,
     this.beca = false,
+    this.exoneradoPago = false,
     this.condicion,
     this.esEgresado = false,
     required this.alumnoId,
@@ -26,6 +27,7 @@ class AuthUser {
       foto: json['foto'] as String?,
       roles: List<String>.from(json['roles'] as List? ?? const []),
       beca: json['beca'] as bool? ?? false,
+      exoneradoPago: json['exonerado_pago'] as bool? ?? false,
       condicion: json['condicion'] as String?,
       esEgresado: json['es_egresado'] as bool? ?? false,
       alumnoId: json['alumno_id'] as int?,
@@ -42,6 +44,9 @@ class AuthUser {
   final String? foto;
   final List<String> roles;
   final bool beca;
+  final bool exoneradoPago;
+
+  bool get esExoneradoBeca => beca || exoneradoPago;
 
   /// `condicion` del usuario en la web (Regular, Egresado…).
   final String? condicion;

@@ -24,7 +24,7 @@ class CursoController extends Controller
         }
 
         if (! $alumno) {
-            return response()->json(['message' => 'No se encontró un perfil de alumno para este usuario.'], 404);
+            return response()->json(['message' => 'Aún no tienes una ficha de alumno activa. Si eres estudiante regular, comunícate con Secretaría para completarla.'], 404);
         }
 
         $cursos = $this->cursosDelPeriodoActual($alumno);
@@ -64,7 +64,7 @@ class CursoController extends Controller
         $alumno = $request->user()->alumno;
 
         if (! $alumno) {
-            return response()->json(['message' => 'No se encontró un perfil de alumno para este usuario.'], 404);
+            return response()->json(['message' => 'Aún no tienes una ficha de alumno activa. Si eres estudiante regular, comunícate con Secretaría para completarla.'], 404);
         }
 
         // Misma fuente que AlumnoController@calificaciones (web): el modelo

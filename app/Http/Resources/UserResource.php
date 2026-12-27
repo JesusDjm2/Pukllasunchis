@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\Titulacion\Solicitud;
 use App\Services\Api\PerfilEstudiante;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -30,6 +31,8 @@ class UserResource extends JsonResource
             'foto' => $fotoUrl,
             'roles' => $this->getRoleNames(),
             'beca' => (bool) $this->beca,
+            'exonerado_pago' => (bool) $this->exonerado_pago,
+            'es_exonerado_beca' => Solicitud::esExoneradoBeca($this->resource),
             // Egresado: la web le da su propia intranet (sin matrícula, cursos ni tutoría).
             'condicion' => $this->condicion,
             'es_egresado' => $this->condicion === 'Egresado',
