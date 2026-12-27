@@ -2,17 +2,14 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../theme/app_assets.dart';
-import '../theme/app_colors.dart';
-import '../theme/puklla_dashboard_styles.dart';
 
-/// Preloader institucional idéntico al preloader web del panel de administración
-/// (`public/admin/css/estilos.css` y `layouts/admin.blade.php`), adaptado fielmente
-/// a Flutter con animaciones fluidas a 60fps:
-/// - Fondo institucional en gradiente cálido oscuro (#181006 -> #2D1E0C -> #181006).
+/// Preloader institucional único (idéntico al preloader web del panel de administración):
+/// - Fondo institucional en gradiente cálido marrón oscuro (#181006 -> #2D1E0C -> #181006).
 /// - Logo flotante continuo (`pl-float`) con aura dorada institucional (#CD9244).
 /// - Tipografía oficial con tracking espaciado: "PUKLLASUNCHIS" + "SISTEMA DE GESTIÓN".
 /// - Tres puntos dorados con rebote desfasado (`pl-dots` / `pl-bounce`).
 /// - Barra inferior con barrido continuo de gradiente dorado (`pl-bar` / `pl-sweep`).
+/// - Optimizado con `RepaintBoundary` en cada capa animada para 60fps sin repintar el fondo.
 class PukllaPreloader extends StatefulWidget {
   const PukllaPreloader({
     super.key,
@@ -21,12 +18,13 @@ class PukllaPreloader extends StatefulWidget {
     this.useThemeBackground = false,
   });
 
-  /// Constructor alternativo para estados de carga embebidos dentro de tarjetas o listas
+  /// Constructor para estados de carga dentro de un Scaffold o tarjeta existente:
+  /// mantiene el mismo fondo marrón oscuro institucional (sin Scaffold anidado).
   const PukllaPreloader.inline({
     super.key,
     this.mensaje,
   })  : isFullScreen = false,
-        useThemeBackground = true;
+        useThemeBackground = false;
 
   final String? mensaje;
   final bool isFullScreen;
@@ -75,75 +73,68 @@ class _PukllaPreloaderState extends State<PukllaPreloader>
 
   @override
   Widget build(BuildContext context) {
-    final isDark = PukllaDashboardStyles.isDark(context);
+    // Fondo único oficial en gradiente marrón oscuro (#181006 -> #2d1e0c -> #181006).
+    final BoxDecoration backgroundDecoration = BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [
+          Color(0xFF181006),
+          Color(0xFF2D1E0C),
+          Color(0xFF181006),
+        ],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+      borderRadius: widget.isFullScreen ? null : BorderRadius.circular(18),
+    );
 
-    // Fondo: Gradiente oficial del preloader web (#181006 -> #2d1e0c -> #181006)
-    // o adaptable a la superficie en caso de modo inline.
-    final BoxDecoration backgroundDecoration = widget.isFullScreen
-        ? const BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                Color(0xFF181006),
-                Color(0xFF2D1E0C),
-                Color(0xFF181006),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          )
-        : BoxDecoration(
-            color: widget.useThemeBackground
-                ? (isDark ? AppColors.darkSurface : Colors.white)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
-          );
-
-    final double logoSize = widget.isFullScreen ? 82.0 : 44.0;
-    final double nameFontSize = widget.isFullScreen ? 12.5 : 10.5;
-    final double taglineFontSize = widget.isFullScreen ? 9.0 : 8.0;
+    final double logoSize = widget.isFullScreen ? 82.0 : 62.0;
+    final double nameFontSize = widget.isFullScreen ? 12.5 : 11.0;
+    final double taglineFontSize = widget.isFullScreen ? 9.0 : 8.5;
 
     final content = Center(
       child: FittedBox(
         fit: BoxFit.scaleDown,
         child: Padding(
           padding: EdgeInsets.symmetric(
-            horizontal: widget.isFullScreen ? 24 : 12,
-            vertical: widget.isFullScreen ? 20 : 8,
+            horizontal: widget.isFullScreen ? 24 : 20,
+            vertical: widget.isFullScreen ? 20 : 18,
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               // ── LOGO INSTITUCIONAL FLOTANTE CON AURA DORADA ──
-              AnimatedBuilder(
-                animation: _floatController,
-                builder: (context, child) {
-                  final floatOffset = math.sin(_floatController.value * math.pi) * (widget.isFullScreen ? -7.5 : -4.0);
-                  return Transform.translate(
-                    offset: Offset(0, floatOffset),
-                    child: child,
-                  );
-                },
-                child: Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFCD9244).withValues(alpha: 0.45),
-                        blurRadius: widget.isFullScreen ? 26 : 14,
-                        spreadRadius: 1.5,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Image.asset(
-                    AppAssets.logoBlanco,
-                    width: logoSize,
-                    height: logoSize,
-                    fit: BoxFit.contain,
+              RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _floatController,
+                  builder: (context, child) {
+                    final floatOffset = math.sin(_floatController.value * math.pi) * (widget.isFullScreen ? -7.5 : -5.0);
+                    return Transform.translate(
+                      offset: Offset(0, floatOffset),
+                      child: child,
+                    );
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFCD9244).withValues(alpha: 0.42),
+                          blurRadius: widget.isFullScreen ? 22 : 16,
+                          spreadRadius: 1.0,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
+                    ),
+                    child: Image.asset(
+                      AppAssets.logoBlanco,
+                      width: logoSize,
+                      height: logoSize,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               ),
-              SizedBox(height: widget.isFullScreen ? 20 : 10),
+              SizedBox(height: widget.isFullScreen ? 20 : 14),
 
               // ── NOMBRE INSTITUCIONAL CON TRACKING EXPANDIDO ──
               Text(
@@ -153,7 +144,7 @@ class _PukllaPreloaderState extends State<PukllaPreloader>
                   color: const Color(0xFFCD9244),
                   fontSize: nameFontSize,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: widget.isFullScreen ? 5.0 : 3.5,
+                  letterSpacing: widget.isFullScreen ? 5.0 : 4.0,
                 ),
               ),
               const SizedBox(height: 3),
@@ -163,43 +154,41 @@ class _PukllaPreloaderState extends State<PukllaPreloader>
                 'SISTEMA DE GESTIÓN',
                 style: TextStyle(
                   fontFamily: 'Segoe UI',
-                  color: widget.isFullScreen
-                      ? Colors.white.withValues(alpha: 0.45)
-                      : (isDark ? Colors.white60 : const Color(0xFF64748B)),
+                  color: Colors.white.withValues(alpha: 0.45),
                   fontSize: taglineFontSize,
                   fontWeight: FontWeight.w600,
                   letterSpacing: 2.2,
                 ),
               ),
-              SizedBox(height: widget.isFullScreen ? 24 : 12),
+              SizedBox(height: widget.isFullScreen ? 24 : 16),
 
               // ── TRES PUNTOS CON REBOTE DESFASADO (PL-DOTS) ──
-              AnimatedBuilder(
-                animation: _dotsController,
-                builder: (context, _) {
-                  return Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      _buildDot(0.0),
-                      const SizedBox(width: 8),
-                      _buildDot(0.18 / 1.5),
-                      const SizedBox(width: 8),
-                      _buildDot(0.36 / 1.5),
-                    ],
-                  );
-                },
+              RepaintBoundary(
+                child: AnimatedBuilder(
+                  animation: _dotsController,
+                  builder: (context, _) {
+                    return Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        _buildDot(0.0),
+                        const SizedBox(width: 8),
+                        _buildDot(0.18 / 1.5),
+                        const SizedBox(width: 8),
+                        _buildDot(0.36 / 1.5),
+                      ],
+                    );
+                  },
+                ),
               ),
 
               if (widget.mensaje != null) ...[
-                SizedBox(height: widget.isFullScreen ? 16 : 8),
+                SizedBox(height: widget.isFullScreen ? 16 : 12),
                 Text(
                   widget.mensaje!,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: widget.isFullScreen
-                        ? Colors.white.withValues(alpha: 0.70)
-                        : (isDark ? Colors.white70 : const Color(0xFF475569)),
-                    fontSize: widget.isFullScreen ? 12 : 11,
+                    color: Colors.white.withValues(alpha: 0.72),
+                    fontSize: widget.isFullScreen ? 12 : 11.5,
                     fontWeight: FontWeight.w500,
                     letterSpacing: 0.3,
                   ),
@@ -212,9 +201,25 @@ class _PukllaPreloaderState extends State<PukllaPreloader>
     );
 
     if (!widget.isFullScreen) {
-      return Container(
-        decoration: backgroundDecoration,
-        child: content,
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          width: double.infinity,
+          decoration: backgroundDecoration,
+          child: Stack(
+            children: [
+              content,
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: RepaintBoundary(
+                  child: _SweepProgressBar(animation: _sweepController),
+                ),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
@@ -233,7 +238,9 @@ class _PukllaPreloaderState extends State<PukllaPreloader>
               left: 0,
               right: 0,
               bottom: 0,
-              child: _SweepProgressBar(animation: _sweepController),
+              child: RepaintBoundary(
+                child: _SweepProgressBar(animation: _sweepController),
+              ),
             ),
           ],
         ),
