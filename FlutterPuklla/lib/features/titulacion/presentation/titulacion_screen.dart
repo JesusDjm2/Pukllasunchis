@@ -113,7 +113,7 @@ class _Contenido extends StatelessWidget {
           if (data.tramites!.contactos.isNotEmpty) _Contactos(contactos: data.tramites!.contactos),
         ],
         const SizedBox(height: 20),
-        _Titulo(data.tieneProceso ? 'Mi línea de tiempo' : 'Los pasos de tu titulación'),
+        _Titulo(data.tieneProceso ? 'Mi proceso de Titulación' : 'Los pasos de tu titulación'),
         ...data.etapas.asMap().entries.map((e) => _EtapaCard(etapa: e.value, numero: e.key + 1)),
         const SizedBox(height: 16),
         OutlinedButton.icon(
