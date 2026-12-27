@@ -1,11 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/application/auth_controller.dart';
 import '../../calificaciones/application/calificaciones_providers.dart';
 import '../../home/application/home_providers.dart';
 import '../data/alumno_perfil.dart';
 import '../data/perfil_repository.dart';
 
 final perfilProvider = FutureProvider<AlumnoPerfil>((ref) {
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
   return ref.watch(perfilRepositoryProvider).fetchPerfil();
 });
 

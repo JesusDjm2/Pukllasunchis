@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/application/auth_controller.dart';
 import '../data/solicitud_formulario.dart';
 import '../data/titulacion_data.dart';
 import '../data/titulacion_repository.dart';
 
 final titulacionProvider = FutureProvider<TitulacionData>((ref) {
+  ref.watch(authControllerProvider.select((s) => s.user?.id));
   return ref.watch(titulacionRepositoryProvider).fetch();
 });
 
