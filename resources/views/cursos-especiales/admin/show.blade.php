@@ -666,6 +666,46 @@
 
     {{-- TAB 2: ESTUDIANTES --}}
     <div class="cea-tab-pane" id="cea-pane-estudiantes" role="tabpanel">
+
+    {{-- Inscripción masiva (solo super-admin) --}}
+    @if ($rp === 'ce.cursos' && ! empty($programas))
+        <div class="cea-kpi-card" style="margin-bottom:1.25rem;">
+            <form action="{{ route('ce.cursos.inscripcion-masiva', $curso) }}" method="POST"
+                  style="display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;">
+                @csrf
+                <div style="flex:0 0 180px;">
+                    <label class="small font-weight-bold text-muted mb-1 d-block">Inscripción masiva — Rol</label>
+                    <select name="rol" class="form-control form-control-sm" required>
+                        <option value="alumno">Alumnos FID</option>
+                        <option value="alumnoB">Alumnos PPD</option>
+                        <option value="docente">Docentes</option>
+                    </select>
+                </div>
+                <div style="flex:1;min-width:170px;">
+                    <label class="small font-weight-bold text-muted mb-1 d-block">Programa (opcional)</label>
+                    <select name="programa_id" class="form-control form-control-sm">
+                        <option value="">Todos los programas</option>
+                        @foreach ($programas as $prog)
+                            <option value="{{ $prog->id }}">{{ $prog->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div style="flex:0 0 160px;">
+                    <label class="small font-weight-bold text-muted mb-1 d-block">Ciclo (opcional)</label>
+                    <select name="ciclo_id" class="form-control form-control-sm">
+                        <option value="">Todos los ciclos</option>
+                        @foreach ($ciclos as $cic)
+                            <option value="{{ $cic->id }}">{{ $cic->nombre }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary font-weight-bold" style="height:31px;">
+                    <i class="fas fa-user-plus mr-1"></i> Inscribir grupo
+                </button>
+            </form>
+        </div>
+    @endif
+
     @if (! empty($alumnos) && $alumnos->isNotEmpty())
         <div class="cea-nivel cea-inscritos-card" style="margin-bottom:1.5rem;">
             <div class="cea-nivel-hdr">
@@ -673,7 +713,7 @@
                     <span class="cea-nivel-num"><i class="fas fa-users"></i></span>
                     <span class="cea-nivel-name">Estudiantes inscritos</span>
                 </div>
-                <div class="cea-nivel-actions" onclick="event.stopPropagation()">
+                <div class="cea-nivel-actions" onclick="event.stopPropagation()" style="flex-wrap:wrap;align-items:center;">
                     <span class="cea-hdr-pill">
                         {{ $alumnos->count() }} alumno{{ $alumnos->count() !== 1 ? 's' : '' }}
                     </span>
@@ -683,10 +723,20 @@
                     <span class="cea-hdr-pill">
                         {{ $alumnosPorGrupo->count() }} grupo{{ $alumnosPorGrupo->count() !== 1 ? 's' : '' }}
                     </span>
+                    <a href="{{ route($rp . '.exportar', $curso) }}"
+                       class="btn btn-sm btn-light font-weight-bold ml-1"
+                       style="font-size:.75rem;padding:.25rem .65rem;border-radius:99px;color:#1d6f42;">
+                        <i class="fas fa-file-excel mr-1"></i> Exportar Excel
+                    </a>
                 </div>
             </div>
 
             <div class="cea-nivel-body" id="nb-inscritos" style="display:block;padding:.75rem 1rem 1rem;">
+                <div style="margin-bottom:.75rem;max-width:340px;">
+                    <input type="search" id="cea-student-search"
+                           class="form-control form-control-sm"
+                           placeholder="Buscar por nombre, DNI o ciclo...">
+                </div>
                 <div class="table-responsive">
                     <table class="table table-sm cea-inscritos-table mb-0">
                         <thead>
@@ -1008,6 +1058,28 @@ document.addEventListener('DOMContentLoaded', function () {
             });
         });
     });
+
+    const searchInput = document.getElementById('cea-student-search');
+    if (searchInput) {
+        searchInput.addEventListener('input', function () {
+            const q = this.value.trim().toLowerCase();
+            const rows = document.querySelectorAll('.cea-student-row');
+            const groupRows = document.querySelectorAll('.cea-group-row');
+
+            rows.forEach(row => {
+                const match = !q || row.textContent.toLowerCase().includes(q);
+                row.style.display = match ? '' : 'none';
+            });
+
+            groupRows.forEach(gRow => {
+                const gid = gRow.dataset.group;
+                if (!gid) return;
+                const hasVisible = Array.from(document.querySelectorAll('.cea-student-row[data-parent="' + gid + '"]'))
+                    .some(r => r.style.display !== 'none');
+                gRow.style.display = (!q || hasVisible) ? '' : 'none';
+            });
+        });
+    }
 });
 </script>
 @endpush

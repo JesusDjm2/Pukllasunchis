@@ -272,6 +272,7 @@ Route::middleware('auth')->group(function () {
         ->group(function () {
             Route::get('/', [CeDocenteController::class, 'index'])->name('index');
             Route::get('/{curso}', [CeDocenteController::class, 'show'])->name('show');
+            Route::get('/{curso}/exportar-avance', [CeDocenteController::class, 'exportarAvance'])->name('exportar');
             Route::get('/{curso}/edit', [CeDocenteController::class, 'edit'])->name('edit');
             Route::put('/{curso}', [CeDocenteController::class, 'update'])->name('update');
 
@@ -637,6 +638,8 @@ Route::middleware('auth')->group(function () {
             Route::get('/create', [CursoEspecialController::class, 'create'])->name('create');
             Route::post('/', [CursoEspecialController::class, 'store'])->name('store');
             Route::get('/{curso}', [CursoEspecialController::class, 'show'])->name('show');
+            Route::get('/{curso}/exportar-avance', [CursoEspecialController::class, 'exportarAvance'])->name('exportar');
+            Route::post('/{curso}/inscripcion-masiva', [CursoEspecialController::class, 'inscripcionMasiva'])->name('inscripcion-masiva');
             Route::get('/{curso}/edit', [CursoEspecialController::class, 'edit'])->name('edit');
             Route::put('/{curso}', [CursoEspecialController::class, 'update'])->name('update');
             Route::post('/{curso}/toggle-activo', [CursoEspecialController::class, 'toggleActivo'])->name('toggle-activo');

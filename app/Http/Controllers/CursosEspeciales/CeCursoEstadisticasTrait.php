@@ -4,6 +4,7 @@ namespace App\Http\Controllers\CursosEspeciales;
 
 use App\Models\CursosEspeciales\CeProgresoAlumno;
 use App\Models\CursosEspeciales\CursoEspecial;
+use Illuminate\Support\Str;
 
 trait CeCursoEstadisticasTrait
 {
@@ -117,6 +118,35 @@ trait CeCursoEstadisticasTrait
             'totalCompletaron' => $totalCompletaron,
             'avancePorUnidad'  => $avancePorUnidad,
         ];
+    }
+
+    protected function descargarCsvAvance(CursoEspecial $curso)
+    {
+        $stats = $this->generarEstadisticasPorEstudiante($curso);
+        $filename = 'avance_' . Str::slug($curso->nombre) . '_' . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($stats) {
+            $out = fopen('php://output', 'w');
+            // BOM UTF-8 para que Excel muestre tildes y ñ correctamente
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['Estudiante', 'DNI', 'Correo', 'Programa', 'Ciclo', 'Fecha inscripción', 'Avance (%)', 'Completado'], ';');
+
+            foreach ($stats['alumnos'] as $item) {
+                $u = $item['user'];
+                $nombre = trim(($u->nombre ?? '') . ' ' . ($u->apellidos ?? '')) ?: ($u->name ?? 'Sin nombre');
+                fputcsv($out, [
+                    $nombre,
+                    $u->dni ?? '',
+                    $u->email ?? '',
+                    $item['programa'],
+                    $item['ciclo'],
+                    $item['inscrito_at'] ? $item['inscrito_at']->format('d/m/Y') : '',
+                    $item['porcentaje'],
+                    $item['porcentaje'] >= 100 ? 'Sí' : 'No',
+                ], ';');
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     protected function totalContenidos(CursoEspecial $curso): int

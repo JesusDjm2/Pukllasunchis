@@ -146,6 +146,20 @@
     </div>
 </div>
 
+{{-- Explicación / retroalimentación --}}
+<div class="cea-field-group">
+    <div class="cea-field-group-title">
+        <i class="fas fa-lightbulb"></i> Explicación / retroalimentación
+        <span style="font-weight:500;text-transform:none;letter-spacing:0;color:#aaa;font-size:.78rem;">(opcional)</span>
+    </div>
+    <div class="form-group mb-0">
+        <textarea name="explicacion" class="form-control @error('explicacion') is-invalid @enderror"
+                  rows="2"
+                  placeholder="Explica brevemente por qué esta respuesta es correcta (se mostrará al estudiante al responder).">{{ old('explicacion', $ejercicio->explicacion ?? '') }}</textarea>
+        @error('explicacion') <div class="invalid-feedback">{{ $message }}</div> @enderror
+    </div>
+</div>
+
 {{-- Audio de pronunciación --}}
 <div class="cea-field-group">
     <div class="cea-field-group-title">

@@ -726,6 +726,11 @@ body.dark-mode .ce-option-label:hover { background: rgba(58,134,255,.15) !import
                                                     <i class="fas fa-lightbulb" style="font-size:.7rem;"></i>
                                                     Respuesta: <strong>{{ $ejercicio->respuesta_correcta }}</strong>
                                                 </span>
+                                                @if (! empty($ejercicio->explicacion))
+                                                    <span style="display:block;font-size:.8rem;margin-top:.3rem;opacity:.92;">
+                                                        {{ $ejercicio->explicacion }}
+                                                    </span>
+                                                @endif
                                             </div>
                                         </div>
                                         @if ($ejercicio->audio_url)
@@ -779,6 +784,11 @@ body.dark-mode .ce-option-label:hover { background: rgba(58,134,255,.15) !import
                                                     <div>
                                                         <strong>Respuesta incorrecta — inténtalo de nuevo</strong>
                                                         Tu respuesta: <em>{{ $lastResp }}</em>
+                                                        @if (! empty($ejercicio->explicacion))
+                                                            <div style="margin-top:.3rem;font-size:.8rem;opacity:.92;">
+                                                                <i class="fas fa-lightbulb mr-1"></i>{{ $ejercicio->explicacion }}
+                                                            </div>
+                                                        @endif
                                                     </div>
                                                 </div>
                                             @endif

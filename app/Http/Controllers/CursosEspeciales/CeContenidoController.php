@@ -9,6 +9,7 @@ use App\Models\CursosEspeciales\CeNivel;
 use App\Models\CursosEspeciales\CeUnidad;
 use App\Models\CursosEspeciales\CursoEspecial;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use App\Services\GoogleDriveService;
 
 class CeContenidoController extends Controller
@@ -199,12 +200,16 @@ class CeContenidoController extends Controller
             'pregunta'           => 'required|string',
             'opciones_raw'       => 'nullable|string',
             'respuesta_correcta' => 'required|string',
+            'explicacion'        => 'nullable|string|max:2000',
             'audio_url'          => 'nullable|string|max:500',
             'puntaje_max'        => 'nullable|integer|min:1',
             'orden'              => 'nullable|integer|min:0',
         ]);
         $data['opciones'] = $this->parsearOpciones($request->input('opciones_raw'));
         unset($data['opciones_raw']);
+        if (! Schema::hasColumn('ce_ejercicios', 'explicacion')) {
+            unset($data['explicacion']);
+        }
         $unidad->ejercicios()->create($data);
         return redirect()->route($this->resolveRp() . '.show', $curso)->with('success', 'Ejercicio agregado.');
     }
@@ -225,12 +230,16 @@ class CeContenidoController extends Controller
             'pregunta'           => 'required|string',
             'opciones_raw'       => 'nullable|string',
             'respuesta_correcta' => 'required|string',
+            'explicacion'        => 'nullable|string|max:2000',
             'audio_url'          => 'nullable|string|max:500',
             'puntaje_max'        => 'nullable|integer|min:1',
             'orden'              => 'nullable|integer|min:0',
         ]);
         $data['opciones'] = $this->parsearOpciones($request->input('opciones_raw'));
         unset($data['opciones_raw']);
+        if (! Schema::hasColumn('ce_ejercicios', 'explicacion')) {
+            unset($data['explicacion']);
+        }
         $ejercicio->update($data);
         return redirect()->route($this->resolveRp() . '.show', $curso)->with('success', 'Ejercicio actualizado.');
     }

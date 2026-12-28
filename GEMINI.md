@@ -72,3 +72,9 @@ Convención fija para todo formulario nuevo del módulo de Proceso de Titulació
 - **Estado**: Pendiente (archivo listo en `main` y GitHub `21aaadc`; `IaDocentesCursoSeeder.php` ya subido por FTP el 2026-12-27).
 - **Qué hacer**: En **SiteGround → Site Tools → Sitio → MySQL → phpMyAdmin**, seleccionar la BD de producción, ir a **Importar** y subir `database/sql_produccion/2026_12_27_ia_docentes_curso_2027.sql` (idempotente: carga 3 niveles, 8 unidades, 19 lecciones con video y 11 ejercicios en el curso `Herramientas de IA para Docentes` sin duplicar).
 - **Al completar**: Verificar `/admin/cursos-especiales` en producción y eliminar este recordatorio de `GEMINI.md`.
+
+### 6. Agregar columna `explicacion` a `ce_ejercicios` en SiteGround
+- **Estado**: Pendiente (migración `2026_12_27_000001_add_explicacion_to_ce_ejercicios_table.php` ya ejecutada en local y desplegada con guardia defensiva `Schema::hasColumn()` para que producción no falle mientras tanto).
+- **SQL rápido en SiteGround → phpMyAdmin → SQL**:
+  `ALTER TABLE ce_ejercicios ADD COLUMN explicacion TEXT NULL AFTER respuesta_correcta;`
+- **Al completar**: Eliminar este recordatorio de `GEMINI.md`.

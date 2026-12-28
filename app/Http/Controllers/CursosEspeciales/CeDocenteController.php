@@ -68,6 +68,14 @@ class CeDocenteController extends Controller
         return view('cursos-especiales.admin.show', array_merge(['curso' => $curso, 'rp' => $rp, 'layout' => $layout, 'docente' => $docente], $estadisticas));
     }
 
+    public function exportarAvance(CursoEspecial $curso)
+    {
+        $docente = $this->docenteAutenticado();
+        $this->autorizarCurso($curso, $docente);
+
+        return $this->descargarCsvAvance($curso);
+    }
+
     public function edit(CursoEspecial $curso)
     {
         $docente = $this->docenteAutenticado();
