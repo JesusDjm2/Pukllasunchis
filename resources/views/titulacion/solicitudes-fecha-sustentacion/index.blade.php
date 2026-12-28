@@ -38,22 +38,33 @@
                 <a href="{{ $url(['estado' => 'atendida']) }}" class="ca-est {{ ($filtros['estado'] ?? '') === 'atendida' ? 'is-activa' : '' }}">Atendidas <span>{{ (int) ($conteo['atendida'] ?? 0) }}</span></a>
                 <a href="{{ $url(['estado' => 'observada']) }}" class="ca-est {{ ($filtros['estado'] ?? '') === 'observada' ? 'is-activa' : '' }}">Observadas <span>{{ (int) ($conteo['observada'] ?? 0) }}</span></a>
             </div>
+        </div>
+
+        <section class="tl-tabla-card">
             <form method="GET" action="{{ route('titulacion.solicitudes-fecha-sustentacion.index') }}" class="tl-filtros ca-filtros">
                 @if (! empty($filtros['estado']))<input type="hidden" name="estado" value="{{ $filtros['estado'] }}">@endif
-                <div class="tl-buscar">
-                    <i class="fas fa-search"></i>
-                    <input type="search" name="q" value="{{ $filtros['q'] ?? '' }}" placeholder="Tesista, DNI, boleta o título…">
+                <div class="tl-filtro tl-filtro--buscar">
+                    <label for="fs-q">Buscar</label>
+                    <div class="tl-buscar">
+                        <i class="fas fa-search"></i>
+                        <input type="search" id="fs-q" name="q" value="{{ $filtros['q'] ?? '' }}" class="form-control" placeholder="Tesista, DNI, boleta o título…">
+                    </div>
                 </div>
                 @if ($anios->count() > 1)
-                    <select name="anio" class="form-control form-control-sm" onchange="this.form.submit()">
-                        <option value="">Todos los años</option>
-                        @foreach ($anios as $a)<option value="{{ $a }}" @selected((string) ($filtros['anio'] ?? '') === (string) $a)>{{ $a }}</option>@endforeach
-                    </select>
+                    <div class="tl-filtro">
+                        <label for="fs-anio">Año</label>
+                        <select id="fs-anio" name="anio" class="form-control" onchange="this.form.submit()">
+                            <option value="">Todos</option>
+                            @foreach ($anios as $a)<option value="{{ $a }}" @selected((string) ($filtros['anio'] ?? '') === (string) $a)>{{ $a }}</option>@endforeach
+                        </select>
+                    </div>
                 @endif
-                <button type="submit" class="btn tp-btn">Buscar</button>
-                @if ($hayFiltros)<a href="{{ route('titulacion.solicitudes-fecha-sustentacion.index') }}" class="btn tp-btn tp-btn--claro">Limpiar</a>@endif
+                <div class="tl-filtro ca-filtros__botones">
+                    <button type="submit" class="btn tp-btn"><i class="fas fa-search mr-1"></i>Buscar</button>
+                    @if ($hayFiltros)<a href="{{ route('titulacion.solicitudes-fecha-sustentacion.index') }}" class="btn tp-btn tp-btn--claro">Limpiar</a>@endif
+                </div>
             </form>
-        </div>
+        </section>
 
         @if ($registros->isEmpty())
             <div class="tp-vacio"><i class="fas fa-calendar-check"></i>No hay solicitudes de fecha de sustentación con estos filtros.</div>
