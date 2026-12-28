@@ -71,13 +71,15 @@
                     @if ($hayFiltros)<a href="{{ route('titulacion.solicitudes-fecha-sustentacion.index') }}" class="btn tp-btn tp-btn--claro">Limpiar</a>@endif
                 </div>
             </form>
-        </section>
 
-        @if ($registros->isEmpty())
-            <div class="tp-vacio"><i class="fas fa-calendar-check"></i>No hay solicitudes de fecha de sustentación con estos filtros.</div>
-        @else
-            <div class="ca-tabla-marco">
-                <table class="ca-tabla">
+            @if ($registros->isEmpty())
+                <div class="tp-vacio"><i class="fas fa-calendar-check"></i>No hay solicitudes de fecha de sustentación con estos filtros.</div>
+            @else
+                <div class="tl-resumen">
+                    <span><strong>{{ $registros->total() }}</strong> <span class="tl-resumen__suave">{{ $registros->total() === 1 ? 'solicitud' : 'solicitudes' }}{{ $hayFiltros ? ' con estos filtros' : '' }} · de la más reciente a la más antigua</span></span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table titulacion-tabla ca-tabla w-100 mb-0">
                     <thead>
                         <tr><th>Recibida</th><th>Tesistas</th><th>Tesis</th><th>Programa</th><th>Estado</th><th class="text-right">Acciones</th></tr>
                     </thead>
@@ -197,10 +199,13 @@
                             </tr>
                         @endforeach
                     </tbody>
-                </table>
-            </div>
-            <div class="mt-3">{{ $registros->links() }}</div>
-        @endif
+                    </table>
+                </div>
+                @if ($registros->hasPages())
+                    <div class="p-3 border-top">{{ $registros->links() }}</div>
+                @endif
+            @endif
+        </section>
     </div>
 
     {{-- Visor modal interno de anexos (imágenes y PDFs sin salir de la bandeja). --}}
