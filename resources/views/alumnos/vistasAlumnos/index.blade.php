@@ -153,6 +153,11 @@
                                             @if ($curso->ciclo_id != $alumno->ciclo_id)
                                                 <span class="al-badge is-info ml-1">Ciclo {{ $curso->ciclo->nombre ?? '–' }}</span>
                                             @endif
+                                            @if ($curso->relationLoaded('docentes') && $curso->docentes->isNotEmpty())
+                                                <span class="d-block mt-1" style="opacity:.9;">
+                                                    <i class="fas fa-chalkboard-teacher mr-1" aria-hidden="true"></i>{{ $curso->docentes->pluck('nombre')->filter()->join(', ') }}
+                                                </span>
+                                            @endif
                                         </div>
                                     </div>
                                     @if ($es['tipo'] === 'ok')

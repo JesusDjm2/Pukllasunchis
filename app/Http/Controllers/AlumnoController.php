@@ -50,7 +50,7 @@ class AlumnoController extends Controller
             // Fuente primaria: asignaciones explícitas en alumno_cursos para el período actual.
             // Fallback: todos los cursos del ciclo propio si no hay asignaciones.
             $cursosAsignados = $periodoActual
-                ? $alumno->cursosDelPeriodo($periodoActual->id)->with('ciclo')->get()
+                ? $alumno->cursosDelPeriodo($periodoActual->id)->with('ciclo', 'docentes:id,nombre')->get()
                 : collect();
 
             $cursosDelAlumno = $cursosAsignados->isNotEmpty()
