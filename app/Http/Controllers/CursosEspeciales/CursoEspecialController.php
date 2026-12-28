@@ -104,6 +104,14 @@ class CursoEspecialController extends Controller
         return redirect()->route('ce.cursos.index')->with('success', 'Curso actualizado.');
     }
 
+    public function toggleActivo(CursoEspecial $curso)
+    {
+        $curso->update(['activo' => ! $curso->activo]);
+
+        $estado = $curso->activo ? 'publicado' : 'pasado a borrador';
+        return back()->with('success', "Curso «{$curso->nombre}» {$estado}.");
+    }
+
     public function destroy(CursoEspecial $curso)
     {
         if ($curso->imagen) {

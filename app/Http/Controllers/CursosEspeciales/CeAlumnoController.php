@@ -7,7 +7,10 @@ use App\Models\CursosEspeciales\CeInscripcion;
 use App\Models\CursosEspeciales\CeLeccion;
 use App\Models\CursosEspeciales\CeProgresoAlumno;
 use App\Models\CursosEspeciales\CursoEspecial;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 
 class CeAlumnoController extends Controller
 {
@@ -141,6 +144,34 @@ class CeAlumnoController extends Controller
             'curso', 'progresoLecciones', 'progresoEjercicios',
             'totalLecciones', 'totalEjercicios', 'completadasL', 'completadasE', 'porcentaje'
         ));
+    }
+
+    public function constancia(Request $request, CursoEspecial $curso)
+    {
+        $this->verificarInscripcion($curso);
+        $curso->load('docente:id,nombre', 'niveles.unidades.lecciones', 'niveles.unidades.ejercicios');
+
+        $user = Auth::user();
+        $porcentaje = $this->calcularPorcentaje($user->id, $curso);
+
+        if ($porcentaje < 100) {
+            return redirect()->route('ce.alumno.progreso', $curso)
+                ->with('error', 'Completa el 100% de las lecciones y ejercicios para descargar tu constancia.');
+        }
+
+        $totalLecciones = $curso->niveles->sum(fn ($n) => $n->unidades->sum(fn ($u) => $u->lecciones->count()));
+        $totalEjercicios = $curso->niveles->sum(fn ($n) => $n->unidades->sum(fn ($u) => $u->ejercicios->count()));
+        $totalMinutos = (int) $curso->niveles->sum(fn ($n) => $n->unidades->sum(fn ($u) => $u->lecciones->sum(fn ($l) => (int) ($l->duracion_min ?? 0))));
+        $fechaEmision = now()->format('d/m/Y');
+        $codigo = strtoupper(sprintf('CE-%d-%d-%s', $curso->id, $user->id, substr(sha1("{$curso->id}|{$user->id}|puklla"), 0, 6)));
+
+        $pdf = Pdf::loadView('cursos-especiales.alumno.constancia-pdf', compact(
+            'curso', 'user', 'totalLecciones', 'totalEjercicios', 'totalMinutos', 'fechaEmision', 'codigo'
+        ))->setPaper('a4', 'landscape');
+
+        $filename = 'constancia_' . Str::slug($curso->nombre) . '_' . Str::slug($user->name) . '.pdf';
+
+        return $request->boolean('ver') ? $pdf->stream($filename) : $pdf->download($filename);
     }
 
     private function calcularPorcentaje(int $userId, CursoEspecial $curso): int

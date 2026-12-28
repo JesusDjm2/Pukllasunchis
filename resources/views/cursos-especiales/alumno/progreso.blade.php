@@ -204,6 +204,14 @@
                 <div class="ce-prog-bar-inner" id="prog-bar-inner" data-pct="{{ $porcentaje }}"></div>
             </div>
         </div>
+
+        @if ($porcentaje >= 100 && ($totalLecciones + $totalEjercicios) > 0)
+            <a href="{{ route('ce.alumno.constancia', $curso) }}"
+               class="btn btn-light font-weight-bold shadow-sm"
+               style="border-radius:.75rem;color:#065f46;white-space:nowrap;">
+                <i class="fas fa-award mr-1" style="color:#b88136;"></i> Descargar constancia PDF
+            </a>
+        @endif
     </div>
 </div>
 

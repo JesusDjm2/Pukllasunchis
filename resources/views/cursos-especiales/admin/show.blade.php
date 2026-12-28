@@ -504,6 +504,43 @@
         </script>
     @endif
 
+    @if (! empty($avancePorUnidad) && $avancePorUnidad->isNotEmpty() && ! empty($alumnos) && $alumnos->isNotEmpty())
+        <div class="cea-nivel" style="margin-bottom:1.5rem;">
+            <div class="cea-nivel-hdr">
+                <div class="cea-acc-toggle" onclick="var b=document.getElementById('nb-analitica'),c=document.getElementById('nc-analitica');b.style.display=(b.style.display==='none'?'block':'none');c.style.transform=(b.style.display==='none'?'rotate(-90deg)':'rotate(0deg)');">
+                    <span class="cea-nivel-num"><i class="fas fa-chart-bar"></i></span>
+                    <span class="cea-nivel-name">Analítica por unidad — dónde se traban los participantes</span>
+                    <i class="fas fa-chevron-down cea-acc-chev" id="nc-analitica"></i>
+                </div>
+                <div class="cea-nivel-actions" onclick="event.stopPropagation()">
+                    <span class="badge badge-light" style="font-size:.76rem;padding:.35rem .65rem;">
+                        <i class="fas fa-award text-warning mr-1"></i>{{ $totalCompletaron ?? 0 }}/{{ $alumnos->count() }} al 100%
+                    </span>
+                </div>
+            </div>
+            <div class="cea-nivel-body" id="nb-analitica" style="display:block;padding:1rem 1.25rem;">
+                @foreach ($avancePorUnidad as $statU)
+                    @php
+                        $barColor = $statU['pct'] >= 75 ? '#1cc88a' : ($statU['pct'] >= 40 ? '#f6c23e' : '#e74a3b');
+                    @endphp
+                    <div style="margin-bottom:.75rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.25rem;font-size:.83rem;">
+                            <span style="font-weight:700;color:#2d3561;">
+                                <span class="text-muted font-weight-normal">{{ $statU['nivel'] }} ·</span>
+                                {{ $statU['unidad'] }}
+                                <small class="text-muted">({{ $statU['items'] }} ítems)</small>
+                            </span>
+                            <span style="font-weight:800;color:{{ $barColor }};white-space:nowrap;">{{ $statU['pct'] }}%</span>
+                        </div>
+                        <div style="height:8px;background:#e9ecef;border-radius:99px;overflow:hidden;">
+                            <div style="height:100%;width:{{ $statU['pct'] }}%;background:{{ $barColor }};border-radius:99px;transition:width .5s ease;"></div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     @if (! empty($alumnos) && $alumnos->isNotEmpty())
         <div class="cea-nivel cea-inscritos-card" style="margin-bottom:1.5rem;">
             <div class="cea-nivel-hdr">

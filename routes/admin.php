@@ -619,6 +619,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/{curso}', [CeAlumnoController::class, 'show'])->name('show');
         Route::get('/{curso}/leccion/{leccion}', [CeAlumnoController::class, 'leccion'])->name('leccion');
         Route::get('/{curso}/mi-progreso', [CeAlumnoController::class, 'progreso'])->name('progreso');
+        Route::get('/{curso}/constancia', [CeAlumnoController::class, 'constancia'])->name('constancia');
 
         // Progreso
         Route::post('/{curso}/leccion/{leccion}/completar', [CeProgresoController::class, 'marcarLeccion'])->name('leccion.completar');
@@ -638,6 +639,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/{curso}', [CursoEspecialController::class, 'show'])->name('show');
             Route::get('/{curso}/edit', [CursoEspecialController::class, 'edit'])->name('edit');
             Route::put('/{curso}', [CursoEspecialController::class, 'update'])->name('update');
+            Route::post('/{curso}/toggle-activo', [CursoEspecialController::class, 'toggleActivo'])->name('toggle-activo');
             Route::delete('/{curso}', [CursoEspecialController::class, 'destroy'])->name('destroy');
 
             // Niveles

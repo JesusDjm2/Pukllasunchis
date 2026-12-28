@@ -512,9 +512,16 @@
                 Revisa tu resumen de avance y puntaje obtenido en los ejercicios.
             </div>
         </div>
-        <a href="{{ route('ce.alumno.progreso', $curso) }}" class="ce-continue-btn">
-            <i class="fas fa-chart-line"></i> Ver mi progreso
-        </a>
+        <div style="display:flex;gap:.55rem;flex-wrap:wrap;">
+            @if ($porcentaje >= 100)
+                <a href="{{ route('ce.alumno.constancia', $curso) }}" class="ce-continue-btn">
+                    <i class="fas fa-award" style="color:#b88136;"></i> Constancia PDF
+                </a>
+            @endif
+            <a href="{{ route('ce.alumno.progreso', $curso) }}" class="ce-continue-btn">
+                <i class="fas fa-chart-line"></i> Ver mi progreso
+            </a>
+        </div>
     </div>
 @endif
 

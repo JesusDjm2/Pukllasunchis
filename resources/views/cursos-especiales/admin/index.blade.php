@@ -339,7 +339,7 @@
                                 <i class="fas fa-graduation-cap cea-card-banner-icon"></i>
                             @endif
                             <span class="cea-card-status {{ $curso->activo ? 'activo' : 'inactivo' }}">
-                                <i class="fas fa-circle fa-xs mr-1"></i>{{ $curso->activo ? 'Activo' : 'Inactivo' }}
+                                <i class="fas fa-circle fa-xs mr-1"></i>{{ $curso->activo ? 'Publicado' : 'Borrador' }}
                             </span>
                             <span class="cea-card-orden">#{{ $curso->orden }}</span>
                         </div>
@@ -373,6 +373,15 @@
                             <a href="{{ route('ce.cursos.edit', $curso) }}" class="cea-act-btn edit">
                                 <i class="fas fa-edit"></i> Editar
                             </a>
+                            <form action="{{ route('ce.cursos.toggle-activo', $curso) }}" method="POST" style="display:inline;">
+                                @csrf
+                                <button type="submit"
+                                        class="cea-act-btn {{ $curso->activo ? 'edit' : 'view' }}"
+                                        title="{{ $curso->activo ? 'Pasar a borrador (ocultar)' : 'Publicar curso' }}">
+                                    <i class="fas fa-{{ $curso->activo ? 'eye-slash' : 'globe' }}"></i>
+                                    {{ $curso->activo ? 'Ocultar' : 'Publicar' }}
+                                </button>
+                            </form>
                             <form action="{{ route('ce.cursos.destroy', $curso) }}" method="POST"
                                 class="js-confirm-delete"
                                 data-mensaje="¿Eliminar «{{ $curso->nombre }}» y todo su contenido? Esta acción no se puede deshacer.">
