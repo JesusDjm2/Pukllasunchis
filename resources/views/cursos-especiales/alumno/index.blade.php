@@ -69,6 +69,13 @@
     margin-bottom: 1.2rem;
 }
 
+/* ── Course grid (hasta 5 cards en PC, igual de fluido que admin) ── */
+.ce-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    gap: 1.25rem;
+}
+
 /* ── Course card ── */
 .ce-card {
     background: var(--ce-card);
@@ -284,7 +291,7 @@
              {{ $cursos->count() }} {{ Str::plural('curso', $cursos->count()) }} disponible{{ $cursos->count() > 1 ? 's' : '' }}
          </p>
 
-        <div class="row" id="ce-cursos-grid">
+        <div class="ce-grid" id="ce-cursos-grid">
             @foreach ($cursos as $curso)
                 @php
                     $yaInscrito  = isset($inscrito[$curso->id]);
@@ -297,7 +304,7 @@
                     ];
                     $grad = $gradientes[$loop->index % count($gradientes)];
                 @endphp
-                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 mb-4 ce-card-col">
+                <div class="ce-card-col">
                     <div class="ce-card">
                         <div class="ce-card-banner" style="background:{{ $grad }}">
                             @if ($curso->imagen)
