@@ -22,6 +22,22 @@
             <div class="tl-hero__acciones">
                 <a href="{{ route('titulacion.index') }}" class="tl-hero__btn"><i class="fas fa-arrow-left"></i>Volver al panel</a>
             </div>
+            <div class="tl-hero__stats">
+                <div class="tl-hero__pista">
+                    <a href="{{ $url(['estado' => null]) }}" class="tl-stat tl-stat--link {{ empty($filtros['estado']) ? 'is-activo' : '' }}">
+                        <span class="tl-stat__num">{{ $conteo->sum() }}</span><span class="tl-stat__eti">Todas</span>
+                    </a>
+                    <a href="{{ $url(['estado' => 'recibida']) }}" class="tl-stat tl-stat--link tl-stat--oro {{ ($filtros['estado'] ?? '') === 'recibida' ? 'is-activo' : '' }}">
+                        <span class="tl-stat__num">{{ $pendientes }}</span><span class="tl-stat__eti">Por atender</span>
+                    </a>
+                    <a href="{{ $url(['estado' => 'atendida']) }}" class="tl-stat tl-stat--link {{ ($filtros['estado'] ?? '') === 'atendida' ? 'is-activo' : '' }}">
+                        <span class="tl-stat__num">{{ (int) ($conteo['atendida'] ?? 0) }}</span><span class="tl-stat__eti">Atendidas</span>
+                    </a>
+                    <a href="{{ $url(['estado' => 'observada']) }}" class="tl-stat tl-stat--link {{ ($filtros['estado'] ?? '') === 'observada' ? 'is-activo' : '' }}">
+                        <span class="tl-stat__num">{{ (int) ($conteo['observada'] ?? 0) }}</span><span class="tl-stat__eti">Observadas</span>
+                    </a>
+                </div>
+            </div>
         </header>
 
         <div class="al-ui">
@@ -30,15 +46,6 @@
 
         @if (session('success'))<div class="alert alert-success py-2 small"><i class="fas fa-check-circle mr-1"></i>{{ session('success') }}</div>@endif
         @if (session('error'))<div class="alert alert-danger py-2 small">{{ session('error') }}</div>@endif
-
-        <div class="ca-barra">
-            <div class="ca-estados" role="tablist">
-                <a href="{{ $url(['estado' => null]) }}" class="ca-est {{ empty($filtros['estado']) ? 'is-activa' : '' }}">Todas <span>{{ $conteo->sum() }}</span></a>
-                <a href="{{ $url(['estado' => 'recibida']) }}" class="ca-est {{ ($filtros['estado'] ?? '') === 'recibida' ? 'is-activa' : '' }}">Por atender @if ($pendientes)<span class="ca-est__alerta">{{ $pendientes }}</span>@else<span>0</span>@endif</a>
-                <a href="{{ $url(['estado' => 'atendida']) }}" class="ca-est {{ ($filtros['estado'] ?? '') === 'atendida' ? 'is-activa' : '' }}">Atendidas <span>{{ (int) ($conteo['atendida'] ?? 0) }}</span></a>
-                <a href="{{ $url(['estado' => 'observada']) }}" class="ca-est {{ ($filtros['estado'] ?? '') === 'observada' ? 'is-activa' : '' }}">Observadas <span>{{ (int) ($conteo['observada'] ?? 0) }}</span></a>
-            </div>
-        </div>
 
         <section class="tl-tabla-card">
             <form method="GET" action="{{ route('titulacion.solicitudes-fecha-sustentacion.index') }}" class="tl-filtros ca-filtros">

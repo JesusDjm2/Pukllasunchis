@@ -1083,6 +1083,7 @@ fieldset.ft-area:disabled button, fieldset.ft-area:disabled input[type="submit"]
 .ca-filtros .tl-filtro { min-width: 8.2rem; }
 .ca-filtros .tl-filtro label { font-size: .68rem; margin-bottom: .2rem; }
 .ca-filtros .form-control { height: 36px; min-height: 36px; padding: .3rem .6rem; font-size: .82rem; }
+.ca-filtros .tl-buscar .form-control { padding-left: 2.2rem; }
 .ca-filtros__botones { display: flex; flex-direction: row !important; align-items: center; gap: .4rem; min-width: auto !important; flex: 0 0 auto !important; }
 .ca-filtros__botones .btn,
 .ca-filtros__botones .tp-btn {
