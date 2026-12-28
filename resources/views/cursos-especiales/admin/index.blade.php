@@ -388,7 +388,7 @@
 
                         <div class="cea-card-actions">
                             <a href="{{ route('ce.cursos.show', $curso) }}" class="cea-act-btn view">
-                                <i class="fas fa-sitemap"></i> Estructura
+                                <i class="fas fa-book-open"></i> Ver curso
                             </a>
                             <a href="{{ route('ce.cursos.edit', $curso) }}" class="cea-act-btn edit">
                                 <i class="fas fa-edit"></i> Editar
