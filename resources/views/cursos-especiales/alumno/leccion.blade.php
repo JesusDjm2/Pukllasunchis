@@ -301,14 +301,14 @@
     .lec-btn-complete,.lec-nav-btn { justify-content: center; width: 100%; }
     .lec-nav-btn.next { order: -1; }
 }
-/* ══ Temas tenue (dim-mode) y oscuro (dark-mode) ══════════════════ */
+/* ══ Temas: Tenue Rosa empolvado (dim-mode) y Oscuro (dark-mode) ══ */
 body.dim-mode .lec-block,
 body.dim-mode .lec-action-bar,
 body.dim-mode .lec-tab,
 body.dim-mode .lec-audio-player {
-    background: #252b36 !important;
-    color: #e8eef5 !important;
-    border-color: #3b4454 !important;
+    background: var(--lm-superficie, #2f2230) !important;
+    color: var(--lm-texto, #f6e9f1) !important;
+    border-color: var(--lm-borde, #4b394c) !important;
 }
 body.dark-mode .lec-block,
 body.dark-mode .lec-action-bar,
@@ -318,88 +318,125 @@ body.dark-mode .lec-audio-player {
     color: #f1f5f9 !important;
     border-color: #293548 !important;
 }
-body.dim-mode .lec-block-hdr.audio,
+body.dim-mode .lec-block-hdr.audio { background: rgba(244,154,193,.12) !important; color: var(--lm-acento, #f49ac1) !important; border-color: var(--lm-borde, #4b394c) !important; }
+body.dim-mode .lec-block-hdr.video { background: rgba(244,154,193,.14) !important; color: #f9b5d2 !important; border-color: var(--lm-borde, #4b394c) !important; }
+body.dim-mode .lec-block-hdr.texto { background: rgba(244,154,193,.12) !important; color: var(--lm-acento, #f49ac1) !important; border-color: var(--lm-borde, #4b394c) !important; }
 body.dark-mode .lec-block-hdr.audio { background: rgba(6,214,160,.12) !important; color: #34d399 !important; border-color: rgba(6,214,160,.25) !important; }
-body.dim-mode .lec-block-hdr.video,
 body.dark-mode .lec-block-hdr.video { background: rgba(239,68,68,.12) !important; color: #f87171 !important; border-color: rgba(239,68,68,.25) !important; }
-body.dim-mode .lec-block-hdr.texto,
 body.dark-mode .lec-block-hdr.texto { background: rgba(58,134,255,.12) !important; color: #60a5fa !important; border-color: rgba(58,134,255,.25) !important; }
 body.dim-mode .lec-block-hdr .lec-block-hdr-icon,
 body.dark-mode .lec-block-hdr .lec-block-hdr-icon { background: rgba(255,255,255,.1) !important; color: inherit !important; }
-body.dim-mode .lec-audio-shell,
+body.dim-mode .lec-audio-shell { background: rgba(244,154,193,.06) !important; }
 body.dark-mode .lec-audio-shell { background: rgba(6,214,160,.06) !important; }
-body.dim-mode .lec-audio-title,
+body.dim-mode .lec-audio-title { color: var(--lm-texto, #f6e9f1) !important; }
 body.dark-mode .lec-audio-title { color: #f1f5f9 !important; }
-body.dim-mode .lec-speed-btn,
+body.dim-mode .lec-speed-btn { background: rgba(244,154,193,.18) !important; color: var(--lm-acento, #f49ac1) !important; }
 body.dark-mode .lec-speed-btn { background: rgba(58,134,255,.18) !important; color: #93c5fd !important; }
-body.dim-mode .lec-nav-btn,
+body.dim-mode .lec-nav-btn { background: var(--lm-superficie-2, #382938) !important; border-color: var(--lm-borde, #4b394c) !important; color: var(--lm-texto, #f6e9f1) !important; }
+body.dim-mode .lec-nav-btn:hover { background: var(--lm-superficie-3, #42303f) !important; color: #fff !important; }
 body.dark-mode .lec-nav-btn { background: #1e293b !important; border-color: #334155 !important; color: #e2e8f0 !important; }
-body.dim-mode .lec-nav-btn:hover,
 body.dark-mode .lec-nav-btn:hover { background: #293548 !important; color: #fff !important; }
 
-/* Contenido HTML de la lección (incluye tablas y estilos en línea de BD) */
-body.dim-mode .lec-text-body,
-body.dark-mode .lec-text-body {
-    color: #e2e8f0 !important;
+/* Tablas con padding cómodo y responsive en todos los temas */
+.lec-text-body table {
+    width: 100% !important;
+    border-collapse: collapse;
+    margin: 1.25rem 0;
+    font-size: .92rem;
 }
+.lec-text-body th,
+.lec-text-body td {
+    padding: .75rem 1rem !important;
+    vertical-align: middle;
+}
+.lec-text-body th:first-child,
+.lec-text-body td:first-child {
+    padding-left: 1.15rem !important;
+    padding-right: 1rem !important;
+    min-width: 56px;
+    white-space: nowrap;
+}
+@media (max-width: 767.98px) {
+    .lec-text-shell { padding: 1.1rem .95rem 1.25rem; }
+    .lec-text-body table {
+        display: block;
+        width: 100% !important;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    .lec-text-body th,
+    .lec-text-body td {
+        padding: .62rem .8rem !important;
+        font-size: .86rem;
+    }
+}
+
+/* Contenido HTML de la lección — Rosa empolvado (dim-mode) */
+body.dim-mode .lec-text-body { color: var(--lm-texto, #f6e9f1) !important; }
 body.dim-mode .lec-text-body h1,
 body.dim-mode .lec-text-body h2,
 body.dim-mode .lec-text-body h3,
-body.dim-mode .lec-text-body h4,
+body.dim-mode .lec-text-body h4 { color: #fceef6 !important; }
+body.dim-mode .lec-text-body strong { color: #ffffff !important; }
+body.dim-mode .lec-text-body p,
+body.dim-mode .lec-text-body li { color: var(--lm-texto-2, #ecd6e3) !important; }
+body.dim-mode .lec-text-body [style*="background"] { background: transparent !important; background-color: transparent !important; }
+body.dim-mode .lec-text-body [style*="color"] { color: inherit !important; }
+body.dim-mode .lec-text-body table { border-color: var(--lm-borde, #4b394c) !important; background: transparent !important; }
+body.dim-mode .lec-text-body th {
+    background: var(--lm-superficie-3, #42303f) !important;
+    color: var(--lm-acento, #f49ac1) !important;
+    border-color: var(--lm-borde, #4b394c) !important;
+}
+body.dim-mode .lec-text-body td {
+    background: var(--lm-superficie, #2f2230) !important;
+    color: var(--lm-texto, #f6e9f1) !important;
+    border-color: var(--lm-borde, #4b394c) !important;
+}
+body.dim-mode .lec-text-body tr:nth-child(even) td {
+    background: var(--lm-superficie-2, #382938) !important;
+    color: var(--lm-texto, #f6e9f1) !important;
+}
+body.dim-mode .lec-text-body code {
+    background: rgba(244,154,193,.18) !important;
+    color: #fbc6de !important;
+}
+body.dim-mode .lec-text-body blockquote {
+    background: rgba(244,154,193,.1) !important;
+    color: var(--lm-texto-2, #ecd6e3) !important;
+    border-left-color: var(--lm-acento, #f49ac1) !important;
+}
+
+/* Contenido HTML de la lección — Oscuro (dark-mode) */
+body.dark-mode .lec-text-body { color: #e2e8f0 !important; }
 body.dark-mode .lec-text-body h1,
 body.dark-mode .lec-text-body h2,
 body.dark-mode .lec-text-body h3,
-body.dark-mode .lec-text-body h4 {
-    color: #f8fafc !important;
-}
-body.dim-mode .lec-text-body strong,
-body.dark-mode .lec-text-body strong {
-    color: #ffffff !important;
-}
-body.dim-mode .lec-text-body p,
-body.dim-mode .lec-text-body li,
+body.dark-mode .lec-text-body h4 { color: #f8fafc !important; }
+body.dark-mode .lec-text-body strong { color: #ffffff !important; }
 body.dark-mode .lec-text-body p,
-body.dark-mode .lec-text-body li {
-    color: #dbe4f0 !important;
-}
-body.dim-mode .lec-text-body [style*="background"],
-body.dark-mode .lec-text-body [style*="background"] {
-    background: transparent !important;
-    background-color: transparent !important;
-}
-body.dim-mode .lec-text-body [style*="color"],
-body.dark-mode .lec-text-body [style*="color"] {
-    color: inherit !important;
-}
-.lec-text-body table { width: 100% !important; }
-body.dim-mode .lec-text-body table,
-body.dark-mode .lec-text-body table {
-    border-color: #334155 !important;
-    background: transparent !important;
-}
-body.dim-mode .lec-text-body th,
+body.dark-mode .lec-text-body li { color: #dbe4f0 !important; }
+body.dark-mode .lec-text-body [style*="background"] { background: transparent !important; background-color: transparent !important; }
+body.dark-mode .lec-text-body [style*="color"] { color: inherit !important; }
+body.dark-mode .lec-text-body table { border-color: #334155 !important; background: transparent !important; }
 body.dark-mode .lec-text-body th {
     background: #1e293b !important;
     color: #93c5fd !important;
     border-color: #334155 !important;
 }
-body.dim-mode .lec-text-body td,
 body.dark-mode .lec-text-body td {
     background: #111827 !important;
     color: #e2e8f0 !important;
     border-color: #293548 !important;
 }
-body.dim-mode .lec-text-body tr:nth-child(even) td,
 body.dark-mode .lec-text-body tr:nth-child(even) td {
     background: #1a2436 !important;
     color: #f1f5f9 !important;
 }
-body.dim-mode .lec-text-body code,
 body.dark-mode .lec-text-body code {
     background: rgba(131,56,236,.22) !important;
     color: #d8b4fe !important;
 }
-body.dim-mode .lec-text-body blockquote,
 body.dark-mode .lec-text-body blockquote {
     background: rgba(58,134,255,.1) !important;
     color: #cbd5e1 !important;

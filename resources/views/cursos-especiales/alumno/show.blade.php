@@ -437,15 +437,15 @@
     .ce-stats-row { flex-direction: column; }
     .ce-stat { min-width: unset; }
 }
-/* ── Temas tenue (dim-mode) y oscuro (dark-mode) ── */
+/* ── Temas: Tenue Rosa empolvado (dim-mode) y Oscuro (dark-mode) ── */
 body.dim-mode .ce-sticky-header,
 body.dim-mode .ce-stat,
 body.dim-mode .ce-nivel,
 body.dim-mode .ce-unidad,
 body.dim-mode .ce-exercise-card {
-    background: #252b36 !important;
-    border-color: #3b4454 !important;
-    color: #e8eef5 !important;
+    background: var(--lm-superficie, #2f2230) !important;
+    border-color: var(--lm-borde, #4b394c) !important;
+    color: var(--lm-texto, #f6e9f1) !important;
 }
 body.dark-mode .ce-sticky-header,
 body.dark-mode .ce-stat,
@@ -456,47 +456,47 @@ body.dark-mode .ce-exercise-card {
     border-color: #293548 !important;
     color: #f1f5f9 !important;
 }
-body.dim-mode .ce-nivel-body,
+body.dim-mode .ce-nivel-body { background: var(--lm-bg, #241a24) !important; }
 body.dark-mode .ce-nivel-body { background: #1a2232 !important; }
-body.dim-mode .ce-unidad-body,
+body.dim-mode .ce-unidad-body { border-top-color: var(--lm-borde, #4b394c) !important; }
 body.dark-mode .ce-unidad-body { border-top-color: #293548 !important; }
 body.dim-mode .ce-sticky-title,
 body.dim-mode .ce-stat-val,
 body.dim-mode .ce-unidad-name,
 body.dim-mode .ce-lesson,
 body.dim-mode .ce-lesson-name,
-body.dim-mode .ce-exercise-pregunta,
+body.dim-mode .ce-exercise-pregunta { color: var(--lm-texto, #f6e9f1) !important; }
 body.dark-mode .ce-sticky-title,
 body.dark-mode .ce-stat-val,
 body.dark-mode .ce-unidad-name,
 body.dark-mode .ce-lesson,
 body.dark-mode .ce-lesson-name,
-body.dark-mode .ce-exercise-pregunta {
-    color: #f1f5f9 !important;
-}
+body.dark-mode .ce-exercise-pregunta { color: #f1f5f9 !important; }
 body.dim-mode .ce-stat-label,
 body.dim-mode .ce-unidad-count,
-body.dim-mode .ce-lesson-dur,
+body.dim-mode .ce-lesson-dur { color: var(--lm-suave, #c9adbf) !important; }
 body.dark-mode .ce-stat-label,
 body.dark-mode .ce-unidad-count,
-body.dark-mode .ce-lesson-dur {
-    color: #94a3b8 !important;
-}
-body.dim-mode .ce-lesson,
+body.dark-mode .ce-lesson-dur { color: #94a3b8 !important; }
+body.dim-mode .ce-lesson { border-bottom-color: var(--lm-borde, #4b394c) !important; }
 body.dark-mode .ce-lesson { border-bottom-color: #293548 !important; }
-body.dim-mode .ce-lesson:hover,
+body.dim-mode .ce-lesson:hover { background: rgba(244,154,193,.1) !important; }
 body.dark-mode .ce-lesson:hover { background: rgba(58,134,255,.12) !important; }
-body.dim-mode .ce-lesson-status:not(.done),
+body.dim-mode .ce-lesson-status:not(.done) { background: var(--lm-superficie-2, #382938) !important; border-color: var(--lm-borde-fuerte, #66506a) !important; color: var(--lm-borde-fuerte, #66506a) !important; }
 body.dark-mode .ce-lesson-status:not(.done) { background: #1e293b !important; border-color: #475569 !important; color: #475569 !important; }
-body.dim-mode .ce-global-bar-wrap,
+body.dim-mode .ce-global-bar-wrap { background: var(--lm-superficie-3, #42303f) !important; }
 body.dark-mode .ce-global-bar-wrap { background: #293548 !important; }
-body.dim-mode .ce-option-label,
+body.dim-mode .ce-option-label {
+    background: var(--lm-superficie-2, #382938) !important;
+    border-color: var(--lm-borde, #4b394c) !important;
+    color: var(--lm-texto, #f6e9f1) !important;
+}
+body.dim-mode .ce-option-label:hover { background: rgba(244,154,193,.14) !important; border-color: var(--lm-acento, #f49ac1) !important; }
 body.dark-mode .ce-option-label {
     background: #1b2434 !important;
     border-color: #334155 !important;
     color: #e2e8f0 !important;
 }
-body.dim-mode .ce-option-label:hover,
 body.dark-mode .ce-option-label:hover { background: rgba(58,134,255,.15) !important; border-color: #60a5fa !important; }
 </style>
 @endpush

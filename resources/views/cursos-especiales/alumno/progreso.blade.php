@@ -170,17 +170,20 @@
     .ce-prog-main { gap: 1rem; }
     .ce-stats-grid { grid-template-columns: 1fr 1fr; }
 }
-/* ── Temas tenue (dim-mode) y oscuro (dark-mode) ── */
-body.dim-mode .ce-stat-card,
+/* ── Temas: Tenue Rosa empolvado (dim-mode) y Oscuro (dark-mode) ── */
+body.dim-mode .ce-stat-card {
+    background: var(--lm-superficie, #2f2230) !important;
+    border: 1px solid var(--lm-borde, #4b394c) !important;
+    color: var(--lm-texto, #f6e9f1) !important;
+}
 body.dark-mode .ce-stat-card {
     background: #141c2b !important;
     border: 1px solid #293548 !important;
     color: #f1f5f9 !important;
 }
-body.dim-mode .ce-stat-card { background: #252b36 !important; border-color: #3b4454 !important; }
-body.dim-mode .ce-stat-val,
+body.dim-mode .ce-stat-val { color: var(--lm-texto, #f6e9f1) !important; }
 body.dark-mode .ce-stat-val { color: #f1f5f9 !important; }
-body.dim-mode .ce-dot:not(.done),
+body.dim-mode .ce-dot:not(.done) { background: var(--lm-superficie-2, #382938) !important; border-color: var(--lm-borde-fuerte, #66506a) !important; }
 body.dark-mode .ce-dot:not(.done) { background: #1e293b !important; border-color: #475569 !important; }
 </style>
 @endpush
