@@ -349,7 +349,7 @@
                                 <form action="{{ route('ce.alumno.inscribir', $curso) }}" method="POST">
                                     @csrf
                                     <button type="submit" class="ce-btn-enroll">
-                                        <i class="fas fa-plus-circle"></i> Inscribirme gratis
+                                        <i class="fas fa-plus-circle"></i> Inscribirme al curso
                                     </button>
                                 </form>
                             @endif
