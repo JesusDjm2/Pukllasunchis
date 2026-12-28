@@ -437,6 +437,67 @@
     .ce-stats-row { flex-direction: column; }
     .ce-stat { min-width: unset; }
 }
+/* ── Temas tenue (dim-mode) y oscuro (dark-mode) ── */
+body.dim-mode .ce-sticky-header,
+body.dim-mode .ce-stat,
+body.dim-mode .ce-nivel,
+body.dim-mode .ce-unidad,
+body.dim-mode .ce-exercise-card {
+    background: #252b36 !important;
+    border-color: #3b4454 !important;
+    color: #e8eef5 !important;
+}
+body.dark-mode .ce-sticky-header,
+body.dark-mode .ce-stat,
+body.dark-mode .ce-nivel,
+body.dark-mode .ce-unidad,
+body.dark-mode .ce-exercise-card {
+    background: #141c2b !important;
+    border-color: #293548 !important;
+    color: #f1f5f9 !important;
+}
+body.dim-mode .ce-nivel-body,
+body.dark-mode .ce-nivel-body { background: #1a2232 !important; }
+body.dim-mode .ce-unidad-body,
+body.dark-mode .ce-unidad-body { border-top-color: #293548 !important; }
+body.dim-mode .ce-sticky-title,
+body.dim-mode .ce-stat-val,
+body.dim-mode .ce-unidad-name,
+body.dim-mode .ce-lesson,
+body.dim-mode .ce-lesson-name,
+body.dim-mode .ce-exercise-pregunta,
+body.dark-mode .ce-sticky-title,
+body.dark-mode .ce-stat-val,
+body.dark-mode .ce-unidad-name,
+body.dark-mode .ce-lesson,
+body.dark-mode .ce-lesson-name,
+body.dark-mode .ce-exercise-pregunta {
+    color: #f1f5f9 !important;
+}
+body.dim-mode .ce-stat-label,
+body.dim-mode .ce-unidad-count,
+body.dim-mode .ce-lesson-dur,
+body.dark-mode .ce-stat-label,
+body.dark-mode .ce-unidad-count,
+body.dark-mode .ce-lesson-dur {
+    color: #94a3b8 !important;
+}
+body.dim-mode .ce-lesson,
+body.dark-mode .ce-lesson { border-bottom-color: #293548 !important; }
+body.dim-mode .ce-lesson:hover,
+body.dark-mode .ce-lesson:hover { background: rgba(58,134,255,.12) !important; }
+body.dim-mode .ce-lesson-status:not(.done),
+body.dark-mode .ce-lesson-status:not(.done) { background: #1e293b !important; border-color: #475569 !important; color: #475569 !important; }
+body.dim-mode .ce-global-bar-wrap,
+body.dark-mode .ce-global-bar-wrap { background: #293548 !important; }
+body.dim-mode .ce-option-label,
+body.dark-mode .ce-option-label {
+    background: #1b2434 !important;
+    border-color: #334155 !important;
+    color: #e2e8f0 !important;
+}
+body.dim-mode .ce-option-label:hover,
+body.dark-mode .ce-option-label:hover { background: rgba(58,134,255,.15) !important; border-color: #60a5fa !important; }
 </style>
 @endpush
 

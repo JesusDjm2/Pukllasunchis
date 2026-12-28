@@ -170,6 +170,18 @@
     .ce-prog-main { gap: 1rem; }
     .ce-stats-grid { grid-template-columns: 1fr 1fr; }
 }
+/* ── Temas tenue (dim-mode) y oscuro (dark-mode) ── */
+body.dim-mode .ce-stat-card,
+body.dark-mode .ce-stat-card {
+    background: #141c2b !important;
+    border: 1px solid #293548 !important;
+    color: #f1f5f9 !important;
+}
+body.dim-mode .ce-stat-card { background: #252b36 !important; border-color: #3b4454 !important; }
+body.dim-mode .ce-stat-val,
+body.dark-mode .ce-stat-val { color: #f1f5f9 !important; }
+body.dim-mode .ce-dot:not(.done),
+body.dark-mode .ce-dot:not(.done) { background: #1e293b !important; border-color: #475569 !important; }
 </style>
 @endpush
 
