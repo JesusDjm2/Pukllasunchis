@@ -50,7 +50,9 @@ class CeAlumnoController extends Controller
         $curso->load('niveles.unidades.lecciones', 'niveles.unidades.ejercicios');
 
         $userId        = Auth::id();
-        $leccionesIds  = $curso->niveles->flatMap(fn ($n) => $n->unidades->flatMap(fn ($u) => $u->lecciones))->pluck('id');
+        $todasLecciones = $curso->niveles
+            ->flatMap(fn ($n) => $n->unidades->flatMap(fn ($u) => $u->lecciones));
+        $leccionesIds  = $todasLecciones->pluck('id');
         $ejerciciosIds = $curso->niveles->flatMap(fn ($n) => $n->unidades->flatMap(fn ($u) => $u->ejercicios))->pluck('id');
 
         $completadas = CeProgresoAlumno::where('user_id', $userId)
@@ -67,14 +69,21 @@ class CeAlumnoController extends Controller
 
         $porcentaje = $this->calcularPorcentaje($userId, $curso);
 
-        $totalLecciones       = $leccionesIds->count();
-        $totalEjercicios      = $ejerciciosIds->count();
-        $completadasCount     = $completadas->count();
-        $completadasECount    = $completadasEjercicios->count();
+        $totalLecciones    = $leccionesIds->count();
+        $totalEjercicios   = $ejerciciosIds->count();
+        $completadasCount  = $completadas->count();
+        $completadasECount = $completadasEjercicios->count();
+
+        // Siguiente lección pendiente para botón "Continuar curso" (estilo Udemy/Platzi)
+        $siguientePendiente = $todasLecciones->first(fn ($l) => ! isset($completadas[$l->id]));
+        $minutosRestantes   = (int) $todasLecciones
+            ->filter(fn ($l) => ! isset($completadas[$l->id]))
+            ->sum(fn ($l) => (int) ($l->duracion_min ?? 0));
 
         return view('cursos-especiales.alumno.show', compact(
             'curso', 'completadas', 'completadasEjercicios', 'porcentaje',
-            'totalLecciones', 'completadasCount', 'totalEjercicios', 'completadasECount'
+            'totalLecciones', 'completadasCount', 'totalEjercicios', 'completadasECount',
+            'siguientePendiente', 'minutosRestantes'
         ));
     }
 
@@ -90,15 +99,15 @@ class CeAlumnoController extends Controller
             ->where('completado', true)
             ->exists();
 
-        $siguiente = $leccion->unidad->lecciones()
-            ->where('orden', '>', $leccion->orden)
-            ->orderBy('orden')
-            ->first();
+        // Navegación continua entre todas las unidades y niveles del curso
+        $curso->load('niveles.unidades.lecciones');
+        $ordenCurso = $curso->niveles
+            ->flatMap(fn ($n) => $n->unidades->flatMap(fn ($u) => $u->lecciones))
+            ->values();
+        $idxActual = $ordenCurso->search(fn ($l) => (int) $l->id === (int) $leccion->id);
 
-        $anterior = $leccion->unidad->lecciones()
-            ->where('orden', '<', $leccion->orden)
-            ->orderBy('orden', 'desc')
-            ->first();
+        $anterior  = ($idxActual !== false && $idxActual > 0) ? $ordenCurso->get($idxActual - 1) : null;
+        $siguiente = ($idxActual !== false && $idxActual < $ordenCurso->count() - 1) ? $ordenCurso->get($idxActual + 1) : null;
 
         $porcentajeCurso = $this->calcularPorcentaje($userId, $curso);
 

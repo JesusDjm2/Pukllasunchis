@@ -27,9 +27,8 @@
         '<i class="fas fa-arrow-left mr-1"></i> Volver a mi perfil</a>';
     if ($u->alumno) {
         $headerActions .=
-            ' <a class="btn btn-sm btn-info shadow-sm" href="' .
-            e(route('ficha-matricula', ['alumno' => $a->id])) .
-            '"><i class="fas fa-file-alt mr-1"></i> Ficha de matrícula (PDF)</a>';
+            ' <button type="button" class="btn btn-sm btn-info shadow-sm" data-open-ficha-modal="modalFichaMatricula">' .
+            '<i class="fas fa-file-pdf mr-1"></i> Ficha de matrícula (PDF)</button>';
     }
 @endphp
 
@@ -657,5 +656,9 @@
 <style>
     .border-warning { border-color: #fd7e14 !important; }
 </style>
+
+@if ($u->alumno)
+    @include('alumnos.vistasAlumnos._modal_ficha_matricula', ['fichaAlumno' => $a])
+@endif
 
 @endsection

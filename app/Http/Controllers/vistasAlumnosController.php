@@ -49,11 +49,17 @@ class vistasAlumnosController extends Controller
 
         return response()->json($cursos);
     }
-    public function exportarFichaPDF(Alumno $alumno)
+    public function exportarFichaPDF(Request $request, Alumno $alumno)
     {
         $alumno->load(['ciclo.cursos', 'cursos', 'programa']);
         $periodoActual = PeriodoActual::where('actual', true)->first();
         $pdf = Pdf::loadView('alumnos.vistasAlumnos.pdf', compact('alumno', 'periodoActual'));
-        return $pdf->download('ficha_' . Str::slug($alumno->apellidos . '_' . $alumno->nombres) . '.pdf');
+        $filename = 'ficha_' . Str::slug($alumno->apellidos . '_' . $alumno->nombres) . '.pdf';
+
+        if ($request->boolean('ver')) {
+            return $pdf->stream($filename);
+        }
+
+        return $pdf->download($filename);
     }
 }

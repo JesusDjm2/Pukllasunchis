@@ -53,6 +53,64 @@
     transition: width 1.4s cubic-bezier(.4,0,.2,1);
 }
 
+/* ── Banner "Continuar curso" (estilo Udemy / Coursera / Platzi) ── */
+.ce-continue-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    border-radius: var(--ce-radius);
+    background: linear-gradient(135deg, #1b1b2f 0%, #2b3a67 65%, #3a86ff 100%);
+    color: #fff;
+    box-shadow: 0 10px 24px -10px rgba(27, 27, 47, 0.45);
+}
+.ce-continue-card.is-done {
+    background: linear-gradient(135deg, #065f46 0%, #059669 65%, #06d6a0 100%);
+}
+.ce-continue-kicker {
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    opacity: .82;
+    margin-bottom: .15rem;
+}
+.ce-continue-title {
+    font-size: 1rem;
+    font-weight: 800;
+    margin: 0;
+    line-height: 1.25;
+}
+.ce-continue-meta {
+    font-size: .8rem;
+    opacity: .85;
+    margin-top: .25rem;
+}
+.ce-continue-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    padding: .65rem 1.2rem;
+    border-radius: .7rem;
+    background: #fff;
+    color: #1b1b2f;
+    font-size: .88rem;
+    font-weight: 800;
+    text-decoration: none;
+    white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+.ce-continue-btn:hover {
+    color: #1b1b2f;
+    text-decoration: none;
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, .24);
+}
+
 /* ── Stats row ── */
 .ce-stats-row {
     display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.75rem;
@@ -420,6 +478,44 @@
             });
         });
     </script>
+@endif
+
+{{-- Banner Continuar donde lo dejaste --}}
+@if (isset($siguientePendiente) && $siguientePendiente)
+    <div class="ce-continue-card">
+        <div style="min-width:0;flex:1">
+            <div class="ce-continue-kicker">
+                <i class="fas fa-play-circle mr-1"></i>
+                {{ $completadasCount > 0 ? 'Continuar donde lo dejaste' : 'Empieza tu aprendizaje' }}
+            </div>
+            <h2 class="ce-continue-title">{{ $siguientePendiente->nombre }}</h2>
+            <div class="ce-continue-meta">
+                @if ($siguientePendiente->duracion_min)
+                    <i class="far fa-clock mr-1"></i>{{ $siguientePendiente->duracion_min }} min esta lección
+                @endif
+                @if (!empty($minutosRestantes))
+                    &middot; ~{{ $minutosRestantes }} min restantes en el curso
+                @endif
+            </div>
+        </div>
+        <a href="{{ route('ce.alumno.leccion', [$curso, $siguientePendiente]) }}" class="ce-continue-btn">
+            <i class="fas fa-play"></i>
+            {{ $completadasCount > 0 ? 'Continuar curso' : 'Comenzar curso' }}
+        </a>
+    </div>
+@elseif ($totalLecciones > 0 && $completadasCount >= $totalLecciones)
+    <div class="ce-continue-card is-done">
+        <div style="min-width:0;flex:1">
+            <div class="ce-continue-kicker"><i class="fas fa-trophy mr-1"></i> ¡Felicitaciones!</div>
+            <h2 class="ce-continue-title">Completaste todas las lecciones de este curso</h2>
+            <div class="ce-continue-meta">
+                Revisa tu resumen de avance y puntaje obtenido en los ejercicios.
+            </div>
+        </div>
+        <a href="{{ route('ce.alumno.progreso', $curso) }}" class="ce-continue-btn">
+            <i class="fas fa-chart-line"></i> Ver mi progreso
+        </a>
+    </div>
 @endif
 
 {{-- Stats --}}

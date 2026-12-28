@@ -77,9 +77,9 @@
                         @if ($matriculaAbierta)
                             <a class="al-btn al-btn-oro" href="{{ route('alumnos.editarDatos') }}"><i class="fas fa-graduation-cap"></i> Completar matrícula</a>
                         @endif
-                        <a class="al-btn al-btn-claro" href="{{ route('ficha-matricula', ['alumno' => $alumno->id]) }}">
+                        <button type="button" class="al-btn al-btn-claro" data-open-ficha-modal="modalFichaMatricula">
                             <i class="fas fa-file-pdf"></i> Ficha de matrícula
-                        </a>
+                        </button>
                     </div>
                 </div>
             </section>
@@ -257,6 +257,10 @@
             </section>
         @endif
     </div>
+
+    @if ($alumno)
+        @include('alumnos.vistasAlumnos._modal_ficha_matricula', ['fichaAlumno' => $alumno])
+    @endif
 
     <style>
         /* .al-cursos / .al-curso viven en public/css/pk-ui.css (compartidos con la intranet PPD) */
