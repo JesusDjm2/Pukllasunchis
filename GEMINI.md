@@ -78,3 +78,10 @@ Convención fija para todo formulario nuevo del módulo de Proceso de Titulació
 - **SQL rápido en SiteGround → phpMyAdmin → SQL**:
   `ALTER TABLE ce_ejercicios ADD COLUMN explicacion TEXT NULL AFTER respuesta_correcta;`
 - **Al completar**: Eliminar este recordatorio de `GEMINI.md`.
+
+### 7. Tanda 4 pendiente en Cursos Asincrónicos
+- **Estado**: Pendiente de implementar.
+- **Qué incluye**:
+  - **Reordenar niveles, unidades y lecciones con drag & drop** (no requiere migración; usa la columna `orden` existente).
+  - **Dudas / comentarios por lección** respondidos por el docente (requiere nueva tabla en SiteGround).
+- **Al completar**: Eliminar este recordatorio de `GEMINI.md`.
