@@ -24,7 +24,9 @@
             </div>
         </header>
 
-        @include('titulacion._bandejas_tabs')
+        <div class="al-ui">
+            @include('titulacion.solicitudes._pestanas')
+        </div>
 
         @if (session('success'))<div class="alert alert-success py-2 small"><i class="fas fa-check-circle mr-1"></i>{{ session('success') }}</div>@endif
         @if (session('error'))<div class="alert alert-danger py-2 small">{{ session('error') }}</div>@endif
