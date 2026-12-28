@@ -114,7 +114,7 @@
                     <span>Bolsa de trabajo</span>
                 </a>
             </li>
-            @if(app()->environment('local'))
+            @if (Route::has('ce.alumno.index'))
                 <hr class="sidebar-divider d-none d-md-block">
                 <div class="sidebar-heading">
                     Formación Asincrónica
