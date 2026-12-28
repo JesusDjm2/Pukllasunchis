@@ -67,3 +67,8 @@ Convención fija para todo formulario nuevo del módulo de Proceso de Titulació
 ### 4. Migrar formularios de Emisión de Diploma e Inscripción en SUNEDU (Bachiller y Licenciatura)
 - **Estado**: Pendiente (solicitado el 2026-12-14).
 - **Motivo**: Los trámites de Emisión de Diploma e Inscripción en SUNEDU en `resources/views/tramites/titulacion/investigacion.blade.php` y `tesis.blade.php` aún apuntan a Google Forms externos; migrarlos a `titulacion_solicitudes` (con bandeja para Secretaría) permitirá saber en tiempo real quién envió la solicitud para el reporte MINEDU (Plantilla 2).
+
+### 5. Importar SQL de **Herramientas de IA para Docentes (2027)** en SiteGround
+- **Estado**: Pendiente (archivo listo en `main` y GitHub `21aaadc`; `IaDocentesCursoSeeder.php` ya subido por FTP el 2026-12-27).
+- **Qué hacer**: En **SiteGround → Site Tools → Sitio → MySQL → phpMyAdmin**, seleccionar la BD de producción, ir a **Importar** y subir `database/sql_produccion/2026_12_27_ia_docentes_curso_2027.sql` (idempotente: carga 3 niveles, 8 unidades, 19 lecciones con video y 11 ejercicios en el curso `Herramientas de IA para Docentes` sin duplicar).
+- **Al completar**: Verificar `/admin/cursos-especiales` en producción y eliminar este recordatorio de `GEMINI.md`.
