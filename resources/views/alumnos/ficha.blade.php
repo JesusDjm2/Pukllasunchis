@@ -1,5 +1,12 @@
 ﻿@php
-    $layout = auth()->user()?->hasRole('super-admin') ? 'layouts.superadmin' : 'layouts.admin';
+    $uFicha = auth()->user();
+    $layout = match (true) {
+        $uFicha?->hasRole('super-admin') => 'layouts.superadmin',
+        $uFicha?->hasAnyRole(['admin', 'adminB', 'secretaria', 'gestor-titulacion', 'investigador']) => 'layouts.admin',
+        $uFicha?->hasAnyRole(['docente', 'tutor']) => 'layouts.docente',
+        $uFicha?->hasRole('alumnoB') => 'layouts.profesionalizacion',
+        default => 'layouts.alumno',
+    };
     $cursos = $alumno->ciclo
         ? ($cursosAsignados->isNotEmpty() ? $cursosAsignados : ($alumno->ciclo?->cursos ?? collect()))
         : collect();
@@ -485,17 +492,102 @@
         }
     }
 
-    /* Impresión A4 profesional */
+    /* Adaptación a cambio de tema (dim-mode y dark-mode) */
+    body.dim-mode {
+        --fm-accent: #d4a15a;
+        --fm-accent-soft: #2e2a23;
+        --fm-accent-border: #5a4b34;
+        --fm-ink: #e8eef5;
+        --fm-ink-2: #cbd5e1;
+        --fm-muted: #94a3b8;
+        --fm-line: #3b4454;
+        --fm-surface: #252b36;
+        --fm-bg-soft: #1f252f;
+    }
+
+    body.dark-mode {
+        --fm-accent: #e0ad63;
+        --fm-accent-soft: #262119;
+        --fm-accent-border: #59472e;
+        --fm-ink: #f1f5f9;
+        --fm-ink-2: #cbd5e1;
+        --fm-muted: #94a3b8;
+        --fm-line: #334155;
+        --fm-surface: #111827;
+        --fm-bg-soft: #1b2434;
+    }
+
+    body.dim-mode .fm-sheet,
+    body.dark-mode .fm-sheet {
+        box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    body.dim-mode .fm-badge,
+    body.dark-mode .fm-badge {
+        color: #f3c987;
+    }
+
+    body.dim-mode .fm-badge-neutral,
+    body.dark-mode .fm-badge-neutral {
+        color: var(--fm-ink-2);
+    }
+
+    body.dim-mode .fm-btn-outline:hover,
+    body.dark-mode .fm-btn-outline:hover {
+        color: #f3c987;
+    }
+
+    body.dim-mode .fm-table tbody tr:nth-child(even),
+    body.dark-mode .fm-table tbody tr:nth-child(even) {
+        background: rgba(255, 255, 255, 0.025);
+    }
+
+    body.dim-mode .fm-sig-line,
+    body.dark-mode .fm-sig-line {
+        border-top-color: #64748b;
+    }
+
+    body.dim-mode .fm-logo,
+    body.dark-mode .fm-logo {
+        background: rgba(255, 255, 255, 0.94);
+        padding: 0.35rem 0.6rem;
+        border-radius: 10px;
+    }
+
+    /* Impresión A4 profesional (siempre fondo claro) */
     @media print {
         @page {
             size: A4 portrait;
             margin: 12mm;
         }
 
-        body {
+        body,
+        body.dim-mode,
+        body.dark-mode {
+            --fm-accent: #b88136;
+            --fm-accent-soft: #faf4eb;
+            --fm-accent-border: #e7d3b3;
+            --fm-ink: #0f172a;
+            --fm-ink-2: #334155;
+            --fm-muted: #64748b;
+            --fm-line: #e2e8f0;
+            --fm-surface: #ffffff;
+            --fm-bg-soft: #f8fafc;
             background: #fff !important;
+            color: #0f172a !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
+        }
+
+        body.dim-mode .fm-logo,
+        body.dark-mode .fm-logo {
+            background: transparent;
+            padding: 0;
+        }
+
+        body.dim-mode .fm-badge,
+        body.dark-mode .fm-badge {
+            color: #8a5e22;
         }
 
         header,
