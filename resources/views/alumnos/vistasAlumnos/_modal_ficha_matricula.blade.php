@@ -1,5 +1,6 @@
 @php
     $fichaPdfVerUrl = route('alumno.ficha.pdf', ['alumno' => $fichaAlumno->id, 'ver' => 1]);
+    $fichaPdfEmbedUrl = $fichaPdfVerUrl . '#toolbar=0&navpanes=0&scrollbar=1&view=FitH';
     $fichaPdfDescargaUrl = route('alumno.ficha.pdf', ['alumno' => $fichaAlumno->id]);
     $fichaModalId = $fichaModalId ?? 'modalFichaMatricula';
 @endphp
@@ -205,7 +206,7 @@
      role="dialog"
      aria-modal="true"
      aria-labelledby="{{ $fichaModalId }}-title"
-     data-pdf-url="{{ $fichaPdfVerUrl }}">
+     data-pdf-url="{{ $fichaPdfEmbedUrl }}">
     <div class="fm-modal-dialog">
         <div class="fm-modal-head">
             <div class="fm-modal-title-wrap">
