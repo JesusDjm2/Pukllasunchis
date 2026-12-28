@@ -75,6 +75,88 @@
             color: #fff;
         }
 
+        /* ── Tabs estilo Udemy / Coursera / Platzi ── */
+        .cea-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .45rem;
+            border-bottom: 2px solid #e9ecef;
+            margin-bottom: 1.5rem;
+            padding-bottom: .05rem;
+        }
+        .cea-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            padding: .65rem 1.15rem;
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: .88rem;
+            font-weight: 700;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -2px;
+            cursor: pointer;
+            transition: color .15s, border-color .15s;
+        }
+        .cea-tab-btn:hover { color: #2d3561; }
+        .cea-tab-btn.active {
+            color: #224abe;
+            border-bottom-color: #4e73df;
+        }
+        .cea-tab-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 20px;
+            padding: 0 .45rem;
+            border-radius: 99px;
+            font-size: .72rem;
+            font-weight: 800;
+            background: #e8eefc;
+            color: #224abe;
+        }
+        .cea-tab-pane { display: none; }
+        .cea-tab-pane.active { display: block; }
+        .cea-hdr-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: .3rem;
+            padding: .22rem .65rem;
+            border-radius: 99px;
+            font-size: .74rem;
+            font-weight: 700;
+            background: rgba(255, 255, 255, .18);
+            color: #fff !important;
+            white-space: nowrap;
+        }
+        .cea-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .cea-kpi-card {
+            background: #fff;
+            border: 1px solid #e9ecef;
+            border-radius: .85rem;
+            padding: 1rem 1.2rem;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, .05);
+        }
+        .cea-kpi-val {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: #2d3561;
+            line-height: 1.1;
+        }
+        .cea-kpi-lbl {
+            font-size: .76rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: .25rem;
+        }
+
         /* ── Level card ── */
         .cea-nivel {
             border-radius: .9rem;
@@ -504,65 +586,107 @@
         </script>
     @endif
 
-    @if (! empty($avancePorUnidad) && $avancePorUnidad->isNotEmpty() && ! empty($alumnos) && $alumnos->isNotEmpty())
-        <div class="cea-nivel" style="margin-bottom:1.5rem;">
-            <div class="cea-nivel-hdr">
-                <div class="cea-acc-toggle" onclick="var b=document.getElementById('nb-analitica'),c=document.getElementById('nc-analitica');b.style.display=(b.style.display==='none'?'block':'none');c.style.transform=(b.style.display==='none'?'rotate(-90deg)':'rotate(0deg)');">
-                    <span class="cea-nivel-num"><i class="fas fa-chart-bar"></i></span>
-                    <span class="cea-nivel-name">Analítica por unidad — dónde se traban los participantes</span>
-                    <i class="fas fa-chevron-down cea-acc-chev" id="nc-analitica"></i>
-                </div>
-                <div class="cea-nivel-actions" onclick="event.stopPropagation()">
-                    <span class="badge badge-light" style="font-size:.76rem;padding:.35rem .65rem;">
-                        <i class="fas fa-award text-warning mr-1"></i>{{ $totalCompletaron ?? 0 }}/{{ $alumnos->count() }} al 100%
-                    </span>
-                </div>
+    {{-- Pestañas de gestión (Contenido | Estudiantes | Analítica) --}}
+    <div class="cea-tabs" role="tablist" aria-label="Secciones del curso">
+        <button type="button" class="cea-tab-btn active" role="tab" aria-selected="true" data-cea-tab="contenido">
+            <i class="fas fa-sitemap"></i> Contenido
+            <span class="cea-tab-badge">{{ $curso->niveles->count() }}</span>
+        </button>
+        <button type="button" class="cea-tab-btn" role="tab" aria-selected="false" data-cea-tab="estudiantes">
+            <i class="fas fa-users"></i> Estudiantes
+            <span class="cea-tab-badge">{{ !empty($alumnos) ? $alumnos->count() : 0 }}</span>
+        </button>
+        <button type="button" class="cea-tab-btn" role="tab" aria-selected="false" data-cea-tab="analitica">
+            <i class="fas fa-chart-bar"></i> Analítica
+        </button>
+    </div>
+
+    {{-- TAB 3: ANALÍTICA --}}
+    <div class="cea-tab-pane" id="cea-pane-analitica" role="tabpanel">
+        <div class="cea-kpi-grid">
+            <div class="cea-kpi-card">
+                <div class="cea-kpi-val">{{ !empty($alumnos) ? $alumnos->count() : 0 }}</div>
+                <div class="cea-kpi-lbl"><i class="fas fa-users mr-1 text-primary"></i>Estudiantes inscritos</div>
             </div>
-            <div class="cea-nivel-body" id="nb-analitica" style="display:block;padding:1rem 1.25rem;">
-                @foreach ($avancePorUnidad as $statU)
-                    @php
-                        $barColor = $statU['pct'] >= 75 ? '#1cc88a' : ($statU['pct'] >= 40 ? '#f6c23e' : '#e74a3b');
-                    @endphp
-                    <div style="margin-bottom:.75rem;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.25rem;font-size:.83rem;">
-                            <span style="font-weight:700;color:#2d3561;">
-                                <span class="text-muted font-weight-normal">{{ $statU['nivel'] }} ·</span>
-                                {{ $statU['unidad'] }}
-                                <small class="text-muted">({{ $statU['items'] }} ítems)</small>
-                            </span>
-                            <span style="font-weight:800;color:{{ $barColor }};white-space:nowrap;">{{ $statU['pct'] }}%</span>
-                        </div>
-                        <div style="height:8px;background:#e9ecef;border-radius:99px;overflow:hidden;">
-                            <div style="height:100%;width:{{ $statU['pct'] }}%;background:{{ $barColor }};border-radius:99px;transition:width .5s ease;"></div>
-                        </div>
-                    </div>
-                @endforeach
+            <div class="cea-kpi-card">
+                <div class="cea-kpi-val">{{ $promedioAvance ?? 0 }}%</div>
+                <div class="cea-kpi-lbl"><i class="fas fa-chart-line mr-1 text-success"></i>Avance promedio</div>
+            </div>
+            <div class="cea-kpi-card">
+                <div class="cea-kpi-val">{{ $totalCompletaron ?? 0 }}</div>
+                <div class="cea-kpi-lbl"><i class="fas fa-award mr-1 text-warning"></i>Finalizados al 100%</div>
+            </div>
+            <div class="cea-kpi-card">
+                <div class="cea-kpi-val">{{ $totalItems ?? 0 }}</div>
+                <div class="cea-kpi-lbl"><i class="fas fa-book-open mr-1 text-info"></i>Lecciones y ejercicios</div>
             </div>
         </div>
-    @endif
 
+        @if (! empty($avancePorUnidad) && $avancePorUnidad->isNotEmpty() && ! empty($alumnos) && $alumnos->isNotEmpty())
+            <div class="cea-nivel" style="margin-bottom:1.5rem;">
+                <div class="cea-nivel-hdr">
+                    <div class="cea-acc-toggle" style="cursor:default;">
+                        <span class="cea-nivel-num"><i class="fas fa-chart-bar"></i></span>
+                        <span class="cea-nivel-name">Avance promedio por unidad</span>
+                    </div>
+                    <div class="cea-nivel-actions">
+                        <span class="cea-hdr-pill">
+                            <i class="fas fa-award mr-1"></i>{{ $totalCompletaron ?? 0 }}/{{ $alumnos->count() }} al 100%
+                        </span>
+                    </div>
+                </div>
+                <div class="cea-nivel-body" style="display:block;padding:1.1rem 1.25rem;">
+                    @foreach ($avancePorUnidad as $statU)
+                        @php
+                            $barColor = $statU['pct'] >= 75 ? '#1cc88a' : ($statU['pct'] >= 40 ? '#f6c23e' : '#e74a3b');
+                        @endphp
+                        <div style="margin-bottom:.85rem;">
+                            <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.3rem;font-size:.85rem;">
+                                <span style="font-weight:700;color:#2d3561;">
+                                    <span class="text-muted font-weight-normal">{{ $statU['nivel'] }} ·</span>
+                                    {{ $statU['unidad'] }}
+                                    <small class="text-muted">({{ $statU['items'] }} ítems)</small>
+                                </span>
+                                <span style="font-weight:800;color:{{ $barColor }};white-space:nowrap;">{{ $statU['pct'] }}%</span>
+                            </div>
+                            <div style="height:8px;background:#e9ecef;border-radius:99px;overflow:hidden;">
+                                <div style="height:100%;width:{{ $statU['pct'] }}%;background:{{ $barColor }};border-radius:99px;transition:width .5s ease;"></div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @else
+            <div class="text-center py-5 text-muted">
+                <i class="fas fa-chart-bar fa-3x mb-3 d-block" style="opacity:.2"></i>
+                <p class="mb-0">Aún no hay suficientes inscripciones o contenidos para mostrar analítica por unidad.</p>
+            </div>
+        @endif
+    </div>
+
+    {{-- TAB 2: ESTUDIANTES --}}
+    <div class="cea-tab-pane" id="cea-pane-estudiantes" role="tabpanel">
     @if (! empty($alumnos) && $alumnos->isNotEmpty())
         <div class="cea-nivel cea-inscritos-card" style="margin-bottom:1.5rem;">
             <div class="cea-nivel-hdr">
-                <div class="cea-acc-toggle" onclick="toggleInscritos()">
+                <div class="cea-acc-toggle" style="cursor:default;">
                     <span class="cea-nivel-num"><i class="fas fa-users"></i></span>
                     <span class="cea-nivel-name">Estudiantes inscritos</span>
-                    <i class="fas fa-chevron-down cea-acc-chev" id="nc-inscritos"></i>
                 </div>
                 <div class="cea-nivel-actions" onclick="event.stopPropagation()">
-                    <span class="cea-ico-btn" style="background:rgba(78,115,223,.12);color:#4e73df;cursor:default;width:auto;padding:0 .7rem;">
+                    <span class="cea-hdr-pill">
                         {{ $alumnos->count() }} alumno{{ $alumnos->count() !== 1 ? 's' : '' }}
                     </span>
-                    <span class="cea-ico-btn" style="background:rgba(28,200,138,.12);color:#1cc88a;cursor:default;width:auto;padding:0 .7rem;">
-                        <i class="fas fa-chart-line mr-1" style="font-size:.7rem"></i>{{ $promedioAvance }}% promedio
+                    <span class="cea-hdr-pill">
+                        <i class="fas fa-chart-line"></i> {{ $promedioAvance }}% promedio
                     </span>
-                    <span class="cea-ico-btn" style="background:rgba(131,56,236,.1);color:#8338ec;cursor:default;width:auto;padding:0 .7rem;">
+                    <span class="cea-hdr-pill">
                         {{ $alumnosPorGrupo->count() }} grupo{{ $alumnosPorGrupo->count() !== 1 ? 's' : '' }}
                     </span>
                 </div>
             </div>
 
-            <div class="cea-nivel-body" id="nb-inscritos" style="padding:.75rem 1rem 1rem;">
+            <div class="cea-nivel-body" id="nb-inscritos" style="display:block;padding:.75rem 1rem 1rem;">
                 <div class="table-responsive">
                     <table class="table table-sm cea-inscritos-table mb-0">
                         <thead>
@@ -637,15 +761,23 @@
                 </div>
             </div>
         </div>
+    @else
+        <div class="text-center py-5 text-muted">
+            <i class="fas fa-users fa-3x mb-3 d-block" style="opacity:.2"></i>
+            <p class="mb-0">Aún no hay estudiantes inscritos en este curso.</p>
+        </div>
     @endif
+    </div>{{-- /#cea-pane-estudiantes --}}
 
+    {{-- TAB 1: CONTENIDO (activa por defecto) --}}
+    <div class="cea-tab-pane active" id="cea-pane-contenido" role="tabpanel">
     @forelse ($curso->niveles as $nivel)
         <div class="cea-nivel">
             <div class="cea-nivel-hdr">
                 <div class="cea-acc-toggle" onclick="toggleNivel({{ $nivel->id }})">
                     <span class="cea-nivel-num">{{ $loop->iteration }}</span>
                     <span class="cea-nivel-name">{{ $nivel->nombre }}</span>
-                    <span style="font-size:.72rem;opacity:.55;margin-right:.25rem;">
+                    <span class="cea-hdr-pill" style="margin-right:.25rem;">
                         {{ $nivel->unidades->count() }} unidad{{ $nivel->unidades->count() !== 1 ? 'es' : '' }}
                     </span>
                     <i class="fas fa-chevron-down cea-acc-chev" id="nc-{{ $nivel->id }}"
@@ -852,7 +984,33 @@
             </a>
         </div>
     @endforelse
+    </div>{{-- /#cea-pane-contenido --}}
 @endsection
+
+@push('scripts')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const btns = document.querySelectorAll('[data-cea-tab]');
+    const panes = {
+        contenido: document.getElementById('cea-pane-contenido'),
+        estudiantes: document.getElementById('cea-pane-estudiantes'),
+        analitica: document.getElementById('cea-pane-analitica'),
+    };
+    btns.forEach(btn => {
+        btn.addEventListener('click', function () {
+            const target = this.dataset.ceaTab;
+            btns.forEach(b => {
+                b.classList.toggle('active', b === this);
+                b.setAttribute('aria-selected', b === this ? 'true' : 'false');
+            });
+            Object.entries(panes).forEach(([k, el]) => {
+                if (el) el.classList.toggle('active', k === target);
+            });
+        });
+    });
+});
+</script>
+@endpush
 
 @push('scripts')
     <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
