@@ -213,8 +213,9 @@
         /* ── Card actions ── */
         .cea-card-actions {
             display: flex;
-            gap: .5rem;
-            padding: .75rem 1.25rem;
+            align-items: center;
+            gap: .4rem;
+            padding: .75rem 1rem;
             border-top: 1px solid #f5f5f5;
             background: #fafbff;
         }
@@ -222,8 +223,8 @@
         .cea-act-btn {
             display: inline-flex;
             align-items: center;
-            gap: .35rem;
-            padding: .4rem .85rem;
+            gap: .3rem;
+            padding: .42rem .65rem;
             border-radius: .5rem;
             font-size: .78rem;
             font-weight: 700;
@@ -232,7 +233,26 @@
             cursor: pointer;
             transition: opacity .15s, transform .12s;
             flex: 1;
+            min-width: 0;
+            white-space: nowrap;
             justify-content: center;
+        }
+
+        .cea-act-btn.icon-only {
+            flex: 0 0 34px;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+        }
+
+        .cea-act-btn.toggle-draft {
+            background: #eef2ff;
+            color: #4f46e5;
+        }
+
+        .cea-act-btn.toggle-pub {
+            background: #e6f9f1;
+            color: #0d9668;
         }
 
         .cea-act-btn:hover {
@@ -373,20 +393,20 @@
                             <a href="{{ route('ce.cursos.edit', $curso) }}" class="cea-act-btn edit">
                                 <i class="fas fa-edit"></i> Editar
                             </a>
-                            <form action="{{ route('ce.cursos.toggle-activo', $curso) }}" method="POST" style="display:inline;">
+                            <form action="{{ route('ce.cursos.toggle-activo', $curso) }}" method="POST" style="display:flex;margin:0;">
                                 @csrf
                                 <button type="submit"
-                                        class="cea-act-btn {{ $curso->activo ? 'edit' : 'view' }}"
-                                        title="{{ $curso->activo ? 'Pasar a borrador (ocultar)' : 'Publicar curso' }}">
+                                        class="cea-act-btn icon-only {{ $curso->activo ? 'toggle-draft' : 'toggle-pub' }}"
+                                        title="{{ $curso->activo ? 'Pasar a borrador (ocultar)' : 'Publicar curso' }}"
+                                        aria-label="{{ $curso->activo ? 'Pasar a borrador (ocultar)' : 'Publicar curso' }}">
                                     <i class="fas fa-{{ $curso->activo ? 'eye-slash' : 'globe' }}"></i>
-                                    {{ $curso->activo ? 'Ocultar' : 'Publicar' }}
                                 </button>
                             </form>
                             <form action="{{ route('ce.cursos.destroy', $curso) }}" method="POST"
-                                class="js-confirm-delete"
+                                class="js-confirm-delete" style="display:flex;margin:0;"
                                 data-mensaje="¿Eliminar «{{ $curso->nombre }}» y todo su contenido? Esta acción no se puede deshacer.">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="cea-act-btn delete">
+                                <button type="submit" class="cea-act-btn icon-only delete" title="Eliminar curso" aria-label="Eliminar curso">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </form>
