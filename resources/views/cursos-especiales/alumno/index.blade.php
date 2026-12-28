@@ -88,7 +88,8 @@
 
 /* ── Card banner ── */
 .ce-card-banner {
-    height: 160px;
+    aspect-ratio: 16 / 9;
+    height: auto;
     position: relative;
     overflow: hidden;
     background: linear-gradient(135deg, var(--ce-blue), var(--ce-purple));
@@ -231,7 +232,6 @@
 @media (max-width: 576px) {
     .ce-hero { padding: 1.75rem 1.25rem; }
     .ce-hero-icon { display: none; }
-    .ce-card-banner { height: 130px; }
 }
 </style>
 @endpush
@@ -297,7 +297,7 @@
                     ];
                     $grad = $gradientes[$loop->index % count($gradientes)];
                 @endphp
-                <div class="col-12 col-sm-6 col-lg-4 mb-4 ce-card-col">
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3 mb-4 ce-card-col">
                     <div class="ce-card">
                         <div class="ce-card-banner" style="background:{{ $grad }}">
                             @if ($curso->imagen)
