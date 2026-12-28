@@ -150,15 +150,15 @@
                                         <div class="ca-lateral">
                                             <span class="ca-lateral__titulo">Anexos</span>
                                             <div class="ca-anexos">
-                                                @foreach ($dictamenes as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-file-pdf"></i>Dictámenes apta</a>@endforeach
+                                                @foreach ($dictamenes as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti js-fs-preview" data-preview-titulo="Dictámenes apta" data-preview-tipo="auto"><i class="fas fa-file-pdf"></i>Dictámenes apta</a>@endforeach
                                                 @if ($r->datos['link_tesis'] ?? null)<a href="{{ $r->datos['link_tesis'] }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fab fa-google-drive"></i>Tesis Google Docs</a>@endif
-                                                @foreach ($diapositivas as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-powerpoint"></i>Diapositivas</a>@endforeach
+                                                @foreach ($diapositivas as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo js-fs-preview" data-preview-titulo="Diapositivas" data-preview-tipo="auto"><i class="fas fa-file-powerpoint"></i>Diapositivas</a>@endforeach
                                                 @if ($r->datos['link_evidencias'] ?? null)<a href="{{ $r->datos['link_evidencias'] }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-folder-open"></i>Evidencias de campo</a>@endif
                                                 @if ($r->datos['link_producto'] ?? null)<a href="{{ $r->datos['link_producto'] }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-box-open"></i>Producto final</a>@endif
-                                                @foreach ($constanciaSunedu as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-id-badge"></i>Constancia SUNEDU</a>@endforeach
-                                                @foreach ($fotos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-portrait"></i>Foto {{ $n + 1 }}</a>@endforeach
-                                                @foreach ($cartaResp as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti"><i class="fas fa-envelope-open-text"></i>Carta de respuesta</a>@endforeach
-                                                @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
+                                                @foreach ($constanciaSunedu as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo js-fs-preview" data-preview-titulo="Constancia SUNEDU" data-preview-tipo="auto"><i class="fas fa-id-badge"></i>Constancia SUNEDU</a>@endforeach
+                                                @foreach ($fotos as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo js-fs-preview" data-preview-titulo="Foto {{ $n + 1 }}" data-preview-tipo="imagen"><i class="fas fa-portrait"></i>Foto {{ $n + 1 }}</a>@endforeach
+                                                @foreach ($cartaResp as $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo ca-anexo--pti js-fs-preview" data-preview-titulo="Carta de respuesta" data-preview-tipo="auto"><i class="fas fa-envelope-open-text"></i>Carta de respuesta</a>@endforeach
+                                                @foreach ($comprobantes as $n => $e)<a href="{{ $e }}" target="_blank" rel="noopener" class="ca-anexo js-fs-preview" data-preview-titulo="Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}" data-preview-tipo="auto"><i class="fas fa-file-invoice-dollar"></i>Comprobante{{ count($comprobantes) > 1 ? ' '.($n + 1) : '' }}</a>@endforeach
                                             </div>
 
                                             @if ($pendiente && $puedeAtender)
@@ -203,6 +203,52 @@
         @endif
     </div>
 
+    {{-- Visor modal interno de anexos (imágenes y PDFs sin salir de la bandeja). --}}
+    <div id="fsVisorModal" class="fs-visor" role="dialog" aria-modal="true" aria-labelledby="fsVisorTitulo" hidden>
+        <div class="fs-visor__fondo js-fs-cerrar"></div>
+        <div class="fs-visor__panel">
+            <div class="fs-visor__cab">
+                <h2 id="fsVisorTitulo" class="fs-visor__titulo"><i class="fas fa-eye mr-2"></i><span>Vista previa</span></h2>
+                <div class="fs-visor__acciones">
+                    <a id="fsVisorAbrir" href="#" target="_blank" rel="noopener" class="btn btn-sm tp-btn tp-btn--claro"><i class="fas fa-external-link-alt mr-1"></i>Abrir aparte</a>
+                    <button type="button" class="fs-visor__cerrar js-fs-cerrar" aria-label="Cerrar">&times;</button>
+                </div>
+            </div>
+            <div class="fs-visor__cuerpo">
+                <div id="fsVisorCargando" class="fs-visor__msg"><i class="fas fa-spinner fa-spin mr-2"></i>Cargando vista previa…</div>
+                <div id="fsVisorFallback" class="fs-visor__msg" hidden>
+                    <p class="mb-2">Este archivo no se puede previsualizar directamente aquí.</p>
+                    <a id="fsVisorDescarga" href="#" target="_blank" rel="noopener" class="btn btn-sm tp-btn"><i class="fas fa-download mr-1"></i>Abrir o descargar</a>
+                </div>
+                <img id="fsVisorImg" class="fs-visor__img" alt="" hidden>
+                <iframe id="fsVisorFrame" class="fs-visor__frame" title="Vista previa del documento" hidden></iframe>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .fs-visor { position: fixed; inset: 0; z-index: 1080; display: flex; align-items: center; justify-content: center; padding: 1rem; }
+        .fs-visor[hidden] { display: none; }
+        .fs-visor__fondo { position: absolute; inset: 0; background: rgba(15, 23, 42, .68); backdrop-filter: blur(2px); }
+        .fs-visor__panel { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(1040px, 96vw); height: min(88vh, 860px); background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 24px 60px rgba(0, 0, 0, .35); }
+        .fs-visor__cab { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .7rem 1rem; background: #1e293b; color: #fff; }
+        .fs-visor__titulo { margin: 0; font-size: .95rem; font-weight: 700; display: flex; align-items: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fs-visor__acciones { display: flex; align-items: center; gap: .5rem; flex-shrink: 0; }
+        .fs-visor__cerrar { border: 0; background: transparent; color: #cbd5e1; font-size: 1.65rem; line-height: 1; padding: 0 .35rem; cursor: pointer; }
+        .fs-visor__cerrar:hover { color: #fff; }
+        .fs-visor__cuerpo { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; background: #334155; overflow: auto; }
+        .fs-visor__msg { color: #e2e8f0; text-align: center; padding: 1.5rem; font-size: .92rem; }
+        .fs-visor__msg[hidden] { display: none; }
+        .fs-visor__img { max-width: 100%; max-height: 100%; object-fit: contain; padding: .75rem; }
+        .fs-visor__img[hidden] { display: none; }
+        .fs-visor__frame { width: 100%; height: 100%; border: 0; background: #fff; }
+        .fs-visor__frame[hidden] { display: none; }
+        @media (max-width: 575.98px) {
+            .fs-visor { padding: .35rem; }
+            .fs-visor__panel { width: 99vw; height: 94vh; border-radius: 10px; }
+        }
+    </style>
+
     <script>
         document.querySelectorAll('.js-ca-revisar').forEach(function (btn) {
             btn.addEventListener('click', function () {
@@ -213,5 +259,95 @@
                 btn.setAttribute('aria-expanded', abierto ? 'false' : 'true');
             });
         });
+
+        (function () {
+            var modal = document.getElementById('fsVisorModal');
+            if (!modal) return;
+            var titulo = document.querySelector('#fsVisorTitulo span');
+            var abrir = document.getElementById('fsVisorAbrir');
+            var descarga = document.getElementById('fsVisorDescarga');
+            var cargando = document.getElementById('fsVisorCargando');
+            var fallback = document.getElementById('fsVisorFallback');
+            var img = document.getElementById('fsVisorImg');
+            var frame = document.getElementById('fsVisorFrame');
+            var blobUrlActual = null;
+
+            function limpiar() {
+                if (blobUrlActual) { URL.revokeObjectURL(blobUrlActual); blobUrlActual = null; }
+                img.hidden = true; img.removeAttribute('src');
+                frame.hidden = true; frame.removeAttribute('src');
+                fallback.hidden = true;
+                cargando.hidden = false;
+            }
+
+            function cerrar() {
+                modal.hidden = true;
+                limpiar();
+            }
+
+            function mostrarFallback(url) {
+                cargando.hidden = true;
+                descarga.href = url;
+                fallback.hidden = false;
+            }
+
+            function esExternoGoogle(url) {
+                return /drive\.google\.com|docs\.google\.com/i.test(url);
+            }
+
+            async function abrirVisor(url, nombre, tipo) {
+                limpiar();
+                titulo.textContent = nombre || 'Vista previa';
+                abrir.href = url;
+                modal.hidden = false;
+
+                if (esExternoGoogle(url)) {
+                    mostrarFallback(url);
+                    return;
+                }
+
+                try {
+                    var resp = await fetch(url, { credentials: 'same-origin' });
+                    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                    var ct = (resp.headers.get('content-type') || '').toLowerCase();
+                    var blob = await resp.blob();
+                    blobUrlActual = URL.createObjectURL(blob);
+
+                    if (tipo === 'imagen' || ct.indexOf('image/') === 0) {
+                        cargando.hidden = true;
+                        img.alt = nombre || 'Imagen';
+                        img.src = blobUrlActual;
+                        img.hidden = false;
+                    } else if (ct.indexOf('pdf') !== -1 || /\.pdf(\?|$)/i.test(url)) {
+                        cargando.hidden = true;
+                        frame.src = blobUrlActual;
+                        frame.hidden = false;
+                    } else {
+                        mostrarFallback(url);
+                    }
+                } catch (err) {
+                    mostrarFallback(url);
+                }
+            }
+
+            document.querySelectorAll('.js-fs-preview').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+                    e.preventDefault();
+                    abrirVisor(
+                        link.getAttribute('href'),
+                        link.getAttribute('data-preview-titulo'),
+                        link.getAttribute('data-preview-tipo') || 'auto'
+                    );
+                });
+            });
+
+            modal.querySelectorAll('.js-fs-cerrar').forEach(function (el) {
+                el.addEventListener('click', cerrar);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !modal.hidden) cerrar();
+            });
+        })();
     </script>
 @endsection
