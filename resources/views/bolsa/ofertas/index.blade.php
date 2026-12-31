@@ -156,11 +156,28 @@
         }
         .bo-chip i { color: #cd9244; font-size: 0.74rem; flex-shrink: 0; }
         .bo-details {
-            font-size: 0.86rem; line-height: 1.5; color: #334155;
+            font-size: 0.9rem; line-height: 1.6; color: #1e293b;
             background: #f8fafc; border: 1px solid #eef2f6; border-radius: 9px;
-            padding: 0.75rem 0.9rem; max-height: 190px; overflow-y: auto; margin-bottom: 0.9rem;
+            padding: 0.85rem 1.05rem; max-height: 220px; overflow-y: auto; margin-bottom: 0.9rem;
         }
+        .bo-details p { margin: 0 0 0.65rem; }
         .bo-details p:last-child { margin-bottom: 0; }
+        .bo-details ul { list-style: disc; margin: 0 0 0.65rem; padding-left: 1.4rem; }
+        .bo-details ol { list-style: decimal; margin: 0 0 0.65rem; padding-left: 1.4rem; }
+        .bo-details ul ul { list-style: circle; margin: 0.25rem 0; }
+        .bo-details li { margin-bottom: 0.28rem; line-height: 1.5; }
+        .bo-details li:last-child { margin-bottom: 0; }
+        .bo-details ul:last-child, .bo-details ol:last-child { margin-bottom: 0; }
+        .bo-details h1, .bo-details h2, .bo-details h3, .bo-details h4 {
+            font-weight: 700; color: #0f172a; margin: 0.8rem 0 0.4rem; line-height: 1.3;
+        }
+        .bo-details h1 { font-size: 1.2rem; }
+        .bo-details h2 { font-size: 1.08rem; }
+        .bo-details h3 { font-size: 1rem; }
+        .bo-details h4 { font-size: 0.94rem; }
+        .bo-details strong, .bo-details b { font-weight: 700; color: #0f172a; }
+        .bo-details a { color: #b07d2e; text-decoration: underline; }
+        .bo-details img { max-width: 100%; height: auto; }
 
         .bo-item-foot {
             display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem;

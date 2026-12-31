@@ -265,16 +265,73 @@
 
         .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa {
             font-size: 0.95rem;
-            line-height: 1.55;
+            line-height: 1.62;
+            color: #1e293b;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa p {
+            margin: 0 0 0.7rem;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa p:last-child {
+            margin-bottom: 0;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa ul {
+            list-style: disc;
+            margin: 0 0 0.7rem;
+            padding-left: 1.45rem;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa ol {
+            list-style: decimal;
+            margin: 0 0 0.7rem;
+            padding-left: 1.45rem;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa ul ul {
+            list-style: circle;
+            margin: 0.25rem 0;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa li {
+            margin-bottom: 0.3rem;
+            line-height: 1.52;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa li:last-child {
+            margin-bottom: 0;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa ul:last-child,
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa ol:last-child {
+            margin-bottom: 0;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa strong,
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa b {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa a {
+            color: #a2691f;
+            text-decoration: underline;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa h1,
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa h2,
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa h3,
+        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa h4 {
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0.85rem 0 0.45rem;
+            line-height: 1.3;
         }
 
         .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa img {
             max-width: 100%;
             height: auto;
-        }
-
-        .bolsa-ofertas-catalogo-wrap .contenido-rico-bolsa p:last-child {
-            margin-bottom: 0;
         }
 
         .bolsa-ofertas-catalogo-wrap .bolsa-oferta-publicador {
