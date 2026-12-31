@@ -99,66 +99,66 @@
         }
         .bo-btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
 
-        .bo-list { display: flex; flex-direction: column; gap: 1rem; }
+        .bo-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem; }
         .bo-item {
-            display: grid; grid-template-columns: 220px minmax(0, 1fr);
+            display: grid; grid-template-columns: 125px minmax(0, 1fr);
             background: #fff; border: 1px solid rgba(15, 23, 42, 0.08);
-            border-radius: 14px; overflow: hidden;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+            border-radius: 12px; overflow: hidden;
+            box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04);
             transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
-        .bo-item:hover { border-color: rgba(205, 146, 68, 0.45); box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08); }
+        .bo-item:hover { border-color: rgba(205, 146, 68, 0.45); box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08); }
         .bo-item-media {
-            display: flex; align-items: center; justify-content: center; padding: 0.9rem;
+            display: flex; align-items: center; justify-content: center; padding: 0.65rem;
             background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
             border-right: 1px solid #eef2f6;
         }
         .bo-img-trigger {
-            position: relative; width: 100%; height: 100%; min-height: 170px;
+            position: relative; width: 100%; height: 100%; min-height: 135px;
             display: flex; align-items: center; justify-content: center; cursor: zoom-in;
         }
         .bo-img-trigger img {
-            max-width: 100%; max-height: 270px; width: auto; height: auto;
+            max-width: 100%; max-height: 210px; width: auto; height: auto;
             object-fit: contain; border-radius: 6px;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.10); transition: transform 0.2s ease;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10); transition: transform 0.2s ease;
         }
         .bo-img-trigger:hover img { transform: translateY(-2px); }
         .bo-zoom-pill {
-            position: absolute; right: 0.4rem; bottom: 0.4rem;
-            padding: 0.2rem 0.5rem; border-radius: 999px;
-            background: rgba(15, 23, 42, 0.72); color: #fff; font-size: 0.68rem; font-weight: 600;
+            position: absolute; right: 0.25rem; bottom: 0.25rem;
+            padding: 0.16rem 0.42rem; border-radius: 999px;
+            background: rgba(15, 23, 42, 0.72); color: #fff; font-size: 0.64rem; font-weight: 600;
             pointer-events: none;
         }
         .bo-no-img {
-            width: 100%; height: 100%; min-height: 150px;
+            width: 100%; height: 100%; min-height: 120px;
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             color: #94a3b8; text-align: center;
         }
-        .bo-no-img i { font-size: 2rem; margin-bottom: 0.4rem; opacity: 0.6; }
+        .bo-no-img i { font-size: 1.65rem; margin-bottom: 0.3rem; opacity: 0.6; }
 
-        .bo-item-body { display: flex; flex-direction: column; padding: 1.15rem 1.25rem; min-width: 0; }
-        .bo-item-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.5rem; }
-        .bo-item-title { font-size: 1.05rem; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.3; flex: 1 1 240px; min-width: 0; }
-        .bo-item-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; flex-shrink: 0; }
+        .bo-item-body { display: flex; flex-direction: column; padding: 0.85rem 1rem; min-width: 0; }
+        .bo-item-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.45rem; margin-bottom: 0.4rem; }
+        .bo-item-title { font-size: 0.94rem; font-weight: 800; color: #0f172a; margin: 0; line-height: 1.28; flex: 1 1 160px; min-width: 0; }
+        .bo-item-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; flex-shrink: 0; }
         .bo-badge {
-            display: inline-flex; align-items: center; gap: 0.3rem;
-            padding: 0.24rem 0.62rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; white-space: nowrap;
+            display: inline-flex; align-items: center; gap: 0.25rem;
+            padding: 0.18rem 0.5rem; border-radius: 999px; font-size: 0.68rem; font-weight: 700; white-space: nowrap;
         }
         .bo-badge--vigente { background: #dcfce7; color: #166534; }
         .bo-badge--novigente { background: #e2e8f0; color: #475569; }
         .bo-badge--periodo { background: #e0f2fe; color: #075985; }
 
-        .bo-meta { display: flex; flex-wrap: wrap; gap: 0.45rem 0.6rem; margin-bottom: 0.8rem; }
+        .bo-meta { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin-bottom: 0.55rem; }
         .bo-chip {
-            display: inline-flex; align-items: center; gap: 0.35rem; max-width: 100%;
-            font-size: 0.77rem; color: #475569; background: #f8fafc;
-            border: 1px solid #e2e8f0; border-radius: 7px; padding: 0.22rem 0.6rem;
+            display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%;
+            font-size: 0.72rem; color: #475569; background: #f8fafc;
+            border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.16rem 0.48rem;
         }
-        .bo-chip i { color: #cd9244; font-size: 0.74rem; flex-shrink: 0; }
+        .bo-chip i { color: #cd9244; font-size: 0.7rem; flex-shrink: 0; }
         .bo-details {
-            font-size: 0.9rem; line-height: 1.6; color: #1e293b;
-            background: #f8fafc; border: 1px solid #eef2f6; border-radius: 9px;
-            padding: 0.85rem 1.05rem; max-height: 220px; overflow-y: auto; margin-bottom: 0.9rem;
+            font-size: 0.81rem; line-height: 1.48; color: #1e293b;
+            background: #f8fafc; border: 1px solid #eef2f6; border-radius: 8px;
+            padding: 0.55rem 0.75rem; max-height: 120px; overflow-y: auto; margin-bottom: 0.6rem;
         }
         .bo-details p { margin: 0 0 0.65rem; }
         .bo-details p:last-child { margin-bottom: 0; }
@@ -219,6 +219,7 @@
         }
 
         @media (max-width: 991.98px) {
+            .bo-list { grid-template-columns: 1fr; }
             .bo-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 767.98px) {
