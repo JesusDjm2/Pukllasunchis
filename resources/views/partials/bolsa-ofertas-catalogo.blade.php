@@ -396,6 +396,31 @@
         </div>
     @endforelse
 
+    @if (method_exists($ofertas, 'hasPages') && $ofertas->hasPages())
+        <nav class="bolsa-paginacion-wrap mt-4 d-flex flex-column flex-sm-row align-items-center justify-content-between" aria-label="Paginación de ofertas laborales">
+            <p class="small text-muted mb-2 mb-sm-0">
+                Mostrando <strong>{{ $ofertas->firstItem() }}–{{ $ofertas->lastItem() }}</strong> de <strong>{{ $ofertas->total() }}</strong> ofertas
+            </p>
+            <div>
+                {{ $ofertas->links('pagination::bootstrap-4') }}
+            </div>
+        </nav>
+        <style>
+            .bolsa-paginacion-wrap .pagination { margin-bottom: 0; gap: 0.25rem; flex-wrap: wrap; justify-content: center; }
+            .bolsa-paginacion-wrap .page-link {
+                color: #33445a;
+                border: 1px solid rgba(15, 23, 42, 0.12);
+                border-radius: 6px;
+                padding: 0.35rem 0.72rem;
+                font-size: 0.86rem;
+                font-weight: 600;
+            }
+            .bolsa-paginacion-wrap .page-link:hover { background: rgba(205, 146, 68, 0.12); border-color: #cd9244; color: #a2691f; }
+            .bolsa-paginacion-wrap .page-item.active .page-link { background: #cd9244; border-color: #cd9244; color: #fff; }
+            .bolsa-paginacion-wrap .page-item.disabled .page-link { color: #94a3b8; background: #f8fafc; }
+        </style>
+    @endif
+
     <script>
         var bolsaLightboxCloseTimer = null;
 

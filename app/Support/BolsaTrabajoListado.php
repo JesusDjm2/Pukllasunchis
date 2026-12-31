@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\BolsaTrabajoOferta;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 
@@ -12,7 +13,7 @@ use Illuminate\Support\Collection;
 class BolsaTrabajoListado
 {
     /**
-     * @return array{ofertas: Collection, aniosOfertas: Collection, mesesNombres: array<int, string>}
+     * @return array{ofertas: LengthAwarePaginator, aniosOfertas: Collection, mesesNombres: array<int, string>}
      */
     public static function datos(Request $request): array
     {
@@ -29,8 +30,8 @@ class BolsaTrabajoListado
         $ofertas = $ofertasQuery
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->limit(20)
-            ->get();
+            ->paginate(12)
+            ->withQueryString();
 
         $aniosOfertas = BolsaTrabajoOferta::query()->select('anio')->distinct()->orderByDesc('anio')->pluck('anio');
         $mesesNombres = [
