@@ -85,47 +85,103 @@
             }
         }
 
+        .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-col {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+            border-right: 1px solid rgba(15, 23, 42, 0.06);
+        }
+
         .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap {
             position: relative;
-            height: 280px;
-            max-height: 40vh;
+            width: 100%;
+            height: 100%;
+            min-height: 280px;
+            padding: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             overflow: hidden;
             cursor: zoom-in;
-            background: #e9ecef;
-            border-radius: 0.25rem 0 0 0.25rem;
+            background: transparent;
+            box-sizing: border-box;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .bolsa-oferta-zoom-hint {
+            position: absolute;
+            right: 1.45rem;
+            bottom: 1.45rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.28rem 0.6rem;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.72);
+            color: #fff;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            backdrop-filter: blur(4px);
+            opacity: 0.85;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            pointer-events: none;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap:hover .bolsa-oferta-zoom-hint,
+        .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap:focus .bolsa-oferta-zoom-hint {
+            opacity: 1;
+            transform: scale(1.03);
         }
 
         @media (max-width: 767.98px) {
+            .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-col {
+                border-right: 0;
+                border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+            }
+
             .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap {
-                border-radius: 0.25rem 0.25rem 0 0;
-                height: 220px;
-                max-height: 35vh;
+                min-height: 220px;
+                padding: 0.85rem;
+            }
+
+            .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap img.bolsa-oferta-img {
+                max-height: 460px;
             }
 
             .bolsa-ofertas-catalogo-wrap .bolsa-oferta-sin-img {
-                border-radius: 0.25rem 0.25rem 0 0 !important;
+                border-radius: 0 !important;
+                min-height: 190px;
             }
         }
 
         .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap:focus {
-            outline: 2px solid #4e73df;
-            outline-offset: 2px;
+            outline: 2px solid #cd9244;
+            outline-offset: -2px;
         }
 
         .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap img.bolsa-oferta-img {
             width: 100%;
-            height: 100%;
-            object-fit: cover;
+            height: auto;
+            max-height: 540px;
+            object-fit: contain;
             object-position: center;
             display: block;
+            border-radius: 6px;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .bolsa-ofertas-catalogo-wrap .bolsa-oferta-img-wrap:hover img.bolsa-oferta-img {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.16);
         }
 
         .bolsa-ofertas-catalogo-wrap .bolsa-oferta-sin-img {
-            height: 280px;
-            max-height: 40vh;
-            min-height: 200px;
+            width: 100%;
+            height: 100%;
+            min-height: 240px;
             background: linear-gradient(145deg, rgba(205, 146, 68, 0.14) 0%, rgba(205, 146, 68, 0.05) 100%);
-            border-radius: 0.25rem 0 0 0.25rem;
         }
 
         .bolsa-ofertas-catalogo-wrap .bolsa-oferta-sin-img-icon {
@@ -142,8 +198,7 @@
 
         @media (max-width: 767.98px) {
             .bolsa-ofertas-catalogo-wrap .bolsa-oferta-sin-img {
-                height: 220px;
-                max-height: 35vh;
+                min-height: 190px;
             }
         }
 
@@ -283,12 +338,15 @@
     @forelse ($ofertas as $oferta)
         <article class="card shadow-sm mb-4 overflow-hidden alumno-bolsa-card">
             <div class="row no-gutters">
-                <div class="col-md-4 col-12">
+                <div class="col-md-4 col-12 bolsa-oferta-img-col">
                     @if ($oferta->imagen)
                         <div class="bolsa-oferta-img-wrap bolsa-oferta-img-trigger" role="button" tabindex="0"
                             data-full="{{ e(asset($oferta->imagen)) }}" title="Clic para ver imagen completa">
                             <img src="{{ asset($oferta->imagen) }}" class="bolsa-oferta-img"
                                 alt="{{ $oferta->nombre }}" loading="lazy">
+                            <span class="bolsa-oferta-zoom-hint" aria-hidden="true">
+                                <i class="fas fa-search-plus"></i> Ampliar
+                            </span>
                         </div>
                     @else
                         <div
