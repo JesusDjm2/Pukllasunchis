@@ -67,24 +67,33 @@
                 position: relative;
                 width: 100%;
                 max-width: 240px;
-                height: 200px;
+                min-height: 160px;
+                max-height: 280px;
+                padding: 0.4rem;
+                display: flex;
+                align-items: center;
+                justify-content: center;
                 overflow: hidden;
                 cursor: zoom-in;
-                background: #e9ecef;
-                border-radius: 0.35rem;
+                background: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 0.5rem;
             }
 
             .bolsa-admin-ofertas .bolsa-oferta-img-wrap:focus {
-                outline: 2px solid #4e73df;
+                outline: 2px solid #cd9244;
                 outline-offset: 2px;
             }
 
             .bolsa-admin-ofertas .bolsa-oferta-img-wrap img.bolsa-oferta-img {
-                width: 100%;
-                height: 100%;
-                object-fit: cover;
+                max-width: 100%;
+                max-height: 260px;
+                width: auto;
+                height: auto;
+                object-fit: contain;
                 object-position: center;
                 display: block;
+                border-radius: 4px;
             }
 
             .bolsa-admin-ofertas .bolsa-oferta-sin-img {
