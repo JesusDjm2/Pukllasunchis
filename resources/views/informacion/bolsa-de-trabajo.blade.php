@@ -23,10 +23,14 @@
         <div class="row">
             <div class="col-lg-12">
                 @if (session('success'))
-                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        {{ session('success') }}
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
-                            <span aria-hidden="true">&times;</span>
+                    <div class="bolsa-alert-success mb-4" role="alert" id="bolsaSuccessAlert">
+                        <span class="bolsa-alert-success__icon" aria-hidden="true">
+                            <i class="fas fa-check-circle"></i>
+                        </span>
+                        <div class="bolsa-alert-success__text">{{ session('success') }}</div>
+                        <button type="button" class="bolsa-alert-success__close" aria-label="Cerrar aviso"
+                            onclick="var a=document.getElementById('bolsaSuccessAlert');if(a){a.classList.add('is-closing');setTimeout(function(){a.remove();},220);}">
+                            &times;
                         </button>
                     </div>
                 @endif
@@ -95,6 +99,71 @@
                 width: 100%;
                 text-align: center;
             }
+        }
+
+        .bolsa-alert-success {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.85rem 1rem;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            border-left: 4px solid #059669;
+            border-radius: 10px;
+            color: #065f46;
+            box-shadow: 0 4px 14px rgba(5, 150, 105, 0.08);
+            transition: opacity 0.22s ease, transform 0.22s ease;
+        }
+
+        .bolsa-alert-success.is-closing {
+            opacity: 0;
+            transform: translateY(-4px);
+        }
+
+        .bolsa-alert-success__icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(5, 150, 105, 0.14);
+            color: #059669;
+            font-size: 1rem;
+        }
+
+        .bolsa-alert-success__text {
+            flex: 1;
+            min-width: 0;
+            font-size: 0.92rem;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        .bolsa-alert-success__close {
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 30px;
+            height: 30px;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
+            color: #047857;
+            font-size: 1.35rem;
+            line-height: 1;
+            padding: 0;
+            cursor: pointer;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+
+        .bolsa-alert-success__close:hover,
+        .bolsa-alert-success__close:focus {
+            background: rgba(5, 150, 105, 0.14);
+            color: #064e3b;
+            outline: none;
         }
     </style>
 @endsection
